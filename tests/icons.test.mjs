@@ -85,8 +85,8 @@ test('icons load before feature scripts and are cached for offline use', () => {
   const bootstrap = fs.readFileSync(path.join(ROOT, 'bootstrap.js'), 'utf8');
   const serviceWorker = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
-  assert.ok(bootstrap.indexOf("'game/icons.js?v=126'") < bootstrap.indexOf("'players-data.js?v=90'"));
+  assert.ok(bootstrap.indexOf("'game/icons.js?v=127'") < bootstrap.indexOf("'players-data.js?v=90'"));
   assert.match(bootstrap, /await loadScript\(SCRIPT_ORDER\[0\]\);/);
   assert.match(serviceWorker, /'\.\/game\/icons\.js'/);
-  assert.match(serviceWorker, /diamond-nations-v126/);
+  assert.match(serviceWorker, /diamond-nations-v127/);
 });

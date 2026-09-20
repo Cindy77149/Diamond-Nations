@@ -35,9 +35,16 @@
 4. `gen_player_js.py`：從正式工作簿產生遊戲球員資料。
 
 資料工具需要 `numpy`、`pandas`、`openpyxl`、`playwright`，以及 Playwright 的 Chromium runtime。
+這些工具刻意不放進正式伺服器使用的 `requirements.txt`；建立資料處理環境時請在專案根目錄執行：
 
-## 已知資料差異
+```bash
+python -m pip install -r requirements-data.txt
+python -m playwright install chromium
+```
 
-正式工作簿 `Sheet1` 第 189 列的 2023 `Hiromi Itoh`，`player_name_zh` 仍是錯誤的
-「山本由伸」；目前 `data/players.json` 已修正為「伊藤大海」。在修正工作簿上游前，重跑
-`gen_player_js.py` 可能會把這筆資料改錯回去。
+第一行會一併安裝伺服器 runtime 與資料腳本所需套件，第二行則安裝採集腳本使用的瀏覽器。
+
+## 已修正的資料差異
+
+正式工作簿 `Sheet1` 第 189 列的 2023 `Hiromi Itoh`，`player_name_zh` 已修正為
+「伊藤大海」，並以自動測試確認工作簿與 `data/players.json` 保持一致。

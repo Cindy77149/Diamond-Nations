@@ -21,6 +21,7 @@ STATIC_DATA_DIR = ROOT / 'data'
 
 _ALLOWED_RESOURCES = {'players', 'nations', 'packs', 'coaches', 'eras'}
 _TRUSTED_ORIGINS = {'http://127.0.0.1:8000', 'http://localhost:8000'}
+_ACCEPTED_SAVE_VERSIONS = {'v6', 'v7'}
 _MAX_SAVE_PAYLOAD_BYTES = 1_000_000
 
 
@@ -34,27 +35,29 @@ class SaveEnvelope(BaseModel):
     @field_validator('save')
     @classmethod
     def validate_save_version(cls, save: dict) -> dict:
-        if save.get('_ver') != 'v6':
-            raise ValueError('只接受 v6 存檔格式')
+        version = save.get('_ver')
+        if not isinstance(version, str) or version not in _ACCEPTED_SAVE_VERSIONS:
+            raise ValueError('只接受 v6 或 v7 存檔格式')
         if len(json.dumps(save, ensure_ascii=False).encode('utf-8')) > _MAX_SAVE_PAYLOAD_BYTES:
             raise ValueError('存檔內容超過大小限制')
         return save
 
 
-def require_owner(x_diamond_owner: str = Header(alias='X-Diamond-Owner')) -> str:
+def parse_owner(owner: str) -> str:
     try:
-        return str(UUID(x_diamond_owner))
+        return str(UUID(owner))
     except (ValueError, AttributeError) as exc:
         raise HTTPException(status_code=400, detail='無效的存檔擁有者識別碼') from exc
+
+
+def require_owner(x_diamond_owner: str = Header(alias='X-Diamond-Owner')) -> str:
+    return parse_owner(x_diamond_owner)
 
 
 def optional_owner(x_diamond_owner: str | None = Header(default=None, alias='X-Diamond-Owner')) -> str | None:
     if x_diamond_owner is None:
         return None
-    try:
-        return str(UUID(x_diamond_owner))
-    except (ValueError, AttributeError) as exc:
-        raise HTTPException(status_code=400, detail='無效的存檔擁有者識別碼') from exc
+    return parse_owner(x_diamond_owner)
 
 
 def require_trusted_save_origin(request: Request, origin: str | None = Header(default=None)) -> None:

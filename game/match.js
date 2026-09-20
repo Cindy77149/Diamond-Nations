@@ -54,14 +54,16 @@ function setMatchMode(mode){
   renderMatchSetup();
 }
 function getMyMatchPreviewRatings(){
-  const {batBonus,pitBonus}=getCoachBonus();
+  const {batBonus,pitBonus,mgrBonus}=getCoachBonus();
   const myBatSlots=battingOrder.map(lineupIdx=>lineup[lineupIdx]?{player:lineup[lineupIdx],idx:lineupIdx}:null).filter(Boolean);
-  const batOvr=myBatSlots.length
-    ?Math.round(myBatSlots.reduce((sum,slot)=>sum+getEffectiveOvr(slot.player,'lineup',slot.idx),0)/myBatSlots.length)+Math.round(batBonus/10)
+  const baseBatOvr=myBatSlots.length
+    ?Math.round(myBatSlots.reduce((sum,slot)=>sum+getEffectiveOvr(slot.player,'lineup',slot.idx),0)/myBatSlots.length)
     :72;
-  const pitOvr=rotation[0]
-    ?(getEffectiveOvr(rotation[0],'rotation',0)||72)+Math.round(pitBonus/10)
+  const basePitOvr=rotation[0]
+    ?(getEffectiveOvr(rotation[0],'rotation',0)||72)
     :72;
+  const batOvr=applyCoachRating(baseBatOvr,batBonus+mgrBonus);
+  const pitOvr=applyCoachRating(basePitOvr,pitBonus+mgrBonus);
   return {
     batOvr:clampRating(batOvr),
     pitOvr:clampRating(pitOvr),
@@ -296,36 +298,39 @@ function startGame(opp){
   document.getElementById('game-result').classList.remove('show');
   const grBox=document.getElementById('gr-box');
   if(grBox)grBox.innerHTML='';
-  const {batBonus,pitBonus}=getCoachBonus();
+  const coachBonuses=getCoachBonus();
+  const {batBonus,pitBonus,mgrBonus}=coachBonuses;
 
   const myBatSlots=battingOrder.map(lineupIdx=>lineup[lineupIdx]?{player:lineup[lineupIdx],idx:lineupIdx}:null).filter(Boolean);
-  const myBatOvr=myBatSlots.length>0
-    ?Math.round(myBatSlots.reduce((sum,slot)=>sum+getEffectiveOvr(slot.player,'lineup',slot.idx),0)/myBatSlots.length)+Math.round(batBonus/10)
+  const baseBatOvr=myBatSlots.length>0
+    ?Math.round(myBatSlots.reduce((sum,slot)=>sum+getEffectiveOvr(slot.player,'lineup',slot.idx),0)/myBatSlots.length)
     :72;
-  const myPitOvr=rotation[0]
-    ?(getEffectiveOvr(rotation[0],'rotation',0)||72)+Math.round(pitBonus/10)
+  const basePitOvr=rotation[0]
+    ?(getEffectiveOvr(rotation[0],'rotation',0)||72)
     :72;
+  const myBatOvr=applyCoachRating(baseBatOvr,batBonus+mgrBonus);
+  const myPitOvr=applyCoachRating(basePitOvr,pitBonus+mgrBonus);
 
   const myBatters=myBatSlots.length>0
     ?myBatSlots.map((slot,orderIdx)=>buildBatterProfile({
       name:slot.player.name,
       pos:slot.player.pos,
-      ovr:getEffectiveOvr(slot.player,'lineup',slot.idx),
+      ovr:applyCoachRating(getEffectiveOvr(slot.player,'lineup',slot.idx),batBonus+mgrBonus),
       player:slot.player,
       slotIndex:orderIdx,
     }))
-    :[buildBatterProfile({name:'打者A',pos:'OF',ovr:72,slotIndex:0})];
+    :[buildBatterProfile({name:'打者A',pos:'OF',ovr:myBatOvr,slotIndex:0})];
   const myBenchProfiles=getActiveBench()
     .filter(Boolean)
     .map((player,i)=>buildBatterProfile({
       name:player.name,
       pos:player.pos,
-      ovr:player.ovr,
+      ovr:applyCoachRating(player.ovr,batBonus+mgrBonus),
       player,
       slotIndex:9+i,
     }));
-  const mySP=rotation.map((p,i)=>p?buildPitcherProfile({name:p.name,ovr:getEffectiveOvr(p,'rotation',i)||75,type:'SP',player:p}):null).filter(Boolean);
-  const myRP=getActiveBullpen().map((p,i)=>p?buildPitcherProfile({name:p.name,ovr:getEffectiveOvr(p,'bullpen',i),type:hasPos(p,'CP')?'CP':'RP',player:p}):null).filter(Boolean);
+  const mySP=rotation.map((p,i)=>p?buildPitcherProfile({name:p.name,ovr:applyCoachRating(getEffectiveOvr(p,'rotation',i)||75,pitBonus+mgrBonus),type:'SP',player:p}):null).filter(Boolean);
+  const myRP=getActiveBullpen().map((p,i)=>p?buildPitcherProfile({name:p.name,ovr:applyCoachRating(getEffectiveOvr(p,'bullpen',i),pitBonus+mgrBonus),type:hasPos(p,'CP')?'CP':'RP',player:p}):null).filter(Boolean);
   const myPitchers=[
     ...(mySP[0]?[mySP[0]]:[]),
     ...myRP,
@@ -386,6 +391,7 @@ function startGame(opp){
   gs={inning:1,half:'top',outs:0,bases:[null,null,null],scores:[0,0],done:false,opp,
     myStr:Math.min(99,myBatOvr),
     myPitStr:Math.min(99,displayMyPitOvr),
+    coachBonuses,
     myTeamOvr,
     oppBatOvr,
     oppPitOvr:Math.min(99,displayOppPitOvr),
@@ -601,11 +607,18 @@ function calcMatchSig(){
   const batOvr=batter?.atBatOvr??(isTop?gs.myStr:gs.oppBatOvr);
   const pitOvr=pitcher.ovr;
   const offenseTeamOvr=isTop?(gs.myTeamOvr??gs.myStr):(gs.oppTeamOvr??gs.oppBatOvr);
-  const defenseTeamOvr=isTop?(gs.oppTeamOvr??gs.oppPitOvr):(gs.myTeamOvr??gs.myPitStr);
+  const baseDefenseTeamOvr=isTop?(gs.oppTeamOvr??gs.oppPitOvr):(gs.myTeamOvr??gs.myPitStr);
+  const defenseTeamOvr=!isTop
+    ?applyCoachRating(baseDefenseTeamOvr,gs.coachBonuses?.defBonus||0)
+    :baseDefenseTeamOvr;
+  const closeGame=Math.abs(getOffenseScore(isTop)-getDefenseScore(isTop))<=2;
+  const clutchBonus=(gs.inning>=7&&closeGame)?(gs.coachBonuses?.psyBonus||0):0;
+  const batterMental=isTop?applyCoachRating(batter?.mental??batOvr,clutchBonus):(batter?.mental??batOvr);
+  const pitcherMental=!isTop?applyCoachRating(pitcher?.mental??pitOvr,clutchBonus):(pitcher?.mental??pitOvr);
   const directOvrEdge=(batOvr-pitOvr)*0.22;
   const contactEdge=((batter?.contact??batOvr)-(pitcher?.stuff??pitOvr))*0.16;
   const disciplineEdge=((batter?.eye??batOvr)-(pitcher?.control??pitOvr))*0.13;
-  const mentalEdge=((batter?.mental??batOvr)-(pitcher?.mental??pitOvr))*0.07;
+  const mentalEdge=(batterMental-pitcherMental)*0.07;
   const teamEdge=(offenseTeamOvr-defenseTeamOvr)*0.24;
   const scorePressure=(getOffenseScore(isTop)-getDefenseScore(isTop))*0.06;
   const staminaBonus=(100-pitcher.stamina)*0.22;
@@ -810,7 +823,8 @@ function simNext(){
   let scored=0;
   const countsAsAtBat=!['bb','sh','sf'].includes(t);
   if(countsAsAtBat)batter.ab++;
-  pitcher.stamina=Math.max(0,pitcher.stamina-(isOut?2:5));
+  const fitBonus=!isTop?(gs.coachBonuses?.fitBonus||0):0;
+  pitcher.stamina=Math.max(0,pitcher.stamina-getCoachStaminaCost(isOut?2:5,fitBonus));
   const TXTS={sh:'犧牲短打',sf:'高飛犧牲打',hr:'全壘打！',h3:'三壘安打',h2:'二壘安打',h1:'一壘安打',bb:'四壞球',k:'三振出局',go:'地滾出局',fo:'飛球出局',dp:'雙殺打'};
   if(t==='k'){
     gs.outs++;
@@ -957,8 +971,8 @@ function endGame(){
   document.getElementById('gr-banner').innerHTML=win?`${uiIcon('trophy',{className:'trophy-icon'})} 勝利！`:'敗北';
   document.getElementById('gr-banner').className='gr-banner '+(win?'win':'loss');
   document.getElementById('gr-score').textContent=s1+' : '+s2;
-  const {batBonus}=getCoachBonus();
-  document.getElementById('gr-stats').innerHTML=`<div class="gr-row"><span>對手</span><span class="gr-val">${gs.opp.name}</span></div><div class="gr-row"><span>比分</span><span class="gr-val">${s1} : ${s2}</span></div>${isJourney&&win?`<div class="gr-row"><span>征途評價</span><span class="gr-val" style="color:#f0c030">${'★'.repeat(journeyStars)}${'☆'.repeat(Math.max(0,3-journeyStars))}</span></div><div class="gr-row"><span>最佳紀錄</span><span class="gr-val" style="color:#7ce28c">${'★'.repeat(bestJourneyStars)}${'☆'.repeat(Math.max(0,3-bestJourneyStars))}</span></div>`:''}<div class="gr-row"><span>安打</span><span class="gr-val">${gs.stats.myH} : ${gs.stats.oppH}</span></div><div class="gr-row"><span>全壘打</span><span class="gr-val">${gs.stats.myHR} : ${gs.stats.oppHR}</span></div><div class="gr-row"><span>奪三振</span><span class="gr-val">${gs.stats.myK} : ${gs.stats.oppK}</span></div><div class="gr-row"><span>保送</span><span class="gr-val">${gs.stats.myBB} : ${gs.stats.oppBB}</span></div>${batBonus>0?'<div class="gr-row"><span>教練加成</span><span class="gr-val" style="color:#d4a017">+'+batBonus+'</span></div>':''}${dynastyFirstClear?`<div class="gr-row"><span>王朝首通</span><span class="gr-val icon-label" style="color:#7ce28c">+150 ${uiIcon('gem')}</span></div>`:''}${totalReward>0?`<div class="gr-row"><span>比賽獎勵</span><span class="gr-val icon-label" style="color:#f0c030">+${totalReward} ${uiIcon('gem')}</span></div>`:''}`;
+  const coachBonusSummary=formatCoachBonusSummary(gs.coachBonuses);
+  document.getElementById('gr-stats').innerHTML=`<div class="gr-row"><span>對手</span><span class="gr-val">${gs.opp.name}</span></div><div class="gr-row"><span>比分</span><span class="gr-val">${s1} : ${s2}</span></div>${isJourney&&win?`<div class="gr-row"><span>征途評價</span><span class="gr-val" style="color:#f0c030">${'★'.repeat(journeyStars)}${'☆'.repeat(Math.max(0,3-journeyStars))}</span></div><div class="gr-row"><span>最佳紀錄</span><span class="gr-val" style="color:#7ce28c">${'★'.repeat(bestJourneyStars)}${'☆'.repeat(Math.max(0,3-bestJourneyStars))}</span></div>`:''}<div class="gr-row"><span>安打</span><span class="gr-val">${gs.stats.myH} : ${gs.stats.oppH}</span></div><div class="gr-row"><span>全壘打</span><span class="gr-val">${gs.stats.myHR} : ${gs.stats.oppHR}</span></div><div class="gr-row"><span>奪三振</span><span class="gr-val">${gs.stats.myK} : ${gs.stats.oppK}</span></div><div class="gr-row"><span>保送</span><span class="gr-val">${gs.stats.myBB} : ${gs.stats.oppBB}</span></div>${coachBonusSummary?`<div class="gr-row"><span>教練加成</span><span class="gr-val" style="color:#d4a017">${coachBonusSummary}</span></div>`:''}${dynastyFirstClear?`<div class="gr-row"><span>王朝首通</span><span class="gr-val icon-label" style="color:#7ce28c">+150 ${uiIcon('gem')}</span></div>`:''}${totalReward>0?`<div class="gr-row"><span>比賽獎勵</span><span class="gr-val icon-label" style="color:#f0c030">+${totalReward} ${uiIcon('gem')}</span></div>`:''}`;
   const box=document.getElementById('gr-box');
   if(box&&gs.myBatters){
     const rows=gs.myBatters.filter(b=>b.ab>0).map(b=>{

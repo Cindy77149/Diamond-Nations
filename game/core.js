@@ -21,6 +21,7 @@ const GameState={
   positionPenaltyEnabled:false,
   ownedCoaches:['mgr1','bat1','pit1','def1','fit1','psy1'],
   equippedCoaches:{},
+  coachLevels:{},
   matchCount:0,
   clearedDynasties:[],
   journeyProgress:{},
@@ -30,7 +31,7 @@ const GameState={
   scoutDispatched:{},
 };
 // Proxy shortcuts for backward compatibility
-let gems,pity,myNation,myLegend,collection,lineup,battingOrder,bench,benchSlots,rotation,bullpen,bullpenSlots,ownedCoaches,equippedCoaches,matchCount,scoutCandidates,naturalizedPlayers,clearedDynasties,journeyProgress;
+let gems,pity,myNation,myLegend,collection,lineup,battingOrder,bench,benchSlots,rotation,bullpen,bullpenSlots,ownedCoaches,equippedCoaches,coachLevels,matchCount,scoutCandidates,naturalizedPlayers,clearedDynasties,journeyProgress;
 let teamViewMode,teamSortMode,positionPenaltyEnabled;
 function syncFromState(){
   gems=GameState.gems;pity=GameState.pity;
@@ -42,6 +43,7 @@ function syncFromState(){
   positionPenaltyEnabled=GameState.positionPenaltyEnabled===true;
   ownedCoaches=Array.isArray(GameState.ownedCoaches)?GameState.ownedCoaches:['mgr1','bat1','pit1','def1','fit1','psy1'];
   equippedCoaches=GameState.equippedCoaches;
+  coachLevels=GameState.coachLevels||{};
   matchCount=GameState.matchCount;
   clearedDynasties=GameState.clearedDynasties||[];
   journeyProgress=GameState.journeyProgress||{};
@@ -61,6 +63,7 @@ function syncToState(){
   GameState.positionPenaltyEnabled=positionPenaltyEnabled===true;
   GameState.ownedCoaches=ownedCoaches;
   GameState.equippedCoaches=equippedCoaches;
+  GameState.coachLevels=coachLevels;
   GameState.matchCount=matchCount;
   GameState.clearedDynasties=clearedDynasties;
   GameState.journeyProgress=journeyProgress;
@@ -70,14 +73,19 @@ function syncToState(){
   GameState.pullHistory=pullHistory.slice(0,100);
 }
 /* ══ 十槽存檔系統 ══ */
+const CURRENT_SAVE_VERSION='v7';
 const SAVE_PREFIX='dn_save_';
 const AUTO_SLOT=0; // slot 0 = 自動存檔
+
+function buildPlayerRef(player,extra={}){
+  return player?{id:player.id,name:player.name,year:player.year??null,...extra}:null;
+}
 
 function buildSaveable(){
   syncToState();
   const n=NATIONS.find(x=>x.id===GameState.myNation);
   const s={
-    _ver:'v6',
+    _ver:CURRENT_SAVE_VERSION,
     _ts:Date.now(),
     _nation:GameState.myNation,
     _natFlag:n?n.flag:'—',
@@ -87,45 +95,91 @@ function buildSaveable(){
     _ovr:getOvr([...GameState.lineup,...GameState.bench,...GameState.rotation,...GameState.bullpen]),
     gems:GameState.gems,pity:GameState.pity,
     myNation:GameState.myNation,myLegend:GameState.myLegend,
-    ownedCoaches:GameState.ownedCoaches,equippedCoaches:GameState.equippedCoaches,matchCount:GameState.matchCount,
+    ownedCoaches:GameState.ownedCoaches,equippedCoaches:GameState.equippedCoaches,coachLevels:{...GameState.coachLevels},matchCount:GameState.matchCount,
     clearedDynasties:GameState.clearedDynasties,
     journeyProgress:GameState.journeyProgress,
-    collection:GameState.collection.map(p=>({name:p.name,year:p.year??null,_naturalized:p._naturalized||false,_origNat:p._origNat||null})),
-    lineup:GameState.lineup.map(p=>p?{name:p.name,year:p.year??null}:null),
+    collection:GameState.collection.map(p=>buildPlayerRef(p,{_naturalized:p._naturalized||false,_origNat:p._origNat||null})),
+    lineup:GameState.lineup.map(p=>buildPlayerRef(p)),
     battingOrder:(GameState.battingOrder||[0,1,2,3,4,5,6,7,8]).slice(0,9),
-    bench:GameState.bench.map(p=>p?{name:p.name,year:p.year??null}:null),
+    bench:GameState.bench.map(p=>buildPlayerRef(p)),
     benchSlots:GameState.benchSlots||7,
-    rotation:GameState.rotation.map(p=>p?{name:p.name,year:p.year??null}:null),
-    bullpen:GameState.bullpen.map(p=>p?{name:p.name,year:p.year??null}:null),
+    rotation:GameState.rotation.map(p=>buildPlayerRef(p)),
+    bullpen:GameState.bullpen.map(p=>buildPlayerRef(p)),
     bullpenSlots:GameState.bullpenSlots||9,
     teamViewMode:GameState.teamViewMode,
     teamSortMode:GameState.teamSortMode,
     positionPenaltyEnabled:GameState.positionPenaltyEnabled===true,
-    scoutCandidates:GameState.scoutCandidates.map(p=>({name:p.name,year:p.year??null,_fromScout:p._fromScout,_scoutName:p._scoutName,_region:p._region})),
-    naturalizedPlayers:GameState.naturalizedPlayers.map(p=>({name:p.name,year:p.year??null,_origNat:p._origNat})),
-    myScoutsState:myScouts.map(s=>({id:s.id,lv:s.lv,dispatched:s.dispatched,region:s.region,doneIn:s.doneIn,doneAt:s.doneAt??0,searchMode:s.searchMode??null,candidateName:s.candidate?s.candidate.name:null,candidateYear:s.candidate?s.candidate.year??null:null,rarWeights:s.rarWeights})),
+    scoutCandidates:GameState.scoutCandidates.map(p=>buildPlayerRef(p,{_fromScout:p._fromScout,_scoutName:p._scoutName,_region:p._region})),
+    naturalizedPlayers:GameState.naturalizedPlayers.map(p=>buildPlayerRef(p,{_origNat:p._origNat})),
+    myScoutsState:myScouts.map(s=>({id:s.id,lv:s.lv,dispatched:s.dispatched,region:s.region,doneIn:s.doneIn,doneAt:s.doneAt??0,searchMode:s.searchMode??null,candidateId:s.candidate?.id??null,candidateName:s.candidate?.name??null,candidateYear:s.candidate?.year??null,rarWeights:s.rarWeights})),
     packPity:{...packPity},
     pullHistory:pullHistory.slice(0,100).map(h=>({name:h.name,nat:h.nat,av:h.av,rar:h.rar,rarlbl:h.rarlbl,rarc:h.rarc,rarbg:h.rarbg})),
   };
   return s;
 }
 
+function cloneSaveValue(value){
+  if(Array.isArray(value))return value.map(cloneSaveValue);
+  if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([key,item])=>[key,cloneSaveValue(item)]));
+  return value;
+}
+
+function normalizePlayerRef(ref){
+  if(!ref)return null;
+  const source=typeof ref==='string'?{name:ref}:cloneSaveValue(ref);
+  const player=findPlayerCompat(source);
+  if(!player){
+    if(!source.name)return null;
+    return {id:source.id??null,name:source.name,year:source.year??null,...source};
+  }
+  return {...source,id:player.id,name:player.name,year:player.year??null};
+}
+
+function migrateSave(input){
+  if(!input||typeof input!=='object'||Array.isArray(input))throw new TypeError('存檔格式無效');
+  const sourceVersion=input._ver??null;
+  if(sourceVersion!==null&&sourceVersion!=='v6'&&sourceVersion!==CURRENT_SAVE_VERSION){
+    throw new Error(`不支援的存檔版本：${sourceVersion}`);
+  }
+  const migrated=cloneSaveValue(input);
+  migrated._ver=CURRENT_SAVE_VERSION;
+  ['collection','lineup','bench','rotation','bullpen','scoutCandidates','naturalizedPlayers'].forEach(key=>{
+    if(Array.isArray(migrated[key]))migrated[key]=migrated[key].map(normalizePlayerRef);
+  });
+  if(Array.isArray(migrated.myScoutsState)){
+    migrated.myScoutsState=migrated.myScoutsState.map(state=>{
+      if(!state||typeof state!=='object')return state;
+      const next=cloneSaveValue(state);
+      const candidate=normalizePlayerRef({
+        id:next.candidateId??null,
+        name:next.candidateName??null,
+        year:next.candidateYear??null,
+      });
+      next.candidateId=candidate?.id??null;
+      next.candidateName=candidate?.name??null;
+      next.candidateYear=candidate?.year??null;
+      return next;
+    });
+  }
+  return migrated;
+}
+
 function restoreSave(saved){
+  saved=migrateSave(saved);
   GameState.gems=saved.gems??3000;GameState.pity=saved.pity??0;
   GameState.myNation=saved.myNation??null;GameState.myLegend=saved.myLegend??null;
   GameState.ownedCoaches=saved.ownedCoaches??['mgr1','bat1','pit1','def1','fit1','psy1'];
   GameState.equippedCoaches=saved.equippedCoaches??{};GameState.matchCount=saved.matchCount??0;
+  GameState.coachLevels=Object.fromEntries(Object.entries(saved.coachLevels||{})
+    .filter(([id,level])=>id&&level!==null&&level!==''&&Number.isFinite(Number(level))&&Number(level)>=1)
+    .map(([id,level])=>[id,Math.max(1,Math.trunc(Number(level)))]));
   Object.values(GameState.equippedCoaches).forEach(cid=>{
     if(cid&&!GameState.ownedCoaches.includes(cid))GameState.ownedCoaches.push(cid);
   });
   GameState.clearedDynasties=saved.clearedDynasties??[];
   GameState.journeyProgress=saved.journeyProgress??{};
   // 向後相容：支援舊格式（string）和新格式（{name,year}）
-  const restoreRef=s=>{
-    if(!s)return null;
-    if(typeof s==='string')return findPlayerCompat(s);
-    return findPlayerCompat(s.name,s.year);
-  };
+  const restoreRef=s=>findPlayerCompat(s);
   GameState.collection=(saved.collection||[]).map(s=>{const p=restoreRef(s);return p?{...p,_naturalized:s._naturalized||false,_origNat:s._origNat||null}:null;}).filter(Boolean);
   GameState.lineup=(saved.lineup||Array(9).fill(null)).map(restoreRef);
   GameState.battingOrder=(saved.battingOrder||[0,1,2,3,4,5,6,7,8]).slice(0,9);
@@ -139,20 +193,21 @@ function restoreSave(saved){
   GameState.positionPenaltyEnabled=saved.positionPenaltyEnabled===true;
   GameState.scoutCandidates=(saved.scoutCandidates||[]).map(s=>{const p=restoreRef(s);return p?{...p,_fromScout:s._fromScout,_scoutName:s._scoutName,_region:s._region}:null;}).filter(Boolean);
   GameState.naturalizedPlayers=(saved.naturalizedPlayers||[]).map(s=>{const p=restoreRef(s);return p?{...p,_naturalized:true,_origNat:s._origNat}:null;}).filter(Boolean);
-  if(saved.myScoutsState){saved.myScoutsState.forEach(ss=>{const scout=myScouts.find(s=>s.id===ss.id);if(!scout)return;scout.lv=ss.lv??1;scout.rarWeights=ss.rarWeights??scout.rarWeights;scout.dispatched=ss.dispatched??false;scout.region=ss.region??null;scout.doneIn=ss.doneIn??0;scout.doneAt=ss.doneAt??0;scout.searchMode=ss.searchMode??null;scout.candidate=ss.candidateName?findPlayerCompat(ss.candidateName,ss.candidateYear)||null:null;});}
+  if(saved.myScoutsState){saved.myScoutsState.forEach(ss=>{const scout=myScouts.find(s=>s.id===ss.id);if(!scout)return;scout.lv=ss.lv??1;scout.rarWeights=ss.rarWeights??scout.rarWeights;scout.dispatched=ss.dispatched??false;scout.region=ss.region??null;scout.doneIn=ss.doneIn??0;scout.doneAt=ss.doneAt??0;scout.searchMode=ss.searchMode??null;scout.candidate=findPlayerCompat(ss.candidateId??ss.candidateName,ss.candidateYear)||null;});}
   // 恢復各卡包保底計數
   if(saved.packPity)Object.assign(packPity,saved.packPity);
   // 恢復抽卡歷史
   if(saved.pullHistory)pullHistory=saved.pullHistory;
   syncFromState();
+  return saved;
 }
 
-function saveToSlot(slot){
+function saveToSlot(slot,{syncBackend=true}={}){
   try{
     const s=buildSaveable();
     if(slot===AUTO_SLOT)s._label='自動存檔';
     localStorage.setItem(SAVE_PREFIX+slot,JSON.stringify(s));
-    if(typeof queueBackendAutoSync==='function')queueBackendAutoSync(slot,s);
+    if(syncBackend&&typeof queueBackendAutoSync==='function')queueBackendAutoSync(slot,s);
     return true;
   }catch(e){console.warn('Save failed:',e);return false;}
 }
@@ -204,15 +259,21 @@ function showSaveToast(msg){
 
 /* ═══ UTILS ═══ */
 // players-data.js 會先正規化 id/year/pos
-// 主鍵：name+'|'+year（支援同名不同年份）
+// player.id 是主鍵；name+year 僅供舊存檔 fallback。
 const NATION_MAP=new Map(NATIONS.map(n=>[n.id,n]));
+const PLAYER_ID_MAP=new Map(ALL_PLAYERS.map(p=>[p.id,p]));
 const PLAYER_MAP=new Map(ALL_PLAYERS.map(p=>[p.name+'|'+(p.year??''),p]));
 // 名字備查表（name-only fallback，同名取最後一個）
 const PLAYER_NAME_MAP=new Map();
 ALL_PLAYERS.forEach(p=>PLAYER_NAME_MAP.set(p.name,p));
-function findPlayer(name,year){
-  if(year!==undefined&&year!==null)return PLAYER_MAP.get(name+'|'+year)??null;
-  return PLAYER_NAME_MAP.get(name)??null;
+function getPlayerKey(player){
+  return player?.id??`${player?.name??''}|${player?.year??''}`;
+}
+function findPlayer(identity,year){
+  if(identity&&typeof identity==='object')return findPlayerCompat(identity);
+  if(PLAYER_ID_MAP.has(identity))return PLAYER_ID_MAP.get(identity);
+  if(year!==undefined&&year!==null)return PLAYER_MAP.get(identity+'|'+year)??null;
+  return PLAYER_NAME_MAP.get(identity)??null;
 }
 const posArr=p=>Array.isArray(p.pos)?p.pos:[p.pos];
 const hasPos=(p,pos)=>posArr(p).includes(pos);
@@ -226,9 +287,16 @@ ALL_PLAYERS.forEach(p=>{
   if(!PLAYER_CLEAN_NAME_MAP.has(cleaned))PLAYER_CLEAN_NAME_MAP.set(cleaned,p);
 });
 // 向後相容：舊存檔名稱沒有年份標籤時，嘗試用 cleanName 或 name+year 匹配
-const findPlayerCompat=(name,year)=>{
-  const direct=findPlayer(name,year);if(direct)return direct;
-  if(year)return findPlayer(name)??null; // year-only fallback
+const findPlayerCompat=(identity,year)=>{
+  const ref=identity&&typeof identity==='object'?identity:null;
+  const id=ref?.id??(typeof identity==='string'?identity:null);
+  if(id&&PLAYER_ID_MAP.has(id))return PLAYER_ID_MAP.get(id);
+  const name=ref?.name??(typeof identity==='string'?identity:null);
+  const refYear=ref?.year??year;
+  if(!name)return null;
+  const direct=refYear!==undefined&&refYear!==null?PLAYER_MAP.get(name+'|'+refYear):PLAYER_NAME_MAP.get(name);
+  if(direct)return direct;
+  if(refYear!==undefined&&refYear!==null&&PLAYER_NAME_MAP.has(name))return PLAYER_NAME_MAP.get(name);
   const base=cleanName(name);
   // 舊格式：name 內嵌年份，如「大谷翔平 (2023)」
   return PLAYER_CLEAN_NAME_MAP.get(base)

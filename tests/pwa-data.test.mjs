@@ -156,6 +156,60 @@ test('the recruit screen exposes both card packs and scouting', () => {
   assert.match(app, /function openPullChoice\(packId\)[\s\S]*?renderUPInfo\(\);/);
 });
 
+test('card packs render as native keyboard-operable buttons', () => {
+  const app = fs.readFileSync(path.join(ROOT, 'game/app.js'), 'utf8');
+  const start = app.indexOf('function buildPacks()');
+  const end = app.indexOf('function _packHeaderBg', start);
+  const buildPacks = app.slice(start, end);
+  const createdTags = [];
+  const grid = { innerHTML: '', children: [], appendChild(fragment) { this.children.push(...fragment.children); } };
+  const context = {
+    PACKS: [{
+      id: 'classic', name: '經典', bg: '#123456', emoji: 'baseball', desc: '測試卡包',
+      rates: { h: 1, l: 2 }, pity: 80, softPity: 60,
+    }],
+    selPack: 'classic',
+    document: {
+      getElementById(id) { return id === 'pack-grid' ? grid : null; },
+      createDocumentFragment() { return { children: [], appendChild(child) { this.children.push(child); } }; },
+      createElement(tag) {
+        createdTags.push(tag);
+        return {
+          dataset: {},
+          attributes: {},
+          setAttribute(name, value) { this.attributes[name] = value; },
+        };
+      },
+    },
+    uiIconFromToken() { return '<svg></svg>'; },
+    updatePityUI() {},
+    renderUPInfo() {},
+    openPullChoice(packId) { context.openedPackId = packId; },
+  };
+
+  vm.runInNewContext(`${buildPacks}\nbuildPacks();`, context);
+
+  assert.deepEqual(createdTags, ['button']);
+  assert.equal(grid.children.length, 1);
+  const button = grid.children[0];
+  assert.equal(button.type, 'button');
+  assert.equal(button.attributes['aria-label'], '選擇經典卡包');
+  assert.equal(button.attributes['aria-pressed'], 'true');
+  assert.equal(typeof button.onclick, 'function');
+  button.onclick();
+  assert.equal(context.openedPackId, 'classic');
+  assert.match(app.slice(end), /card\.setAttribute\('aria-pressed',String\(selected\)\)/);
+});
+
+test('starting over preserves the current gem balance', () => {
+  const app = fs.readFileSync(path.join(ROOT, 'game/app.js'), 'utf8');
+  const start = app.indexOf('function doChangeNation()');
+  const end = app.indexOf('/* ═══ DETAIL ═══ */', start);
+  const doChangeNation = app.slice(start, end);
+
+  assert.doesNotMatch(doChangeNation, /gems\s*=/, 'starting over must not overwrite gems');
+});
+
 test('loaded players have unique stable identities', () => {
   const { players } = loadPlayerCatalog();
   const ids = players.map(player => player.id);

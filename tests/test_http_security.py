@@ -106,12 +106,70 @@ class HttpSecurityTests(unittest.TestCase):
         self.assertTrue(response.json()['ok'])
         self.assertEqual(response.json()['saved_slots'], [])
 
+    def test_owner_header_required_optional_and_invalid_behavior(self):
+        missing_required = self.client.get('/api/saves')
+        self.assertEqual(missing_required.status_code, 422)
+
+        missing_optional = self.client.get('/api/health')
+        self.assertEqual(missing_optional.status_code, 200)
+
+        for path in ('/api/saves', '/api/health'):
+            with self.subTest(path=path):
+                response = self.client.get(
+                    path,
+                    headers={'X-Diamond-Owner': 'not-a-uuid'},
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json()['detail'], '無效的存檔擁有者識別碼')
+
+    def test_owner_header_uuid_is_normalized(self):
+        uppercase_owner = 'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA'
+        lowercase_owner = uppercase_owner.lower()
+
+        created = self.client.post(
+            '/api/saves/0',
+            headers={'X-Diamond-Owner': uppercase_owner},
+            json={'save': {'_ver': 'v6', 'gems': 123}},
+        )
+        fetched = self.client.get(
+            '/api/saves/0',
+            headers={'X-Diamond-Owner': lowercase_owner},
+        )
+
+        owner_directories = {path.name for path in main.DATA_DIR.iterdir()}
+        self.assertEqual(created.status_code, 200)
+        self.assertEqual(fetched.status_code, 200)
+        self.assertTrue((main.DATA_DIR / lowercase_owner / 'slot_0.json').exists())
+        self.assertIn(lowercase_owner, owner_directories)
+        self.assertNotIn(uppercase_owner, owner_directories)
+
+    def test_backend_accepts_v7_while_retaining_v6_compatibility(self):
+        headers = {
+            'Origin': self.TRUSTED_ORIGIN,
+            'X-Diamond-Owner': self.OWNER_A,
+        }
+        for version in ('v6', 'v7'):
+            with self.subTest(version=version):
+                response = self.client.post(
+                    '/api/saves/0',
+                    headers=headers,
+                    json={'save': {'_ver': version, 'gems': 321}},
+                )
+                self.assertEqual(response.status_code, 200)
+
     def test_save_rejects_unknown_or_missing_schema_versions(self):
         headers = {
             'Origin': self.TRUSTED_ORIGIN,
             'X-Diamond-Owner': self.OWNER_A,
         }
-        for save in ({'gems': 1}, {'_ver': 'future-v99', 'gems': 1}):
+        invalid_saves = (
+            {'gems': 1},
+            {'_ver': 'future-v99', 'gems': 1},
+            {'_ver': [], 'gems': 1},
+            {'_ver': {}, 'gems': 1},
+        )
+
+        for save in invalid_saves:
             with self.subTest(save=save):
                 response = self.client.post('/api/saves/0', headers=headers, json={'save': save})
                 self.assertEqual(response.status_code, 422)

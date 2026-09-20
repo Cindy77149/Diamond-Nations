@@ -8,7 +8,7 @@
 2. 執行本文件的測試命令；全部通過才開始下一項修改。
 3. 若要公開部署，先處理「剩餘高優先事項」中的正式身分驗證。
 
-完成條件：能分辨既有使用者工作與本次安全／抽卡修復，且基準測試為綠燈。
+完成條件：先確認工作樹狀態，再以本文件的完整 Python、Node、語法與瀏覽器 smoke 基準驗收。
 
 ## 專案現況
 
@@ -36,8 +36,10 @@ Diamond Nations 是 WBC 棒球卡牌 PWA：
 - `.git`、Python、Excel、測試檔及其他 repo 內容不再經 HTTP 公開。
 - 存檔要求合法 `X-Diamond-Owner` UUID，依 owner 分目錄保存。
 - 瀏覽器 save request 只接受同源或 localhost Origin；`null`／不可信 Origin 回 403。
-- save envelope 只接受 v6、禁止額外頂層欄位，並限制為 1 MB。
+- save envelope 接受 v6／v7、禁止額外頂層欄位，並限制為 1 MB；前端會把舊格式遷移為 v7。
 - `game/api.js` 會產生、持久化、自癒 owner UUID，並附在 save request。
+- 設定頁可顯示、複製、下載與復原 owner UUID；復原只做唯讀健康檢查，不會自動讀寫或刪除存檔。
+- owner 切換會遞增 generation；切換前仍在等待的 health／sync／load 回應會被忽略，不能污染新 owner 的狀態或本機 slot。
 - 目前不支援直接以 `file://` 開啟：資料載入會嘗試跨來源讀取 localhost，但 `Origin: null` 不在允許清單，瀏覽器會阻擋。請一律由 FastAPI 的 `http://127.0.0.1:8000/` 或 localhost 網址開啟。
 
 ### 抽卡
@@ -52,7 +54,7 @@ Diamond Nations 是 WBC 棒球卡牌 PWA：
 
 ### PWA 與資料
 
-- Service Worker cache 升至 `diamond-nations-v126`，並納入本機 SVG 圖示系統。
+- Service Worker cache 升至 `diamond-nations-v127`，並納入本機 SVG 圖示系統。
 - 移除不存在的 `portfolio.html`、`portfolio.css` 預快取與首頁入口。
 - 三個 PWA app icon 可選擇性快取；其他核心資產任一失敗時會拒絕安裝殘缺新版。
 - 帶 query 的資產採 network-first，離線時才忽略 query 回退。
@@ -77,6 +79,15 @@ Diamond Nations 是 WBC 棒球卡牌 PWA：
 - `tests/icons.test.mjs` 固定圖示安全 fallback、資料 token 覆蓋、載入／離線順序及 UI emoji 防回歸規則。
 - 本機 HTTP 視覺 smoke 驗證 onboarding、卡包視窗白色 SVG 與招募分頁左右鍵操作；`main.py` 已公開白名單中的 `game/icons.js`，並有 200 回歸測試。
 
+### 教練、存檔與操作完整性
+
+- 教練等級改以 coach ID 獨立持久化，不再修改靜態 catalog；升級與重複招募都使用同一份衍生狀態。
+- 打擊、投手、守備、體能、心理與調度六種教練效果都已接入比賽，評分加成與預覽統一封頂 99。
+- 存檔格式升為 v7；`migrateSave()` 明確遷移 v6／legacy，未知未來版本會拒絕，player reference 以 `player.id` 為主並保留 name/year fallback。
+- 新增 golden v6 fixture、round-trip、跨國同名 ID、未知版本與後端 v6／v7 acceptance 測試。
+- 重新開始會立刻寫入 local-only v7 onboarding autosave，重載仍保留寶石與教練，且不把空狀態同步到舊後端；卡包卡片改為原生 button，具備 `aria-pressed` 與可見鍵盤焦點。
+- 已新增本機 favicon 宣告，真實瀏覽器 smoke 無 HTTP、console 或 page error。
+
 ### 目錄整理
 
 - 15 張未被程式引用的生成圖片（約 44.45 MiB）已移出 repo，集中到 `/Users/cindy/Downloads/Diamond-Nations-drafts/generated-images/`。
@@ -88,10 +99,13 @@ Diamond Nations 是 WBC 棒球卡牌 PWA：
 
 ## 新增測試
 
-- `tests/test_http_security.py`：HTTP 白名單、Origin、owner 隔離與 save schema。
-- `tests/game_api_owner.test.js`：前端 owner adapter 與後端讀取落地本機 slot。
-- `tests/pwa-data.test.mjs`：PWA 資產與球員 catalog 契約。
-- `tests/pwa-data.test.mjs` 另固定卡包／球探入口與單抽、十連 UI 契約。
+- `tests/test_http_security.py`：HTTP 白名單、Origin、owner 隔離、v6／v7 schema 與異常版本型別。
+- `tests/game_api_owner.test.js`：前端 owner adapter、備份／復原、ephemeral fallback 與後端讀取落地本機 slot。
+- `tests/save-migration.test.mjs` 與 `tests/fixtures/save-v6-golden.json`：v6→v7、legacy、ID 主鍵、未知版本與 round-trip。
+- `tests/coach-system.test.mjs`：教練持久化、catalog immutability、六類加成與 OVR 上限。
+- `tests/test_data_source.py`：工作簿與產出 JSON 的 Hiromi Itoh 中文名一致性。
+- `tests/pwa-data.test.mjs`：PWA 資產、球員 catalog、卡包入口、原生按鈕鍵盤操作與重新開始寶石保留。
+- `tests/restart-persistence.test.mjs`：重新開始後重載仍保留寶石／教練，且不觸發舊 owner 後端同步。
 - `tests/icons.test.mjs`：本機 SVG helper、token 對照、UI emoji 掃描與離線載入契約。
 - `game/gacha.test.js`：rates、UP、保底、pity 與卡池資格。
 
@@ -105,63 +119,26 @@ git diff --check
 
 最後一次 fresh-context 驗收的自動基準結果：
 
-- Python：8/8 passed。
-- Node：22/22 passed。
+- Python：12/12 passed。
+- Node：37/37 passed。
 
 同次驗收的一次性 ad-hoc smoke 結果（尚無對應持久命令）：
 
 - 五種卡包共 5,000 次額外抽卡 smoke passed。
 - 32 次啟動／PWA HTTP 請求（23 個唯一資產）全部 200。
 - 10 個敏感或非白名單路徑全部 HTTP 404；自動測試固定覆蓋其中 5 個代表路徑。
-- VM smoke 驗證舊 localStorage save 遷移、年份 reference、傳奇舊名稱與 `INF/UT` 還原 passed；目前尚未將這些案例全部收進持久測試。
-- 真實瀏覽器視覺 UI smoke 已完成；涵蓋新遊戲、單抽、十連、重載、後端同步與離線啟動。
+- v6／legacy migration、player ID、跨國同名與 round-trip 已改為持久 golden tests。
+- 2026-09-20 真實瀏覽器 smoke 已完成；涵蓋 onboarding、owner UI、卡包 Enter 操作、教練頁與比賽設定，HTTP 200 且無 console／page error。
 
 ## 剩餘高優先事項
 
-1. **正式認證**：UUID owner 只提供隔離，不是登入或不可偽造的認證；公開多使用者部署前需加入帳號/session、授權及衝突策略。
-2. **教練升級**：目前升級主要改顯示資料，等級未完整持久化，比賽加成也沒有一致使用升級結果。
-3. **存檔演進**：補明確的 v6 → 未來版本 migration 與 golden-save 測試，避免新增欄位後靜默遺失。
-4. **工具依賴**：`requirements.txt` 尚未列入 numpy、pandas、openpyxl、playwright 等資料腳本依賴；建議拆 runtime/dev requirements。
-5. **資料可重現性**：`scripts/source/wbc_roster.xlsx` 的 2023 `Hiromi Itoh` 中文名仍是錯誤的「山本由伸」，但 `data/players.json` 已修成「伊藤大海」；重跑產生器前要先修正上游工作簿。現有 scraper 也以既有工作簿為前提，尚不能從空白完整重建。
+1. **公開部署認證**：UUID owner 只提供本機隔離與復原，不是登入或不可偽造的認證；公開多使用者部署前需加入帳號/session、授權與衝突策略。
+2. **完整資料重建**：上游工作簿的已知錯名與依賴已修正，但 scraper 仍以既有工作簿為前提，尚不能從空白完整重建。
 
-完成下一階段的建議順序：教練升級修復 → 正式認證或存檔 migration。
+本機單人遊戲的高優先缺陷已處理完畢；後續若要公開部署，先完成正式認證。
 
 ## Git 注意事項
 
-本次變更尚未 commit。本次修改／新增為：
-
-- `bootstrap.js`
-- `data-loader.js`
-- `data/players.json`
-- `GAME_ARCHITECTURE.md`
-- `game/api.js`
-- `game/app.js`
-- `game/core.js`
-- `game/gacha.js`
-- `game/gacha.test.js`
-- `game/home.js`
-- `game/icons.js`
-- `game/match.js`
-- `game/team.js`
-- `index.html`
-- `main.py`
-- `players-data.js`
-- `scripts/calc_ratings.py`
-- `scripts/archive/wbc_roster_to_excel_legacy.py`
-- `scripts/fill_player_names_zh.py`
-- `scripts/fill_positions.py`
-- `scripts/fill_team_from_wiki.py`
-- `scripts/gen_player_js.py`
-- `scripts/normalize_teams_leagues.py`
-- `scripts/wbc_scraper.py`
-- `scripts/source/wbc_roster.xlsx`（由根目錄移入）
-- `scripts/SOURCES.md`
-- `style.css`
-- `sw.js`
-- `SESSION_HANDOFF.md`
-- `tests/game_api_owner.test.js`
-- `tests/icons.test.mjs`
-- `tests/pwa-data.test.mjs`
-- `tests/test_http_security.py`
-
-在 commit、還原或搬檔前，再次核對 `git status --short`；不要移除存檔與垃圾桶中的可復原備份。
+- 穩定基準 checkpoint：`c5c23ce`（安全、抽卡、資料管線與 SVG UI）。
+- 本文件之後的教練、v7 migration、owner 復原、資料上游與可及性修正應另有一個完成 commit。
+- 接手時仍須先執行 `git status --short`；正常交接狀態應為乾淨工作樹，若不乾淨則視為新的使用者變更並保留。

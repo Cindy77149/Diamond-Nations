@@ -10,10 +10,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Diamond Nations">
 <link rel="manifest" href="manifest.json?v=90">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=127">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=90">
 <title>Diamond Nations</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=Shippori+Antique+B1&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=126">
+<link rel="stylesheet" href="style.css?v=127">
 </head>
 <body>
 <div class="device-stage">
@@ -584,6 +585,24 @@
         <button class="install-app-btn backend-sync-btn secondary" id="backend-load-btn" type="button" onclick="loadCurrentSaveFromBackend()">從後端讀取</button>
       </div>
       <div class="install-card-note" id="backend-sync-note">目前仍會照常使用本機 `localStorage`；當 FastAPI 在線時，可把自動存檔同步到後端，方便你把這個專案包成真正的前後端作品。</div>
+      <div class="backend-owner-panel">
+        <div class="install-card-title">本機同步識別碼</div>
+        <div class="install-card-sub">備份這組 UUID，換瀏覽器或清除網站資料後，才能重新找到同一份後端存檔。</div>
+        <label class="backend-owner-label" for="backend-owner-id">目前識別碼</label>
+        <div class="backend-owner-field-row">
+          <input class="backend-owner-input" id="backend-owner-id" type="text" readonly aria-label="目前本機同步識別碼">
+          <button class="install-app-btn backend-owner-action" type="button" onclick="copyBackendOwnerId()">複製</button>
+          <button class="install-app-btn backend-owner-action secondary" type="button" onclick="downloadBackendOwnerId()">下載</button>
+        </div>
+        <label class="backend-owner-label" for="backend-owner-restore-input">復原識別碼</label>
+        <div class="backend-owner-field-row">
+          <input class="backend-owner-input" id="backend-owner-restore-input" type="text" inputmode="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="貼上備份的 UUID">
+          <button class="install-app-btn backend-owner-action" type="button" onclick="restoreBackendOwnerId()">復原</button>
+        </div>
+        <div class="install-card-note backend-owner-warning">
+          這只是這台瀏覽器使用的本機同步識別碼，不是帳號或密碼，也不提供登入保護。復原只會切換後端存檔的查找範圍，不會自動上傳、下載、覆寫或刪除任何本機或後端存檔。
+        </div>
+      </div>
     </div>
     <div class="sec-hd">組隊設定</div>
     <div style="background:var(--color-background-primary);border:.5px solid var(--color-border-tertiary);border-radius:12px;overflow:hidden;margin-bottom:14px">
@@ -663,8 +682,8 @@
 <div class="phone-home-indicator"></div>
 </div><!-- /.phone-device -->
 </div><!-- /.device-stage -->
-  <script src="data-loader.js?v=126"></script>
-<script src="bootstrap.js?v=126"></script>
+  <script src="data-loader.js?v=127"></script>
+<script src="bootstrap.js?v=127"></script>
 <script>
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));

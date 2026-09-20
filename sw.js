@@ -1,4 +1,4 @@
-const CACHE = 'diamond-nations-v126';
+const CACHE = 'diamond-nations-v127';
 const ASSETS = [
   './',
   './index.html',

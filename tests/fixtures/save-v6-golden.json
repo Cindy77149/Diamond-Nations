@@ -1,0 +1,25 @@
+{
+  "_ver": "v6",
+  "_ts": 1700000000000,
+  "gems": 1450,
+  "pity": 3,
+  "myNation": "tw",
+  "collection": [
+    {"name": "同名球員", "year": 2023, "_naturalized": false},
+    {"name": "王牌投手", "year": 2023}
+  ],
+  "lineup": [{"name": "同名球員", "year": 2023}, null],
+  "battingOrder": [0, 1],
+  "bench": [],
+  "rotation": [{"name": "王牌投手", "year": 2023}],
+  "bullpen": [],
+  "scoutCandidates": [
+    {"name": "同名球員", "year": 2023, "_fromScout": "s1", "_region": "asia"}
+  ],
+  "naturalizedPlayers": [],
+  "myScoutsState": [
+    {"id": "s1", "lv": 2, "candidateName": "王牌投手", "candidateYear": 2023}
+  ],
+  "ownedCoaches": [],
+  "equippedCoaches": {}
+}

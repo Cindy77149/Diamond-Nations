@@ -70,10 +70,6 @@ function isPitcherPlayer(player){
   return player.pit||hasPos(player,'SP')||hasPos(player,'RP')||hasPos(player,'CP');
 }
 
-function getPlayerKey(player){
-  return `${player.name}|${player.year??''}`;
-}
-
 function getPlayerPoseSrc(p){
   const ps=posArr(p);
   const isJP=p.nat==='🇯🇵';
@@ -128,9 +124,9 @@ function collectUniquePlayers(refs){
   const seen=new Set();
   const unique=[];
   refs.forEach(ref=>{
-    const player=findPlayer(ref.name,ref.year);
+    const player=findPlayerCompat(ref);
     if(!player)return;
-    const key=`${player.name}|${player.year??''}`;
+    const key=getPlayerKey(player);
     if(seen.has(key))return;
     seen.add(key);
     unique.push(player);
@@ -316,7 +312,7 @@ function buildLineupScreen(){
   const pool=document.getElementById('ls-pool');pool.innerHTML='';
   const legP=findPlayer(selLegend);
   const unique=getNationStarterPlayers(selNation,selLegend);
-  lineupSel=unique.map(p=>({name:p.name,year:p.year}));
+  lineupSel=unique.map(buildPlayerRef);
   const batters=unique.filter(p=>!isPitcherPlayer(p));
   const sps=unique.filter(p=>hasPos(p,'SP'));
   const rps=unique.filter(p=>hasPos(p,'RP'));
@@ -901,7 +897,9 @@ function buildPacks(){
   const g=document.getElementById('pack-grid');if(!g)return;g.innerHTML='';
   const frag=document.createDocumentFragment();
   PACKS.forEach(p=>{
-    const c=document.createElement('div');c.className='pack-card'+(p.id===selPack?' selected':'');c.dataset.packId=p.id;
+    const selected=p.id===selPack;
+    const c=document.createElement('button');c.type='button';c.className='pack-card'+(selected?' selected':'');c.dataset.packId=p.id;
+    c.setAttribute('aria-label',`選擇${p.name}卡包`);c.setAttribute('aria-pressed',String(selected));
     const upHtml=p.up?`<div style="display:flex;align-items:center;gap:4px;margin-top:5px"><span class="up-badge">UP</span><span style="font-size:8px;color:var(--color-text-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${p.up.name}</span></div>`:'';
     const rarHtml=p.rates.x?`<span class="rate-tag" style="background:rgba(139,69,19,.15);color:#8b4513">RETRO ${p.rates.x}%</span>`:'';
     c.innerHTML=`<div class="pack-top" style="background:${p.bg}">${uiIconFromToken(p.emoji)}</div><div class="pack-info"><div class="pack-name">${p.name}</div><div class="pack-desc">${p.desc}</div><div class="pack-rates"><span class="rate-tag" style="background:rgba(212,160,23,.12);color:#f8d050">HERO ${p.rates.h}%</span><span class="rate-tag" style="background:rgba(154,96,232,.12);color:#cc88ff">LEG ${p.rates.l}%</span>${rarHtml}</div>${upHtml}<div style="font-size:8px;color:var(--color-text-tertiary);margin-top:4px">天井 ${p.pity}抽 · 軟保底 ${p.softPity}抽</div></div>`;
@@ -917,7 +915,11 @@ function _packHeaderBg(hex){
 function openPullChoice(packId){
   selPack=packId;
   const pack=PACKS.find(p=>p.id===packId);if(!pack)return;
-  document.querySelectorAll('.pack-card').forEach(card=>card.classList.toggle('selected',card.dataset.packId===packId));
+  document.querySelectorAll('.pack-card').forEach(card=>{
+    const selected=card.dataset.packId===packId;
+    card.classList.toggle('selected',selected);
+    card.setAttribute('aria-pressed',String(selected));
+  });
   renderUPInfo();
   const header=document.getElementById('pcb-header');
   const body=document.getElementById('pcb-body');
@@ -1149,16 +1151,55 @@ function getEffectiveOvr(player,type,idx){
 }
 function getOvr(arr){const f=arr.filter(Boolean);return f.length?Math.round(f.reduce((a,p)=>a+p.ovr,0)/f.length):'--';}
 /* ═══ MATCH ═══ */
+const COACH_BONUS_PER_LEVEL=2;
+function getCoachLevel(coach){
+  if(!coach)return 1;
+  const baseLevel=Math.max(1,Math.trunc(Number(coach.lv)||1));
+  const savedLevel=Math.trunc(Number(coachLevels?.[coach.id]));
+  return Math.min(coach.maxLv||baseLevel,Number.isFinite(savedLevel)?Math.max(1,savedLevel):baseLevel);
+}
+function setCoachLevel(coach,level){
+  if(!coach)return 1;
+  const next=Math.min(coach.maxLv||1,Math.max(1,Math.trunc(Number(level)||1)));
+  coachLevels={...(coachLevels||{}),[coach.id]:next};
+  return next;
+}
+function getCoachBonusValue(coach,level=getCoachLevel(coach)){
+  const baseValue=Math.abs(Number.parseFloat(String(coach?.bonus||'').match(/-?\d+(?:\.\d+)?/)?.[0]||'0'));
+  const baseLevel=Math.max(1,Math.trunc(Number(coach?.lv)||1));
+  return baseValue+Math.max(0,level-baseLevel)*COACH_BONUS_PER_LEVEL;
+}
+function getCoachBonusLabel(coach,level=getCoachLevel(coach)){
+  const value=getCoachBonusValue(coach,level);
+  return String(coach?.bonus||'').replace(/\d+(?:\.\d+)?/,String(value));
+}
+function getCoachViewModel(coach){
+  const level=getCoachLevel(coach);
+  return {...coach,level,bonusValue:getCoachBonusValue(coach,level),bonusLabel:getCoachBonusLabel(coach,level)};
+}
 function getCoachBonus(){
-  let batBonus=0,pitBonus=0;
-  Object.values(equippedCoaches).forEach(cid=>{
-    const c=COACH_MAP.get(cid);if(!c)return;
-    if(c.type==='bat')batBonus+=Math.round(c.ovr*0.05);
-    if(c.type==='pit')pitBonus+=Math.round(c.ovr*0.04);
-    if(c.type==='psy'){batBonus+=Math.round(c.ovr*0.02);pitBonus+=Math.round(c.ovr*0.02);}
-    if(c.type==='mgr'){batBonus+=Math.round(c.ovr*0.03);pitBonus+=Math.round(c.ovr*0.03);}
+  const bonuses={batBonus:0,pitBonus:0,defBonus:0,fitBonus:0,psyBonus:0,mgrBonus:0};
+  Object.entries(equippedCoaches||{}).forEach(([type,cid])=>{
+    const coach=COACH_MAP.get(cid);if(!coach||coach.type!==type)return;
+    const key=type+'Bonus';
+    if(Object.hasOwn(bonuses,key))bonuses[key]+=getCoachBonusValue(coach);
   });
-  return{batBonus,pitBonus};
+  return bonuses;
+}
+function applyCoachRating(value,bonusPercent,maxRating=99){
+  const base=Number(value)||0;
+  const boosted=Math.round(base*(1+Math.max(0,Number(bonusPercent)||0)/100));
+  return Math.min(maxRating,boosted);
+}
+function getCoachStaminaCost(baseCost,fitBonus=0){
+  return Math.max(1,Number(baseCost||0)*(1-Math.min(80,Math.max(0,Number(fitBonus)||0))/100));
+}
+function formatCoachBonusSummary(bonuses=getCoachBonus()){
+  const labels=[
+    ['batBonus','打擊'],['pitBonus','投手'],['defBonus','守備'],
+    ['fitBonus','體能'],['psyBonus','心理'],['mgrBonus','調度'],
+  ];
+  return labels.filter(([key])=>bonuses[key]>0).map(([key,label])=>`${label} ${bonuses[key]}%`).join('・');
 }
 function hasCoachOwned(id){
   return Array.isArray(ownedCoaches)&&ownedCoaches.includes(id);
@@ -1184,8 +1225,11 @@ function recruitCoach(){
   if(gems<cost){showSaveToast(`寶石不足！需要 ${cost}`);return;}
   gems-=cost;
   if(hasCoachOwned(coach.id)){
-    coach.lv=Math.min(coach.maxLv,coach.lv+1);
-    showSaveToast(`重複獲得 ${coach.name}，教練等級 +1`);
+    const previousLevel=getCoachLevel(coach);
+    const nextLevel=setCoachLevel(coach,previousLevel+1);
+    showSaveToast(nextLevel>previousLevel
+      ?`重複獲得 ${coach.name}，教練等級 +1`
+      :`${coach.name} 已達最高等級`);
   }else{
     ownedCoaches.push(coach.id);
     showSaveToast(`成功招募 ${coach.name}`);
@@ -1207,7 +1251,7 @@ function renderCoach(){
     const cid=equippedCoaches[t.id];const c=cid?COACH_MAP.get(cid):null;
     const chip=document.createElement('div');
     chip.className='coach-bonus-chip';chip.style.cssText=`background:${colorMap[t.id]}20;color:${colorMap[t.id]};border:.5px solid ${colorMap[t.id]}`;
-    chip.innerHTML=c?`${uiIconFromToken(t.icon)} ${c.bonus}`:`${uiIconFromToken(t.icon)} 未裝備`;bonusFrag.appendChild(chip);
+    chip.innerHTML=c?`${uiIconFromToken(t.icon)} ${getCoachBonusLabel(c)}`:`${uiIconFromToken(t.icon)} 未裝備`;bonusFrag.appendChild(chip);
   });
   br.innerHTML='';br.appendChild(bonusFrag);
   const tabFrag=document.createDocumentFragment();
@@ -1224,6 +1268,7 @@ function renderCoach(){
   const list=document.getElementById('coach-list');
   coaches.forEach(c=>{
     const isOwned=hasCoachOwned(c.id);
+    const coach=getCoachViewModel(c);
     const isEquipped=equippedCoaches[c.type]===c.id;const rs=RAR[c.rarity]||RAR.r;
     const card=document.createElement('div');card.className='coach-card'+(isEquipped?' equipped':'')+(!isOwned?' locked':'');
     card.innerHTML=`
@@ -1239,13 +1284,13 @@ function renderCoach(){
           <div class="cc-desc">${c.desc}</div>
         </div>
         <div class="cc-lv-wrap">
-          <div class="cc-lv" style="color:${rs.c}">Lv.${c.lv}</div>
+          <div class="cc-lv" style="color:${rs.c}">Lv.${coach.level}</div>
           <div class="cc-lv-lbl">/${c.maxLv}</div>
         </div>
       </div>
       <div class="coach-stats">
         <div class="cs-row"><span class="cs-lbl">${ct.label}能力</span><div class="cs-bar"><div class="cs-fill" style="background:${ct.color};width:${c.ovr}%"></div></div><span class="cs-val">${c.ovr}</span></div>
-        <div class="cs-row"><span class="cs-lbl">加成效果</span><div style="flex:1;font-size:11px;font-weight:700;color:${ct.color}">${c.bonus}</div></div>
+        <div class="cs-row"><span class="cs-lbl">加成效果</span><div style="flex:1;font-size:11px;font-weight:700;color:${ct.color}">${coach.bonusLabel}</div></div>
       </div>
       <div class="coach-btns">
         ${!isOwned
@@ -1253,7 +1298,7 @@ function renderCoach(){
           :isEquipped
             ?`<button class="cb unequip" data-id="${c.id}">卸下教練</button>`
             :`<button class="cb equip" data-id="${c.id}">裝備教練</button>`}
-        <button class="cb upgrade icon-label" data-id="${c.id}" ${!isOwned||c.lv>=c.maxLv?'disabled':''}>升級 (${uiIcon('coin')} 500)</button>
+        <button class="cb upgrade icon-label" data-id="${c.id}" ${!isOwned||coach.level>=c.maxLv?'disabled':''}>升級 (${uiIcon('coin')} 500)</button>
       </div>`;
     const desc=card.querySelector('.cc-desc');
     if(desc&&isEquipped)desc.insertAdjacentHTML('beforeend',' <span style="color:#4adb6a;font-weight:700">· 目前裝備中</span>');
@@ -1262,9 +1307,11 @@ function renderCoach(){
       renderCoach();autoSave();
     });
     card.querySelector('.cb.upgrade')?.addEventListener('click',()=>{
-      if(c.lv>=c.maxLv)return;
+      const currentLevel=getCoachLevel(c);
+      if(currentLevel>=c.maxLv)return;
       if(gems<500){showSaveToast('寶石不足！升級需要 500');return;}
-      gems-=500;updateGemDisp();c.lv++;c.bonus=c.bonus.replace(/\d+/g,n=>parseInt(n)+2);renderCoach();autoSave();
+      gems-=500;updateGemDisp();setCoachLevel(c,currentLevel+1);
+      renderCoach();autoSave();
     });
     cardFrag.appendChild(card);
   });
@@ -1430,14 +1477,13 @@ function doChangeNation(){
   myNation=null;myLegend=null;selNation=null;selLegend=null;lineupSel=[];
   // 清除比賽與進度
   matchCount=0;clearedDynasties=[];journeyProgress={};
-  // 重置寶石
-  gems=3000;
   // 清除抽卡保底
   pity=0;Object.keys(packPity).forEach(k=>packPity[k]=0);pullHistory=[];
   // 清除球探狀態
   resetScoutsState();
-  // 同步回 GameState（保留 gems 與 equippedCoaches）
+  // 同步並立即寫入本機 onboarding 存檔；避免重載回到舊國家或遺失保留資源。
   syncToState();
+  saveToSlot(AUTO_SLOT,{syncBackend:false});
   document.getElementById('home-flag').innerHTML=uiIcon('ball');
   document.getElementById('ns-confirm-btn').disabled=true;
   buildNationScreen();

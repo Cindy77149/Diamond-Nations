@@ -11,7 +11,15 @@ const backendSyncState={
   lastSyncAt:0,
   remoteAutoMeta:null,
   syncTimer:null,
+  ownerGeneration:0,
 };
+
+function normalizeBackendOwnerId(value){
+  const normalized=String(value??'').trim().toLowerCase();
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(normalized)
+    ?normalized
+    :null;
+}
 
 function createBackendOwnerId(){
   if(globalThis.crypto?.randomUUID)return globalThis.crypto.randomUUID();
@@ -27,7 +35,11 @@ function createBackendOwnerId(){
 function getBackendOwnerId(){
   try{
     const stored=localStorage.getItem(BACKEND_OWNER_STORAGE_KEY);
-    if(stored&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(stored))return stored;
+    const normalized=normalizeBackendOwnerId(stored);
+    if(normalized){
+      if(stored!==normalized)localStorage.setItem(BACKEND_OWNER_STORAGE_KEY,normalized);
+      return normalized;
+    }
     const created=createBackendOwnerId();
     localStorage.setItem(BACKEND_OWNER_STORAGE_KEY,created);
     return created;
@@ -37,15 +49,99 @@ function getBackendOwnerId(){
   }
 }
 
+function createBackendRequestContext(){
+  return {
+    ownerId:getBackendOwnerId(),
+    generation:backendSyncState.ownerGeneration,
+  };
+}
+
+function isCurrentBackendRequestContext(context){
+  return context.generation===backendSyncState.ownerGeneration&&context.ownerId===getBackendOwnerId();
+}
+
+function updateBackendOwnerUI(){
+  const display=document.getElementById('backend-owner-id');
+  if(display)display.value=getBackendOwnerId();
+}
+
+function resetBackendSyncForOwnerChange(){
+  backendSyncState.ownerGeneration+=1;
+  clearTimeout(backendSyncState.syncTimer);
+  backendSyncState.syncTimer=null;
+  backendSyncState.available=false;
+  backendSyncState.checking=false;
+  backendSyncState.lastSyncAt=0;
+  backendSyncState.remoteAutoMeta=null;
+  updateBackendSyncUI();
+}
+
+async function restoreBackendOwnerId(value=null){
+  const input=document.getElementById('backend-owner-restore-input');
+  const normalized=normalizeBackendOwnerId(value??input?.value);
+  if(!normalized){
+    showSaveToast('識別碼格式不正確');
+    input?.focus();
+    return false;
+  }
+
+  try{
+    localStorage.setItem(BACKEND_OWNER_STORAGE_KEY,normalized);
+  }catch(_err){
+    showSaveToast('瀏覽器無法保存識別碼');
+    return false;
+  }
+
+  backendSyncState.ephemeralOwnerId=null;
+  if(input)input.value='';
+  resetBackendSyncForOwnerChange();
+  updateBackendOwnerUI();
+  showSaveToast('已復原本機同步識別碼');
+  await refreshBackendStatus(false);
+  return true;
+}
+
+async function copyBackendOwnerId(){
+  const ownerId=getBackendOwnerId();
+  try{
+    if(globalThis.navigator?.clipboard?.writeText){
+      await globalThis.navigator.clipboard.writeText(ownerId);
+    }else{
+      const display=document.getElementById('backend-owner-id');
+      display?.focus();
+      display?.select();
+      if(!document.execCommand?.('copy'))throw new Error('copy unavailable');
+    }
+    showSaveToast('已複製本機同步識別碼');
+    return true;
+  }catch(_err){
+    showSaveToast('無法自動複製，請手動選取');
+    return false;
+  }
+}
+
+function downloadBackendOwnerId(){
+  const ownerId=getBackendOwnerId();
+  const blob=new Blob([`${ownerId}\n`],{type:'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.href=url;
+  link.download='diamond-nations-owner-id.txt';
+  link.click();
+  URL.revokeObjectURL(url);
+  showSaveToast('已下載本機同步識別碼');
+}
+
 function buildApiUrl(path){
   if(!path.startsWith('/'))path='/'+path;
   return `${DN_API_BASE}${path}`;
 }
 
-async function apiRequest(path,options={}){
+async function apiRequest(path,options={},requestContext=null){
   const opts={...options};
   const headers={...(opts.headers||{})};
-  headers['X-Diamond-Owner']=getBackendOwnerId();
+  const ownerId=requestContext?.ownerId||getBackendOwnerId();
+  headers['X-Diamond-Owner']=ownerId;
   if(opts.body!==undefined&&!headers['Content-Type'])headers['Content-Type']='application/json';
   opts.headers=headers;
   const res=await fetch(buildApiUrl(path),opts);
@@ -115,22 +211,28 @@ function updateBackendSyncUI(){
 }
 
 async function refreshBackendStatus(showToast=false){
+  const requestContext=createBackendRequestContext();
   backendSyncState.checking=true;
   updateBackendSyncUI();
   try{
-    const data=await apiRequest('/api/health');
+    const data=await apiRequest('/api/health',{},requestContext);
+    if(!isCurrentBackendRequestContext(requestContext))return null;
     backendSyncState.available=true;
     backendSyncState.remoteAutoMeta=(data.saved_slots||[]).find(s=>s.slot===AUTO_SLOT)||null;
     if(showToast)showSaveToast('FastAPI 已連線');
     return data;
   }catch(err){
-    backendSyncState.available=false;
-    backendSyncState.remoteAutoMeta=null;
-    if(showToast)showSaveToast('找不到 FastAPI 伺服器');
+    if(isCurrentBackendRequestContext(requestContext)){
+      backendSyncState.available=false;
+      backendSyncState.remoteAutoMeta=null;
+      if(showToast)showSaveToast('找不到 FastAPI 伺服器');
+    }
     return null;
   }finally{
-    backendSyncState.checking=false;
-    updateBackendSyncUI();
+    if(isCurrentBackendRequestContext(requestContext)){
+      backendSyncState.checking=false;
+      updateBackendSyncUI();
+    }
   }
 }
 
@@ -151,6 +253,7 @@ function hydrateFrontendAfterBackendLoad(){
 }
 
 async function syncCurrentSaveToBackend(slot=AUTO_SLOT,silent=false,preparedSave=null){
+  const requestContext=createBackendRequestContext();
   const save=preparedSave||buildSaveable();
   try{
     const data=await apiRequest(`/api/saves/${slot}`,{
@@ -160,7 +263,8 @@ async function syncCurrentSaveToBackend(slot=AUTO_SLOT,silent=false,preparedSave
         source:'browser',
         save,
       }),
-    });
+    },requestContext);
+    if(!isCurrentBackendRequestContext(requestContext))return data;
     backendSyncState.available=true;
     backendSyncState.lastSyncAt=Date.now();
     backendSyncState.remoteAutoMeta=data.meta||null;
@@ -168,18 +272,22 @@ async function syncCurrentSaveToBackend(slot=AUTO_SLOT,silent=false,preparedSave
     if(!silent)showSaveToast('已同步到 FastAPI');
     return data;
   }catch(err){
-    backendSyncState.available=false;
-    updateBackendSyncUI();
-    if(!silent)showSaveToast('同步失敗，請先啟動 FastAPI');
+    if(isCurrentBackendRequestContext(requestContext)){
+      backendSyncState.available=false;
+      updateBackendSyncUI();
+      if(!silent)showSaveToast('同步失敗，請先啟動 FastAPI');
+    }
     throw err;
   }
 }
 
 async function loadCurrentSaveFromBackend(slot=AUTO_SLOT){
+  const requestContext=createBackendRequestContext();
   try{
-    const data=await apiRequest(`/api/saves/${slot}`);
-    restoreSave(data.save);
-    localStorage.setItem(SAVE_PREFIX+slot,JSON.stringify(data.save));
+    const data=await apiRequest(`/api/saves/${slot}`,{},requestContext);
+    if(!isCurrentBackendRequestContext(requestContext))return data;
+    const migratedSave=restoreSave(data.save);
+    localStorage.setItem(SAVE_PREFIX+slot,JSON.stringify(migratedSave||data.save));
     backendSyncState.available=true;
     backendSyncState.lastSyncAt=Date.now();
     backendSyncState.remoteAutoMeta=data.meta||null;
@@ -187,9 +295,11 @@ async function loadCurrentSaveFromBackend(slot=AUTO_SLOT){
     showSaveToast('已從 FastAPI 讀取存檔');
     return data;
   }catch(err){
-    if(err.message!=='找不到這個存檔槽')backendSyncState.available=false;
-    updateBackendSyncUI();
-    showSaveToast(err.message==='找不到這個存檔槽'?'後端還沒有這個存檔':'後端沒有可讀取的存檔');
+    if(isCurrentBackendRequestContext(requestContext)){
+      if(err.message!=='找不到這個存檔槽')backendSyncState.available=false;
+      updateBackendSyncUI();
+      showSaveToast(err.message==='找不到這個存檔槽'?'後端還沒有這個存檔':'後端沒有可讀取的存檔');
+    }
     throw err;
   }
 }
@@ -203,6 +313,7 @@ function queueBackendAutoSync(slot,preparedSave=null){
 }
 
 function initBackendSyncAfterLoad(){
+  updateBackendOwnerUI();
   updateBackendSyncUI();
   setTimeout(()=>refreshBackendStatus(false),900);
 }

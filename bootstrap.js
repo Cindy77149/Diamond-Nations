@@ -5,16 +5,16 @@
 
 (function () {
   const SCRIPT_ORDER = [
-    'game/icons.js?v=126',
+    'game/icons.js?v=127',
     'players-data.js?v=90',
     'nations-data.js?v=90',
-    'game/core.js?v=126',
-    'game/api.js?v=126',
-    'game/home.js?v=126',
-    'game/team.js?v=126',
+    'game/core.js?v=127',
+    'game/api.js?v=127',
+    'game/home.js?v=127',
+    'game/team.js?v=127',
     'game/gacha.js?v=90',
-    'game/app.js?v=126',
-    'game/match.js?v=126',
+    'game/app.js?v=127',
+    'game/match.js?v=127',
   ];
 
   function ensureBootSplash() {
