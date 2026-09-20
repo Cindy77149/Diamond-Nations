@@ -5,14 +5,16 @@
 
 (function () {
   const SCRIPT_ORDER = [
+    'game/icons.js?v=126',
     'players-data.js?v=90',
     'nations-data.js?v=90',
-    'game/core.js?v=90',
-    'game/api.js?v=90',
-    'game/home.js?v=90',
-    'game/team.js?v=90',
-    'game/app.js?v=90',
-    'game/match.js?v=90',
+    'game/core.js?v=126',
+    'game/api.js?v=126',
+    'game/home.js?v=126',
+    'game/team.js?v=126',
+    'game/gacha.js?v=90',
+    'game/app.js?v=126',
+    'game/match.js?v=126',
   ];
 
   function ensureBootSplash() {
@@ -22,7 +24,7 @@
     splash.id = 'boot-splash';
     splash.style.cssText = 'position:fixed;inset:0;z-index:9998;background:linear-gradient(180deg,#f6f2ea 0%,#ece6db 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:"Noto Sans TC",sans-serif;text-align:center;padding:24px';
     splash.innerHTML =
-      '<div style="font-size:42px">⚾</div>' +
+      '<div id="boot-splash-icon" style="width:42px;height:42px;color:#0f4a28"></div>' +
       '<div style="font-size:20px;font-weight:800;color:#0f4a28">Diamond Nations</div>' +
       '<div id="boot-splash-text" style="font-size:12px;color:#786b55;line-height:1.7">正在載入球員資料與遊戲系統...</div>';
     document.body.appendChild(splash);
@@ -48,8 +50,10 @@
     ensureBootSplash();
     try {
       setBootText('正在連接資料來源...');
+      await loadScript(SCRIPT_ORDER[0]);
+      document.getElementById('boot-splash-icon').innerHTML = window.uiIcon('ball', { size: 42 });
       await window.loadStaticGameData();
-      for (const src of SCRIPT_ORDER) {
+      for (const src of SCRIPT_ORDER.slice(1)) {
         setBootText('正在載入 ' + src.replace(/\?.*$/, '') + ' ...');
         await loadScript(src);
       }

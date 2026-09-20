@@ -425,7 +425,7 @@ function renderTeam(){
 
 function startPick(type,idx,opts={}){
   pickMode={type,idx};
-  document.getElementById('pick-hint').textContent='▶ 選擇 '+(type==='lineup'?BAT[idx]:type==='bench'?getBenchLabels()[idx]:type==='rotation'?ROT[idx]:getBullpenLabels()[idx]);
+  document.getElementById('pick-hint').textContent='選擇 '+(type==='lineup'?BAT[idx]:type==='bench'?getBenchLabels()[idx]:type==='rotation'?ROT[idx]:getBullpenLabels()[idx]);
   document.getElementById('pick-banner').classList.add('show');
   if(opts.filter){
     filterPos=opts.filter;

@@ -1,6 +1,6 @@
 """
 gen_player_js.py
-Read wbc_roster.xlsx → generate players/<nat>.js
+Read scripts/source/wbc_roster.xlsx → generate players/<nat>.js
 """
 from __future__ import annotations
 import json
@@ -9,7 +9,7 @@ from pathlib import Path
 from collections import defaultdict
 from openpyxl import load_workbook
 
-XLSX        = Path(__file__).parent.parent / "wbc_roster.xlsx"
+XLSX        = Path(__file__).parent / "source" / "wbc_roster.xlsx"
 OUTPUT      = Path(__file__).parent.parent / "players-all.js"
 OUTPUT_JSON = Path(__file__).parent.parent / "data" / "players.json"
 

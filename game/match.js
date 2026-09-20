@@ -113,7 +113,7 @@ function renderMatchSetup(){
           return `<button class="jec${done?' done':''}" type="button" onclick="openJourneyEra(${origIdx})">
             <div class="jec-top">
               <div class="jec-year">${era.year}</div>
-              <div class="jec-champ">${champTeam?.flag||'🏆'}</div>
+              <div class="jec-champ">${champTeam?.flag||uiIcon('trophy',{className:'trophy-icon'})}</div>
             </div>
             <div class="jec-body">
               <div class="jec-label">${era.label}</div>
@@ -133,7 +133,7 @@ function renderMatchSetup(){
                 <div class="match-detail-title">經典賽征途</div>
                 <div class="match-detail-sub">選擇年份，挑戰歷代 WBC 強敵</div>
               </div>
-              <button class="match-detail-close" type="button" onclick="setMatchMode('journey')">×</button>
+              <button class="match-detail-close" type="button" onclick="setMatchMode('journey')" aria-label="關閉征途詳情">×</button>
             </div>
             <div class="journey-era-grid">${eraCards}</div>
           </div>`;
@@ -142,7 +142,7 @@ function renderMatchSetup(){
           <div class="match-detail-card">
             <div class="match-detail-top">
               <button class="jec-back" type="button" onclick="backToJourneyEras()">‹ 年份</button>
-              <button class="match-detail-close" type="button" onclick="setMatchMode('journey')">×</button>
+              <button class="match-detail-close" type="button" onclick="setMatchMode('journey')" aria-label="關閉征途詳情">×</button>
             </div>
             <div id="era-header"></div>
             <div class="match-section-head">
@@ -160,7 +160,7 @@ function renderMatchSetup(){
               <div class="match-detail-title">王朝挑戰</div>
               <div class="match-detail-sub">挑戰歷代冠軍完全體與巔峰世代，首通可獲得額外獎勵。</div>
             </div>
-            <button class="match-detail-close" type="button" onclick="setMatchMode('dynasty')">×</button>
+            <button class="match-detail-close" type="button" onclick="setMatchMode('dynasty')" aria-label="關閉王朝挑戰詳情">×</button>
           </div>
           <div class="dynasty-grid" id="dynasty-grid"></div>
         </div>`;
@@ -172,7 +172,7 @@ function renderMatchSetup(){
               <div class="special-event-kicker">SPECIAL EVENT</div>
               <div class="special-event-title">特別賽 即將開放</div>
             </div>
-            <button class="match-detail-close" type="button" onclick="setMatchMode('special')">×</button>
+            <button class="match-detail-close" type="button" onclick="setMatchMode('special')" aria-label="關閉特別賽詳情">×</button>
           </div>
           <div class="special-event-copy">這裡之後可以放每日挑戰、限定規則賽與活動關卡。目前先保留成獨立模式入口。</div>
           <div class="special-event-meta">
@@ -190,7 +190,7 @@ function renderMatchSetup(){
   // 只在 journey opps 視圖才渲染 era-header / stage-note
   if(selMatchMode==='journey'&&selJourneyView==='opps'){
     const ehdr=document.getElementById('era-header');
-    if(ehdr&&curEra)ehdr.innerHTML=`<div class="era-header"><div class="era-champ-flag">${champTeam?champTeam.flag:'🏆'}</div><div class="era-info"><div class="era-title">${curEra.label}</div><div class="era-desc">${curEra.desc}</div>${champTeam&&champTeam.mvp?`<div class="era-mvp">🏅 當屆 MVP：${champTeam.mvp}</div>`:''}</div></div>`;
+    if(ehdr&&curEra)ehdr.innerHTML=`<div class="era-header"><div class="era-champ-flag">${champTeam?champTeam.flag:uiIcon('trophy',{className:'trophy-icon'})}</div><div class="era-info"><div class="era-title">${curEra.label}</div><div class="era-desc">${curEra.desc}</div>${champTeam&&champTeam.mvp?`<div class="era-mvp icon-label">${uiIcon('medal')}當屆 MVP：${champTeam.mvp}</div>`:''}</div></div>`;
     const stageNote=document.getElementById('match-stage-note');
     if(stageNote&&curEra)stageNote.textContent=`${curEra.year} 年代表強隊，逐一挑戰並建立你的征服紀錄`;
   }
@@ -214,7 +214,7 @@ function renderMatchSetup(){
       const starterPreview=oppRoster.starters.slice(0,4).map(player=>cleanName(player.name)).join(' · ');
       const row=document.createElement('div');
       row.className='opp-row'+(cleared?' cleared':'');
-      const champBadge=opp.champion?'<span class="champ-tag">🏆 冠軍</span>':'';
+      const champBadge=opp.champion?`<span class="champ-tag icon-label">${uiIcon('trophy')}冠軍</span>`:'';
       const keyPlayers=oppRoster.starters.slice(0,2).map(player=>cleanName(player.name)).join(' · ');
       row.innerHTML=`<div class="opp-flag">${opp.flag}</div><div class="opp-inf"><div style="display:flex;align-items:center;gap:5px"><div class="opp-nm">${opp.name}</div>${champBadge}${buildJourneyStarsMarkup(bestStars)}</div><div class="opp-sb">${opp.desc}</div><div class="opp-sb" style="margin-top:4px">${keyPlayers}</div><div class="opp-roster-box"><div class="opp-roster-line"><span class="opp-roster-tag">先發</span><span class="opp-roster-copy">${starterPreview||'依年度名單自動組成'}</span></div><div class="opp-roster-meta">打線 ${oppPreview.batOvr} · 先發 ${oppPreview.pitOvr} · 替補 ${oppRoster.bench.length} 人 · 牛棚 ${oppRoster.bullpen.length} 人</div><button class="opp-roster-toggle" type="button">${expanded?'收起名單':'看完整名單'}</button>${expanded?`<div class="opp-roster-detail"><div class="opp-roster-sec"><div class="opp-roster-sec-title">先發 9 人</div><div class="opp-roster-list">${oppRoster.starters.map(player=>`<span>${cleanName(player.name)}</span>`).join('')}</div></div><div class="opp-roster-sec"><div class="opp-roster-sec-title">替補</div><div class="opp-roster-list">${oppRoster.bench.length?oppRoster.bench.map(player=>`<span>${cleanName(player.name)}</span>`).join(''):'<span>無</span>'}</div></div><div class="opp-roster-sec"><div class="opp-roster-sec-title">先發輪值</div><div class="opp-roster-list">${oppRoster.rotation.length?oppRoster.rotation.map(player=>`<span>${cleanName(player.name)}</span>`).join(''):'<span>無</span>'}</div></div><div class="opp-roster-sec"><div class="opp-roster-sec-title">牛棚</div><div class="opp-roster-list">${oppRoster.bullpen.length?oppRoster.bullpen.map(player=>`<span>${cleanName(player.name)}</span>`).join(''):'<span>無</span>'}</div></div></div>`:''}</div></div><div style="text-align:right;flex-shrink:0"><div class="opp-str" style="color:${dc}">${oppPreview.overall}</div><div style="font-size:9px;color:${dc}">戰力差 ${diffTxt}</div></div><div class="opp-arr">›</div>`;
       row.querySelector('.opp-roster-toggle')?.addEventListener('click',e=>{
@@ -251,7 +251,7 @@ function renderMatchSetup(){
       card.type='button';
       card.className='dynasty-card'+(cleared?' cleared':'');
       card.innerHTML=`
-        ${cleared?'<div class="dynasty-medal" aria-hidden="true"><div class="dynasty-medal-core">🏆</div></div>':''}
+        ${cleared?`<div class="dynasty-medal" aria-hidden="true"><div class="dynasty-medal-core">${uiIcon('trophy',{className:'trophy-icon'})}</div></div>`:''}
         <div class="dynasty-status ${cleared?'cleared':'pending'}">${cleared?'已擊敗':'未擊敗'}</div>
         <div class="dynasty-kicker">DYNASTY CHALLENGE</div>
         <div class="dynasty-head">
@@ -270,7 +270,7 @@ function renderMatchSetup(){
         </div>
         <div class="dynasty-meta">
           <div class="dynasty-str">OVR ${oppPreview.overall}</div>
-          <div class="dynasty-tag ${cleared?'done':''}">${cleared?'首通完成':'首通獎勵 150💎'}</div>
+          <div class="dynasty-tag ${cleared?'done':''}">${cleared?'首通完成':`首通獎勵 150 ${uiIcon('gem',{className:'currency-icon'})}`}</div>
         </div>
       `;
       card.querySelector('.opp-roster-toggle')?.addEventListener('click',e=>{
@@ -401,7 +401,7 @@ function startGame(opp){
     stats:{myH:0,myHR:0,myK:0,myBB:0,oppH:0,oppHR:0,oppK:0,oppBB:0}};
   document.getElementById('gs-title').textContent='vs '+opp.name;
   document.getElementById('game-screen').classList.add('show');
-  addGameLog(`⚾ 比賽開始！我方打線${myBatOvr} / 先發投手${displayMyPitOvr}  vs  對手打線${oppBatOvr} / 先發投手${displayOppPitOvr}`,'sys');
+  addGameLog(`比賽開始！我方打線${myBatOvr} / 先發投手${displayMyPitOvr}  vs  對手打線${oppBatOvr} / 先發投手${displayOppPitOvr}`,'sys');
   updateGameUI();
 }
 function getCurPitcher(isTop){return isTop?(gs.oppPitchers[gs.oppPitIdx]||gs.oppPitchers[0]):(gs.myPitchers[gs.myPitIdx]||gs.myPitchers[0]);}
@@ -586,11 +586,11 @@ function updateGameUI(){
   const myNow=document.getElementById('gs-my-now');
   const oppNow=document.getElementById('gs-opp-now');
   if(isTop){
-    if(myNow)myNow.textContent='🏏 '+batter.name;
-    if(oppNow)oppNow.textContent='⚾ '+pitcher.name;
+    if(myNow)myNow.textContent='打者 '+batter.name;
+    if(oppNow)oppNow.textContent='投手 '+pitcher.name;
   }else{
-    if(myNow)myNow.textContent='⚾ '+pitcher.name;
-    if(oppNow)oppNow.textContent='🏏 '+batter.name;
+    if(myNow)myNow.textContent='投手 '+pitcher.name;
+    if(oppNow)oppNow.textContent='打者 '+batter.name;
   }
   updateFormula();
 }
@@ -724,7 +724,7 @@ function maybePinchHit(isTop){
   if(!candidate)return null;
   bench.splice(bench.indexOf(candidate),1);
   batters[idx]={...candidate,ab:current.ab,h:current.h,hr:current.hr,rbi:current.rbi,_pinchHit:true};
-  addGameLog(`🔁 ${isTop?'我方':'對方'}代打：${candidate.name} 上場`, 'sys');
+  addGameLog(`${isTop?'我方':'對方'}代打：${candidate.name} 上場`, 'sys');
   return batters[idx];
 }
 function attemptSteal(isTop){
@@ -744,11 +744,11 @@ function attemptSteal(isTop){
   if(Math.random()<successRate){
     gs.bases[tryRunner.to]=tryRunner.runner;
     gs.bases[tryRunner.from]=null;
-    addGameLog(`💨 ${tryRunner.runner.name} 盜壘成功！`, 'hit');
+    addGameLog(`${tryRunner.runner.name} 盜壘成功！`, 'hit');
   }else{
     gs.bases[tryRunner.from]=null;
     gs.outs++;
-    addGameLog(`🚫 ${tryRunner.runner.name} 盜壘失敗`, 'out');
+    addGameLog(`${tryRunner.runner.name} 盜壘失敗`, 'out');
   }
   return true;
 }
@@ -811,7 +811,6 @@ function simNext(){
   const countsAsAtBat=!['bb','sh','sf'].includes(t);
   if(countsAsAtBat)batter.ab++;
   pitcher.stamina=Math.max(0,pitcher.stamina-(isOut?2:5));
-  const EMOJIS={sh:'🪵',sf:'🎯',hr:'💥',h3:'🔥',h2:'⚡',h1:'✅',bb:'🚶',k:'❌',go:'⬇️',fo:'🌀',dp:'💀'};
   const TXTS={sh:'犧牲短打',sf:'高飛犧牲打',hr:'全壘打！',h3:'三壘安打',h2:'二壘安打',h1:'一壘安打',bb:'四壞球',k:'三振出局',go:'地滾出局',fo:'飛球出局',dp:'雙殺打'};
   if(t==='k'){
     gs.outs++;
@@ -869,7 +868,7 @@ function simNext(){
     batter.rbi+=scored;
   }
   gs.scores[isTop?0:1]+=scored;
-  let logTxt=`${EMOJIS[t]} ${batter.name} ${TXTS[t]}`;
+  let logTxt=`${batter.name} ${TXTS[t]}`;
   if(scored>0)logTxt+=`・${scored}分得分！`;
   addGameLog(logTxt,t==='hr'?'hr':isOut?'out':'hit');
   document.getElementById('gs-s1').textContent=gs.scores[0];
@@ -886,7 +885,7 @@ function simNext(){
     if(gs[pitIdxKey]<pitArr.length-1){
       gs[pitIdxKey]++;
       const next=pitArr[gs[pitIdxKey]];
-      addGameLog(`🔄 ${isTop?'對方':'我方'}換投：${next.name}（${next.type}）`,'sys');
+      addGameLog(`${isTop?'對方':'我方'}換投：${next.name}（${next.type}）`,'sys');
     }
   }
   if(gs.outs>=3){
@@ -955,11 +954,11 @@ function endGame(){
     journeyProgress={...(journeyProgress||{}),[journeyKey]:bestJourneyStars};
   }
   const totalReward=winReward+shutoutBonus+hrReward+dynastyReward;
-  document.getElementById('gr-banner').textContent=win?'🏆 勝利！':'敗北';
+  document.getElementById('gr-banner').innerHTML=win?`${uiIcon('trophy',{className:'trophy-icon'})} 勝利！`:'敗北';
   document.getElementById('gr-banner').className='gr-banner '+(win?'win':'loss');
   document.getElementById('gr-score').textContent=s1+' : '+s2;
   const {batBonus}=getCoachBonus();
-  document.getElementById('gr-stats').innerHTML=`<div class="gr-row"><span>對手</span><span class="gr-val">${gs.opp.name}</span></div><div class="gr-row"><span>比分</span><span class="gr-val">${s1} : ${s2}</span></div>${isJourney&&win?`<div class="gr-row"><span>征途評價</span><span class="gr-val" style="color:#f0c030">${'★'.repeat(journeyStars)}${'☆'.repeat(Math.max(0,3-journeyStars))}</span></div><div class="gr-row"><span>最佳紀錄</span><span class="gr-val" style="color:#7ce28c">${'★'.repeat(bestJourneyStars)}${'☆'.repeat(Math.max(0,3-bestJourneyStars))}</span></div>`:''}<div class="gr-row"><span>安打</span><span class="gr-val">${gs.stats.myH} : ${gs.stats.oppH}</span></div><div class="gr-row"><span>全壘打</span><span class="gr-val">${gs.stats.myHR} : ${gs.stats.oppHR}</span></div><div class="gr-row"><span>奪三振</span><span class="gr-val">${gs.stats.myK} : ${gs.stats.oppK}</span></div><div class="gr-row"><span>保送</span><span class="gr-val">${gs.stats.myBB} : ${gs.stats.oppBB}</span></div>${batBonus>0?'<div class="gr-row"><span>教練加成</span><span class="gr-val" style="color:#d4a017">+'+batBonus+'</span></div>':''}${dynastyFirstClear?'<div class="gr-row"><span>王朝首通</span><span class="gr-val" style="color:#7ce28c">+150 💎</span></div>':''}${totalReward>0?`<div class="gr-row"><span>比賽獎勵</span><span class="gr-val" style="color:#f0c030">+${totalReward} 💎</span></div>`:''}`;
+  document.getElementById('gr-stats').innerHTML=`<div class="gr-row"><span>對手</span><span class="gr-val">${gs.opp.name}</span></div><div class="gr-row"><span>比分</span><span class="gr-val">${s1} : ${s2}</span></div>${isJourney&&win?`<div class="gr-row"><span>征途評價</span><span class="gr-val" style="color:#f0c030">${'★'.repeat(journeyStars)}${'☆'.repeat(Math.max(0,3-journeyStars))}</span></div><div class="gr-row"><span>最佳紀錄</span><span class="gr-val" style="color:#7ce28c">${'★'.repeat(bestJourneyStars)}${'☆'.repeat(Math.max(0,3-bestJourneyStars))}</span></div>`:''}<div class="gr-row"><span>安打</span><span class="gr-val">${gs.stats.myH} : ${gs.stats.oppH}</span></div><div class="gr-row"><span>全壘打</span><span class="gr-val">${gs.stats.myHR} : ${gs.stats.oppHR}</span></div><div class="gr-row"><span>奪三振</span><span class="gr-val">${gs.stats.myK} : ${gs.stats.oppK}</span></div><div class="gr-row"><span>保送</span><span class="gr-val">${gs.stats.myBB} : ${gs.stats.oppBB}</span></div>${batBonus>0?'<div class="gr-row"><span>教練加成</span><span class="gr-val" style="color:#d4a017">+'+batBonus+'</span></div>':''}${dynastyFirstClear?`<div class="gr-row"><span>王朝首通</span><span class="gr-val icon-label" style="color:#7ce28c">+150 ${uiIcon('gem')}</span></div>`:''}${totalReward>0?`<div class="gr-row"><span>比賽獎勵</span><span class="gr-val icon-label" style="color:#f0c030">+${totalReward} ${uiIcon('gem')}</span></div>`:''}`;
   const box=document.getElementById('gr-box');
   if(box&&gs.myBatters){
     const rows=gs.myBatters.filter(b=>b.ab>0).map(b=>{
@@ -975,9 +974,9 @@ function endGame(){
   dailyState.match=Math.min(1,dailyState.match+1);
   saveDailyState();
   addActivity(
-    win?'🏆':'💔',
+    win?'trophy':'heart',
     win?`${gs.opp.name} ${dynastyFirstClear?'王朝首通完成':isJourney?`征途 ${journeyStars}★ 擊敗`:'擊敗'} (${s1}:${s2})`:`不敵 ${gs.opp.name} (${s1}:${s2})`,
-    totalReward>0?`+${totalReward} 💎`:'繼續加油！'
+    totalReward>0?`+${totalReward} 寶石`:'繼續加油！'
   );
   document.getElementById('game-result').classList.add('show');
   renderMatchSetup();

@@ -244,6 +244,8 @@ function renderMainScreens(){
   renderHome();
   renderCollection();
   applyRecruitTab();
+  buildPacks();
+  renderPullHistory();
   renderScoutScreen();
   renderFilterTabs();
   applyTeamViewMode();
@@ -285,7 +287,7 @@ function buildLegendScreen(){
     const cleanStory=p.story.replace(/<hl>/g,'').replace(/<\/hl>/g,'').replace('復古傳奇特別款・','');
     card.innerHTML=`
       <div class="chk-mark">✓</div>
-      <div class="lc-av">${p.av}</div>
+      <div class="lc-av">${uiIconFromToken(p.av)}</div>
       <div class="lc-inf">
         <div class="lc-name">${cardLabel(p)}</div>
         <div class="lc-pos">${posStr(p)} · ${p.nat} · ${p.era?.[0]} 年</div>
@@ -294,7 +296,7 @@ function buildLegendScreen(){
       <div class="lc-right">
         <div class="lc-ovr">99</div>
         <div class="lc-ovr-lbl">OVR</div>
-        <div class="lc-retro-tag">📸 傳奇</div>
+        <div class="lc-retro-tag icon-label">${uiIcon('camera')}傳奇</div>
       </div>`;
     card.onclick=()=>{selLegend=lname;buildLegendScreen();document.getElementById('ls-confirm-btn').disabled=false;};
     container.appendChild(card);
@@ -320,16 +322,16 @@ function buildLineupScreen(){
   const rps=unique.filter(p=>hasPos(p,'RP'));
   const cps=unique.filter(p=>hasPos(p,'CP'));
   // 傳奇
-  const legSec=document.createElement('div');legSec.className='ls-section-lbl';legSec.textContent='✨ 傳奇球員';pool.appendChild(legSec);
+  const legSec=document.createElement('div');legSec.className='ls-section-lbl icon-label';legSec.innerHTML=`${uiIcon('sparkle')}傳奇球員`;pool.appendChild(legSec);
   if(legP)pool.appendChild(buildLineupPlayerRow(legP));
   // 野手
-  const batSec=document.createElement('div');batSec.className='ls-section-lbl';batSec.style.marginTop='10px';batSec.textContent='⚾ 野手（'+batters.length+'人）';pool.appendChild(batSec);
+  const batSec=document.createElement('div');batSec.className='ls-section-lbl icon-label';batSec.style.marginTop='10px';batSec.innerHTML=`${uiIcon('bat')}野手（${batters.length}人）`;pool.appendChild(batSec);
   const batFrag2=document.createDocumentFragment();batters.forEach(p=>batFrag2.appendChild(buildLineupPlayerRow(p)));pool.appendChild(batFrag2);
   // 先發
-  const spSec=document.createElement('div');spSec.className='ls-section-lbl';spSec.style.marginTop='10px';spSec.textContent='🎯 先發投手（'+sps.length+'人）';pool.appendChild(spSec);
+  const spSec=document.createElement('div');spSec.className='ls-section-lbl icon-label';spSec.style.marginTop='10px';spSec.innerHTML=`${uiIcon('target')}先發投手（${sps.length}人）`;pool.appendChild(spSec);
   const spFrag=document.createDocumentFragment();sps.forEach(p=>spFrag.appendChild(buildLineupPlayerRow(p)));pool.appendChild(spFrag);
   // 牛棚
-  const rpSec=document.createElement('div');rpSec.className='ls-section-lbl';rpSec.style.marginTop='10px';rpSec.textContent='🔥 牛棚（RP '+rps.length+'・CP '+cps.length+'）';pool.appendChild(rpSec);
+  const rpSec=document.createElement('div');rpSec.className='ls-section-lbl icon-label';rpSec.style.marginTop='10px';rpSec.innerHTML=`${uiIcon('flame')}牛棚（RP ${rps.length}・CP ${cps.length}）`;pool.appendChild(rpSec);
   const rpFrag=document.createDocumentFragment();[...rps,...cps].forEach(p=>rpFrag.appendChild(buildLineupPlayerRow(p)));pool.appendChild(rpFrag);
   document.getElementById('lineup-count').textContent=unique.length;
   document.getElementById('ls-footer-info').textContent=`WBC 初始名單 ${unique.length} / ${WBC_ROSTER_TOTAL} 人・確認後進入遊戲！`;
@@ -342,7 +344,7 @@ function buildLineupPlayerRow(p){
   row.className='ls-pl-row selected';
   row.innerHTML=`
     <div class="ls-chk">✓</div>
-    <span style="font-size:18px;flex-shrink:0">${p.av}</span>
+    <span style="font-size:18px;flex-shrink:0">${uiIconFromToken(p.av)}</span>
     <div style="flex:1;min-width:0">
       <div style="font-size:12px;font-weight:700;color:var(--color-text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.nat} ${cardLabel(p)}</div>
       <div style="font-size:9px;color:var(--color-text-tertiary);margin-top:1px">${posStr(p)} · OVR ${p.ovr}</div>
@@ -444,7 +446,7 @@ function autoSetLineup(players){
 
 function showUnpackAnim(cards,nation){
   const overlay=document.getElementById('unpack-overlay');
-  document.getElementById('up-title').textContent=`🎁 ${nation.flag} ${nation.name} WBC 初始名單`;
+  document.getElementById('up-title').innerHTML=`${uiIcon('gift')} ${nation.flag} ${nation.name} WBC 初始名單`;
   document.getElementById('up-sub').textContent=`獲得 ${cards.length} 張起始卡牌（WBC 30 人名單）！`;
   unpackAnimState.cards=cards.slice();
   unpackAnimState.nation={...nation};
@@ -538,7 +540,7 @@ function goScreen(id){
     recruitTab='scout';
     id='gacha';
   }else if(requestedId==='gacha'){
-    recruitTab='scout';
+    recruitTab='packs';
   }
   hideAllScreens();
   document.getElementById('sc-'+id)?.classList.add('show');
@@ -550,26 +552,30 @@ function goScreen(id){
   if(id==='home')renderHome();
   if(id==='collection')renderCollection();
   if(id==='coach')renderCoach();
-  if(id==='gacha'){applyRecruitTab();if(recruitTab==='scout')renderScoutScreen();}
+  if(id==='gacha'){
+    applyRecruitTab();
+    if(recruitTab==='scout')renderScoutScreen();
+    else {buildPacks();renderPullHistory();}
+  }
   if(id==='settings'){
     updateSettingsStats();
     if(typeof refreshBackendStatus==='function')refreshBackendStatus(false);
   }
-  const activeNav=id==='gacha'&&recruitTab==='scout'?'scout':id;
+  const activeNav=id==='gacha'?'gacha':id;
   document.querySelectorAll('.nav-item').forEach(el=>{
     el.classList.toggle('active',el.getAttribute('onclick')===`goScreen('${activeNav}')`);
   });
 }
 
 function goPortfolio(){
-  window.location.href='./portfolio.html';
+  showSaveToast('作品集尚未開放');
 }
 
 /* ═══ HOME ═══ */
 const BANNERS=[
-  {bg:'radial-gradient(ellipse at 28% 60%,#2a9a52 0%,transparent 54%),linear-gradient(150deg,#051e0e 0%,#0a3a1c 45%,#082814 100%)',icon:'🔥',tag:'招募中心',title:'招募球員',sub:'搜尋頂尖球員，打造你的最強陣容',page:'gacha'},
-  {bg:'radial-gradient(ellipse at 30% 55%,#3a1e60 0%,transparent 52%),linear-gradient(150deg,#06040f 0%,#140a22 40%,#1e0e04 100%)',icon:'🏆',tag:'賽季模式',title:'WBC 2026',sub:'帶領你的國家征戰世界！',page:'match'},
-  {bg:'radial-gradient(ellipse at 25% 60%,#6a3010 0%,transparent 50%),linear-gradient(150deg,#0e0704 0%,#241004 45%,#160c04 100%)',icon:'🧑‍🏫',tag:'教練系統',title:'招募教練',sub:'提升打擊・投手・守備・心理・調度',page:'coach'},
+  {bg:'radial-gradient(ellipse at 28% 60%,#2a9a52 0%,transparent 54%),linear-gradient(150deg,#051e0e 0%,#0a3a1c 45%,#082814 100%)',icon:'flame',tag:'招募中心',title:'招募球員',sub:'搜尋頂尖球員，打造你的最強陣容',page:'gacha'},
+  {bg:'radial-gradient(ellipse at 30% 55%,#3a1e60 0%,transparent 52%),linear-gradient(150deg,#06040f 0%,#140a22 40%,#1e0e04 100%)',icon:'trophy',tag:'賽季模式',title:'WBC 2026',sub:'帶領你的國家征戰世界！',page:'match'},
+  {bg:'radial-gradient(ellipse at 25% 60%,#6a3010 0%,transparent 50%),linear-gradient(150deg,#0e0704 0%,#241004 45%,#160c04 100%)',icon:'coach',tag:'教練系統',title:'招募教練',sub:'提升打擊・投手・守備・心理・調度',page:'coach'},
 ];
 let curBanner=0,bannerTimer=null;
 function buildBanner(){
@@ -578,7 +584,7 @@ function buildBanner(){
     const s=document.createElement('div');s.className='banner-slide';s.style.background=b.bg;
     s.innerHTML=`
       <div class="bs-glow"></div>
-      <div class="bs-deco-icon">${b.icon}</div>
+      <div class="bs-deco-icon">${uiIcon(b.icon)}</div>
       <div class="bs-copy">
         <div class="bs-tag-row">
           <span class="bs-tag">${b.tag}</span>
@@ -599,9 +605,9 @@ function buildBanner(){
 function goBanner(i){curBanner=i;document.getElementById('banner-slides').style.transform=`translateX(-${i*100}%)`;document.querySelectorAll('.bdot').forEach((d,j)=>d.classList.toggle('active',j===i));}
 /* ── 每日任務定義 ── */
 const DAILY_DEF=[
-  {i:'🎴',n:'今日抽卡',max:3,r:'💎×30',gems:30},
-  {i:'⚾',n:'完成一場比賽',max:1,r:'💎×50',gems:50},
-  {i:'🧑‍🏫',n:'裝備一位教練',max:1,r:'💎×20',gems:20},
+  {i:'cards',n:'今日抽卡',max:3,r:'30 寶石',gems:30},
+  {i:'ball',n:'完成一場比賽',max:1,r:'50 寶石',gems:50},
+  {i:'coach',n:'裝備一位教練',max:1,r:'20 寶石',gems:20},
 ];
 /* ── 每日狀態（每日重置）── */
 /* ═══ COLLECTION ═══ */
@@ -849,30 +855,56 @@ function renderCollection(){
 }
 
 /* ═══ GACHA ═══ */
-const POOL={
-  std:ALL_PLAYERS,
-  legend:ALL_PLAYERS.filter(p=>p.rar==='h'||p.rar==='l'),
-  limit:ALL_PLAYERS.filter(p=>['🇻🇪','🇯🇵'].includes(p.nat)),
-  taiwan:ALL_PLAYERS.filter(p=>p.nat==='🇹🇼'),
-};
-function updateGemDisp(){['gem-home','gem-gacha','gem-disp','gem-scout'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=gems.toLocaleString();});}
+function updateGemDisp(){['gem-home','gem-gacha','gem-disp','gem-scout','gem-pack-summary'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=gems.toLocaleString();});}
 function applyRecruitTab(){
+  const packsPage=document.getElementById('recruit-page-packs');
   const scoutPage=document.getElementById('recruit-page-scout');
-  if(scoutPage)scoutPage.classList.add('show');
+  if(packsPage){
+    const active=recruitTab==='packs';
+    packsPage.classList.toggle('show',active);
+    packsPage.hidden=!active;
+  }
+  if(scoutPage){
+    const active=recruitTab==='scout';
+    scoutPage.classList.toggle('show',active);
+    scoutPage.hidden=!active;
+  }
+  document.querySelectorAll('[data-recruit-tab]').forEach(tab=>{
+    const active=tab.dataset.recruitTab===recruitTab;
+    tab.classList.toggle('active',active);
+    tab.setAttribute('aria-selected',String(active));
+    tab.tabIndex=active?0:-1;
+  });
 }
 function switchRecruitTab(tab){
   recruitTab=tab;
   applyRecruitTab();
   if(tab==='scout')renderScoutScreen();
+  else {buildPacks();renderPullHistory();}
+}
+function handleRecruitTabKey(event){
+  const tabs=Array.from(document.querySelectorAll('[data-recruit-tab]'));
+  const current=tabs.indexOf(event.currentTarget);
+  if(current<0)return;
+  let next=current;
+  if(event.key==='ArrowRight')next=(current+1)%tabs.length;
+  else if(event.key==='ArrowLeft')next=(current-1+tabs.length)%tabs.length;
+  else if(event.key==='Home')next=0;
+  else if(event.key==='End')next=tabs.length-1;
+  else return;
+  event.preventDefault();
+  const target=tabs[next];
+  target.focus();
+  switchRecruitTab(target.dataset.recruitTab);
 }
 function buildPacks(){
-  const g=document.getElementById('pack-grid');g.innerHTML='';
+  const g=document.getElementById('pack-grid');if(!g)return;g.innerHTML='';
   const frag=document.createDocumentFragment();
   PACKS.forEach(p=>{
-    const c=document.createElement('div');c.className='pack-card'+(p.id===selPack?' selected':'');
+    const c=document.createElement('div');c.className='pack-card'+(p.id===selPack?' selected':'');c.dataset.packId=p.id;
     const upHtml=p.up?`<div style="display:flex;align-items:center;gap:4px;margin-top:5px"><span class="up-badge">UP</span><span style="font-size:8px;color:var(--color-text-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${p.up.name}</span></div>`:'';
     const rarHtml=p.rates.x?`<span class="rate-tag" style="background:rgba(139,69,19,.15);color:#8b4513">RETRO ${p.rates.x}%</span>`:'';
-    c.innerHTML=`<div class="pack-top" style="background:${p.bg}">${p.emoji}</div><div class="pack-info"><div class="pack-name">${p.name}</div><div class="pack-desc">${p.desc}</div><div class="pack-rates"><span class="rate-tag" style="background:rgba(212,160,23,.12);color:#f8d050">HERO ${p.rates.h}%</span><span class="rate-tag" style="background:rgba(154,96,232,.12);color:#cc88ff">LEG ${p.rates.l}%</span>${rarHtml}</div>${upHtml}<div style="font-size:8px;color:var(--color-text-tertiary);margin-top:4px">天井 ${p.pity}抽 · 軟保底 ${p.softPity}抽</div></div>`;
+    c.innerHTML=`<div class="pack-top" style="background:${p.bg}">${uiIconFromToken(p.emoji)}</div><div class="pack-info"><div class="pack-name">${p.name}</div><div class="pack-desc">${p.desc}</div><div class="pack-rates"><span class="rate-tag" style="background:rgba(212,160,23,.12);color:#f8d050">HERO ${p.rates.h}%</span><span class="rate-tag" style="background:rgba(154,96,232,.12);color:#cc88ff">LEG ${p.rates.l}%</span>${rarHtml}</div>${upHtml}<div style="font-size:8px;color:var(--color-text-tertiary);margin-top:4px">天井 ${p.pity}抽 · 軟保底 ${p.softPity}抽</div></div>`;
     c.onclick=()=>{openPullChoice(p.id);};frag.appendChild(c);
   });
   g.appendChild(frag);
@@ -885,14 +917,16 @@ function _packHeaderBg(hex){
 function openPullChoice(packId){
   selPack=packId;
   const pack=PACKS.find(p=>p.id===packId);if(!pack)return;
+  document.querySelectorAll('.pack-card').forEach(card=>card.classList.toggle('selected',card.dataset.packId===packId));
+  renderUPInfo();
   const header=document.getElementById('pcb-header');
   const body=document.getElementById('pcb-body');
   header.style.background=_packHeaderBg(pack.color);
-  header.innerHTML=`<div style="font-size:52px;margin-bottom:8px">${pack.emoji}</div><div style="font-family:'Bebas Neue',cursive;font-size:24px;color:#fff;letter-spacing:.05em;text-shadow:0 1px 8px rgba(0,0,0,.6)">${pack.name}</div><div style="font-size:11px;color:rgba(255,255,255,.85);margin-top:5px;text-shadow:0 1px 4px rgba(0,0,0,.5)">${pack.desc}</div>`;
+  header.innerHTML=`<div style="font-size:52px;margin-bottom:8px;color:#fff">${uiIconFromToken(pack.emoji)}</div><div style="font-family:'Bebas Neue',cursive;font-size:24px;color:#fff;letter-spacing:.05em;text-shadow:0 1px 8px rgba(0,0,0,.6)">${pack.name}</div><div style="font-size:11px;color:rgba(255,255,255,.85);margin-top:5px;text-shadow:0 1px 4px rgba(0,0,0,.5)">${pack.desc}</div>`;
   const cur=packPity[packId]||0;
   const pct=Math.min(100,Math.round(cur/pack.pity*100));
-  const upHtml=pack.up?`<div style="display:flex;align-items:center;gap:6px;padding:8px 12px;background:rgba(212,160,23,.08);border-radius:8px;border:.5px solid rgba(212,160,23,.3);margin-bottom:10px"><span class="up-badge">UP</span><span style="font-size:10px;color:rgba(255,255,255,.85);flex:1">${pack.up.name}</span><span style="font-size:9px;color:#d4a017">HERO中 ${pack.up.upBonus}%</span></div>`:'';
-  body.innerHTML=`<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px"><span class="rate-tag" style="background:rgba(212,160,23,.2);color:#f8d050">HERO ${pack.rates.h}%</span><span class="rate-tag" style="background:rgba(154,96,232,.2);color:#cc88ff">LEG ${pack.rates.l}%</span><span class="rate-tag" style="background:rgba(122,170,255,.2);color:#7aaaff">RARE ${pack.rates.r}%</span>${pack.rates.x?`<span class="rate-tag" style="background:rgba(139,69,19,.25);color:#c8783a">RETRO ${pack.rates.x}%</span>`:''}</div>${upHtml}<div><div style="display:flex;justify-content:space-between;font-size:10px;color:rgba(255,255,255,.7);margin-bottom:5px"><span>天井進度 ${cur} / ${pack.pity}</span><span>${cur>=pack.softPity?'⚠️ 軟保底中':'軟保底 '+pack.softPity+' 抽後'}</span></div><div style="height:5px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${cur>=pack.softPity?'linear-gradient(90deg,#f06070,#f8d050)':'linear-gradient(90deg,#d4a017,#f8d050)'};border-radius:3px"></div></div></div>`;
+  const upHtml=pack.up?`<div style="display:flex;align-items:center;gap:6px;padding:8px 12px;background:rgba(212,160,23,.08);border-radius:8px;border:.5px solid rgba(212,160,23,.3);margin-bottom:10px"><span class="up-badge">UP</span><span style="font-size:10px;color:rgba(255,255,255,.85);flex:1">${pack.up.name}</span><span style="font-size:9px;color:#d4a017">同稀有度中 ${pack.up.upBonus}%</span></div>`:'';
+  body.innerHTML=`<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px"><span class="rate-tag" style="background:rgba(212,160,23,.2);color:#f8d050">HERO ${pack.rates.h}%</span><span class="rate-tag" style="background:rgba(154,96,232,.2);color:#cc88ff">LEG ${pack.rates.l}%</span><span class="rate-tag" style="background:rgba(122,170,255,.2);color:#7aaaff">RARE ${pack.rates.r}%</span>${pack.rates.x?`<span class="rate-tag" style="background:rgba(139,69,19,.25);color:#c8783a">RETRO ${pack.rates.x}%</span>`:''}</div>${upHtml}<div><div style="display:flex;justify-content:space-between;font-size:10px;color:rgba(255,255,255,.7);margin-bottom:5px"><span>天井進度 ${cur} / ${pack.pity}</span><span>${cur>=pack.softPity?`${uiIcon('alert',{className:'warning-icon'})} 軟保底中`:'軟保底 '+pack.softPity+' 抽後'}</span></div><div style="height:5px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${cur>=pack.softPity?'linear-gradient(90deg,#f06070,#f8d050)':'linear-gradient(90deg,#d4a017,#f8d050)'};border-radius:3px"></div></div></div>`;
   document.getElementById('pull-choice-overlay').classList.add('show');
   updatePityUI();
 }
@@ -905,51 +939,33 @@ function updatePityUI(){
   const pct=Math.min(100,Math.round(cur/pack.pity*100));
   const remaining=pack.pity-cur;
   const inSoft=cur>=pack.softPity;
+  const pityLabel=pack.id==='retro'?'RETRO':'HERO';
   const fi=document.getElementById('pity-fi');
   if(fi){fi.style.width=pct+'%';fi.style.background=inSoft?'linear-gradient(90deg,#f06070,#f8d050)':'linear-gradient(90deg,#d4a017,#f8d050)';}
   const ct=document.getElementById('pity-count-txt');if(ct){ct.textContent=cur;ct.style.color=inSoft?'#f06070':'#d4a017';}
   const mx=document.getElementById('pity-max-txt');if(mx)mx.textContent='/ '+pack.pity;
   const rm=document.getElementById('pity-remaining-txt');
-  if(rm)rm.textContent=inSoft?`⚠️ 軟保底中！每抽+${pack.softStep}% HERO（距天井 ${remaining} 抽）`:`距天井 ${remaining} 抽・${pack.softPity-cur>0?pack.softPity-cur+'抽後軟保底':'已在軟保底'}`;
+  if(rm)rm.innerHTML=inSoft?`${uiIcon('alert',{className:'warning-icon'})} 軟保底中！每抽+${pack.softStep}% ${pityLabel}（距天井 ${remaining} 抽）`:`距天井 ${remaining} 抽・${pack.softPity-cur>0?pack.softPity-cur+'抽後軟保底':'已在軟保底'}`;
   const sm=document.getElementById('soft-pity-marker');if(sm)sm.textContent=pack.softPity+' 抽';
   updateGemDisp();
 }
 function renderUPInfo(){
   const pack=PACKS.find(p=>p.id===selPack);
   const row=document.getElementById('up-info-row');if(!row)return;
-  if(pack&&pack.up)row.innerHTML=`<span class="up-badge">UP</span> <span style="font-size:10px;color:var(--color-text-secondary);margin-left:4px">${pack.up.name}</span><span style="font-size:9px;color:var(--color-text-tertiary);margin-left:6px">HERO中 ${pack.up.upBonus}% 為UP</span>`;
-  else row.innerHTML=`<span class="gem-chip">💎 ${gems.toLocaleString()}</span><span style="font-size:10px;color:var(--color-text-tertiary);margin-left:8px">單抽300 · 十連2700</span>`;
+  if(pack&&pack.up)row.innerHTML=`<span class="up-badge">UP</span> <span style="font-size:10px;color:var(--color-text-secondary);margin-left:4px">${pack.up.name}</span><span style="font-size:9px;color:var(--color-text-tertiary);margin-left:6px">同稀有度中 ${pack.up.upBonus}% 為UP</span>`;
+  else row.innerHTML=`<span class="gem-chip icon-label">${uiIcon('gem',{className:'currency-icon'})}<span id="gem-pack-summary">${gems.toLocaleString()}</span></span><span style="font-size:10px;color:var(--color-text-tertiary);margin-left:8px">單抽300 · 十連2700</span>`;
 }
-function rollOne(packId){
-  const pack=PACKS.find(p=>p.id===packId);if(!pack)return null;
-  packPity[packId]=(packPity[packId]||0)+1;
-  const cur=packPity[packId];
-  let hRate=pack.rates.h;
-  if(cur>=pack.softPity)hRate=Math.min(100,pack.rates.h+(cur-pack.softPity+1)*pack.softStep);
-  let rar;
-  if(cur>=pack.pity){packPity[packId]=0;rar='h';}
-  else{
-    const r=Math.random()*100;
-    const xRate=pack.rates.x||0;
-    if(r<hRate)rar='h';
-    else if(r<hRate+xRate)rar='x';
-    else if(r<hRate+xRate+pack.rates.l)rar='l';
-    else if(r<hRate+xRate+pack.rates.l+pack.rates.r)rar='r';
-    else rar='c';
-  }
-  if(rar==='h')packPity[packId]=0;
-  let pool=(POOL[packId]||ALL_PLAYERS).filter(x=>x.rar===rar);
-  if(rar==='h'&&pack.up&&Math.random()*100<pack.up.upBonus){
-    const upNames=pack.up.name.split(' / ').map(s=>s.trim());
-    const upPool=pool.filter(p=>upNames.some(u=>p.name===u||p.name.includes(cleanName(u))));
-    if(upPool.length)pool=upPool;
-  }
-  if(rar==='x')pool=ALL_PLAYERS.filter(p=>p.rar==='x');
-  if(!pool.length)pool=ALL_PLAYERS.filter(p=>p.rar==='r');
-  const card=pool[Math.floor(Math.random()*pool.length)]||ALL_PLAYERS[0];
-  const _isDup=!!collection.find(c=>c.name===card.name&&(c.year??null)===(card.year??null));
-  if(!_isDup)collection.push(card);
-  return {...card,_pityAt:cur,_isDup};
+function addFinalPullsToCollection(cards){
+  const ownedKeys=new Set(collection.map(getPlayerKey));
+  const newCards=[];
+  const results=cards.map(card=>{
+    const key=getPlayerKey(card);
+    const _isDup=ownedKeys.has(key);
+    if(!_isDup){ownedKeys.add(key);newCards.push(card);}
+    return {...card,_isDup};
+  });
+  collection.push(...newCards);
+  return results;
 }
 function addToHistory(cards){
   cards.forEach(c=>{const rs=RAR[c.rar]||RAR.r;pullHistory.unshift({name:cleanName(c.name),nat:c.nat,av:c.av,rar:c.rar,rarlbl:rs.lbl,rarc:rs.c,rarbg:rs.bg});});
@@ -974,16 +990,15 @@ function renderPullHistory(){
   if(list){list.innerHTML='';list.appendChild(frag);}
 }
 function doPull(n){
-  const cost=n===1?300:2700;if(gems<cost){showSaveToast('💎 不足！');return;}
+  const cost=n===1?300:2700;if(gems<cost){showSaveToast('寶石不足！');return;}
+  const pack=PACKS.find(p=>p.id===selPack);if(!pack)return;
   gems-=cost;updateGemDisp();
-  let results=[];let dupComp=0;
-  for(let i=0;i<n;i++){const r=rollOne(selPack);results.push(r);if(r&&r._isDup){const tbl={h:150,l:100,r:50,x:100,c:20};dupComp+=(tbl[r.rar]||20);}}
-  if(n===10&&!results.some(r=>r&&['h','l','r','x'].includes(r.rar))){
-    const pool=(POOL[selPack]||ALL_PLAYERS).filter(x=>x.rar==='r');
-    if(pool.length)results[9]={...pool[Math.floor(Math.random()*pool.length)],_pityAt:0};
-  }
-  results=results.filter(Boolean);
-  if(dupComp>0){gems+=dupComp;updateGemDisp();setTimeout(()=>showSaveToast(`♻️ 重複補償 +${dupComp} 💎`),400);}
+  const drawResult=GachaEngine.draw({pack,players:ALL_PLAYERS,count:n,pity:packPity[selPack]||0,rng:Math.random});
+  packPity[selPack]=drawResult.pity;
+  const results=addFinalPullsToCollection(drawResult.cards);
+  let dupComp=0;
+  results.forEach(r=>{if(r._isDup){const tbl={h:150,l:100,r:50,x:100,c:20};dupComp+=(tbl[r.rar]||20);}});
+  if(dupComp>0){gems+=dupComp;updateGemDisp();setTimeout(()=>showSaveToast(`重複補償 +${dupComp} 寶石`),400);}
   // 每日任務：抽卡進度
   dailyState.pull=Math.min(3,dailyState.pull+n);saveDailyState();
   addToHistory(results);updatePityUI();renderPullHistory();
@@ -1032,7 +1047,7 @@ function showSinglePullAnim(card){
   inner.appendChild(buildCardElement(card,true));stage.appendChild(inner);
   const tag=document.createElement('div');
   tag.style.cssText=`font-family:'Bebas Neue',cursive;font-size:${isH||isX?28:isL?22:16}px;color:${rs.c};letter-spacing:.1em;margin-top:16px;text-shadow:0 0 20px ${rs.c}`;
-  tag.textContent=isH?'⭐ HERO ⭐':isX?'📸 傳奇 📸':isL?'✦ LEGEND ✦':rs.lbl;
+  tag.innerHTML=isH?'★ HERO ★':isX?`${uiIcon('camera')} 傳奇 ${uiIcon('camera')}`:isL?'✦ LEGEND ✦':rs.lbl;
   stage.appendChild(tag);
   const nm=document.createElement('div');nm.style.cssText='font-size:16px;font-weight:700;color:white;margin-top:6px';nm.textContent=cleanName(card.name)+(card.year?' ['+card.year+']':'');stage.appendChild(nm);
   const btn=document.createElement('button');btn.className='pull-close-btn';btn.style.marginTop='24px';btn.textContent='確認';btn.onclick=closePullAnim;stage.appendChild(btn);
@@ -1047,13 +1062,13 @@ function showTenPullAnim(cards){
   const heroC=cards.filter(c=>c.rar==='h'||c.rar==='x').length;
   const legC=cards.filter(c=>c.rar==='l').length;
   const title=document.createElement('div');title.className='pull-ten-title';
-  title.textContent=heroC?`🎊 HERO × ${heroC}！`:legC?`✦ LEGEND × ${legC}`:'10連抽結果';
+  title.innerHTML=heroC?`${uiIcon('sparkle')} HERO × ${heroC}！`:legC?`✦ LEGEND × ${legC}`:'10連抽結果';
   title.style.color=heroC?'#f8d050':legC?'#cc88ff':'white';stage.appendChild(title);
   const grid=document.createElement('div');grid.className='pull-ten-grid';
   const frag=document.createDocumentFragment();
   cards.forEach((card,i)=>{const o=buildCardElement(card,false);o.style.animationDelay=`${i*0.07}s`;o.classList.add('pull-ten-card');frag.appendChild(o);});
   grid.appendChild(frag);stage.appendChild(grid);
-  if(heroC||legC){const b=document.createElement('div');b.className='ten-result-banner';b.style.background=heroC?'rgba(248,208,80,.12)':'rgba(154,96,232,.12)';b.style.color=heroC?'#f8d050':'#cc88ff';b.style.border=`.5px solid ${heroC?'rgba(248,208,80,.3)':'rgba(154,96,232,.3)'}`;b.textContent=heroC?`⭐ 恭喜獲得 ${heroC} 張 HERO！`:`✦ 獲得 ${legC} 張 LEGEND！`;stage.appendChild(b);}
+  if(heroC||legC){const b=document.createElement('div');b.className='ten-result-banner';b.style.background=heroC?'rgba(248,208,80,.12)':'rgba(154,96,232,.12)';b.style.color=heroC?'#f8d050':'#cc88ff';b.style.border=`.5px solid ${heroC?'rgba(248,208,80,.3)':'rgba(154,96,232,.3)'}`;b.textContent=heroC?`★ 恭喜獲得 ${heroC} 張 HERO！`:`✦ 獲得 ${legC} 張 LEGEND！`;stage.appendChild(b);}
   const btn=document.createElement('button');btn.className='pull-close-btn';btn.textContent='確認收下';btn.onclick=closePullAnim;stage.appendChild(btn);
   overlay.classList.add('show');
 }
@@ -1166,7 +1181,7 @@ function recruitCoach(){
   const cost=300;
   const coach=rollCoachRecruit();
   if(!coach){showSaveToast('目前沒有可招募教練');return;}
-  if(gems<cost){showSaveToast(`💎 不足！需要 ${cost}`);return;}
+  if(gems<cost){showSaveToast(`寶石不足！需要 ${cost}`);return;}
   gems-=cost;
   if(hasCoachOwned(coach.id)){
     coach.lv=Math.min(coach.maxLv,coach.lv+1);
@@ -1192,19 +1207,19 @@ function renderCoach(){
     const cid=equippedCoaches[t.id];const c=cid?COACH_MAP.get(cid):null;
     const chip=document.createElement('div');
     chip.className='coach-bonus-chip';chip.style.cssText=`background:${colorMap[t.id]}20;color:${colorMap[t.id]};border:.5px solid ${colorMap[t.id]}`;
-    chip.textContent=c?`${t.icon} ${c.bonus}`:`${t.icon} 未裝備`;bonusFrag.appendChild(chip);
+    chip.innerHTML=c?`${uiIconFromToken(t.icon)} ${c.bonus}`:`${uiIconFromToken(t.icon)} 未裝備`;bonusFrag.appendChild(chip);
   });
   br.innerHTML='';br.appendChild(bonusFrag);
   const tabFrag=document.createDocumentFragment();
   COACH_TYPES.forEach(t=>{
     const tab=document.createElement('div');tab.className='coach-tab'+(coachTab===t.id?' active':'');
-    tab.textContent=`${t.icon} ${t.label}`;tab.onclick=()=>{coachTab=t.id;renderCoach();};tabFrag.appendChild(tab);
+    tab.innerHTML=`${uiIconFromToken(t.icon)} ${t.label}`;tab.onclick=()=>{coachTab=t.id;renderCoach();};tabFrag.appendChild(tab);
   });
   const tabs=document.getElementById('coach-tabs');tabs.innerHTML='';tabs.appendChild(tabFrag);
   const coaches=ALL_COACHES.filter(c=>c.type===coachTab);
   const ct=COACH_TYPES.find(t=>t.id===coachTab);
   const typeCopy=document.getElementById('coach-type-copy');
-  if(typeCopy)typeCopy.textContent=ct?`${ct.icon} ${ct.label}：${ct.desc}`:'裝備教練後自動套用到比賽';
+  if(typeCopy)typeCopy.innerHTML=ct?`${uiIconFromToken(ct.icon)} ${ct.label}：${ct.desc}`:'裝備教練後自動套用到比賽';
   const cardFrag=document.createDocumentFragment();
   const list=document.getElementById('coach-list');
   coaches.forEach(c=>{
@@ -1214,7 +1229,7 @@ function renderCoach(){
     card.innerHTML=`
       <div class="coach-card-accent" style="background:${ct.color}"></div>
       <div class="coach-card-header">
-        <div class="cc-av" style="background:${rs.bgC};border:1px solid ${rs.bd}">${c.av}</div>
+        <div class="cc-av" style="background:${rs.bgC};border:1px solid ${rs.bd}">${uiIconFromToken(c.av)}</div>
         <div class="cc-inf">
           <div class="cc-topline">
             <div class="cc-name">${c.name}</div>
@@ -1238,7 +1253,7 @@ function renderCoach(){
           :isEquipped
             ?`<button class="cb unequip" data-id="${c.id}">卸下教練</button>`
             :`<button class="cb equip" data-id="${c.id}">裝備教練</button>`}
-        <button class="cb upgrade" data-id="${c.id}" ${!isOwned||c.lv>=c.maxLv?'disabled':''}>升級 (🪙 500)</button>
+        <button class="cb upgrade icon-label" data-id="${c.id}" ${!isOwned||c.lv>=c.maxLv?'disabled':''}>升級 (${uiIcon('coin')} 500)</button>
       </div>`;
     const desc=card.querySelector('.cc-desc');
     if(desc&&isEquipped)desc.insertAdjacentHTML('beforeend',' <span style="color:#4adb6a;font-weight:700">· 目前裝備中</span>');
@@ -1248,7 +1263,7 @@ function renderCoach(){
     });
     card.querySelector('.cb.upgrade')?.addEventListener('click',()=>{
       if(c.lv>=c.maxLv)return;
-      if(gems<500){showSaveToast('💎 不足！升級需要 500');return;}
+      if(gems<500){showSaveToast('寶石不足！升級需要 500');return;}
       gems-=500;updateGemDisp();c.lv++;c.bonus=c.bonus.replace(/\d+/g,n=>parseInt(n)+2);renderCoach();autoSave();
     });
     cardFrag.appendChild(card);
@@ -1423,7 +1438,7 @@ function doChangeNation(){
   resetScoutsState();
   // 同步回 GameState（保留 gems 與 equippedCoaches）
   syncToState();
-  document.getElementById('home-flag').textContent='⚾';
+  document.getElementById('home-flag').innerHTML=uiIcon('ball');
   document.getElementById('ns-confirm-btn').disabled=true;
   buildNationScreen();
   document.getElementById('nation-screen').classList.remove('hide');
@@ -1771,7 +1786,7 @@ function showDetail(p,context=null){
   const story=(p.story||'尚無球員故事。').replace(/<hl>/g,'<span class="ds-hl">').replace(/<\/hl>/g,'</span>');
   const rows=defs.map((s,i)=>`<div class="ds-stat-row"><span class="ds-sn">${s.zh}</span><div class="ds-track"><div class="ds-fill" style="background:${s.fill};width:0%;--w:${getAbilityValue(p,i)}%"></div></div><span class="ds-sv">${getAbilityValue(p,i)}</span></div>`).join('');
   const skills=(p.skills&&p.skills.length)
-    ?p.skills.map(s=>`<div class="ds-sk"><div class="ds-sk-i">${s.i}</div><div class="ds-sk-n">${s.n}</div><div class="ds-sk-d">${s.d}</div></div>`).join('')
+    ?p.skills.map(s=>`<div class="ds-sk"><div class="ds-sk-i">${uiIconFromToken(s.i)}</div><div class="ds-sk-n">${s.n}</div><div class="ds-sk-d">${s.d}</div></div>`).join('')
     :`<div class="ds-sk empty"><div class="ds-sk-n">尚無技能資料</div><div class="ds-sk-d">這張卡目前沒有額外技能描述。</div></div>`;
   const inTeam=isInTeam(p);
   const isReplaceContext=['defense','lineup','bench','rotation','bullpen'].includes(detailContext?.type);
@@ -1815,9 +1830,9 @@ function showDetail(p,context=null){
       </div>
     </div>
     <div class="ds-tabs">
-      <div class="ds-tab active" onclick="switchDetailTab(this,'tab-base')">⚡ 能力值</div>
-      <div class="ds-tab" onclick="switchDetailTab(this,'tab-adv')">📊 進階數據</div>
-      <div class="ds-tab" onclick="switchDetailTab(this,'tab-info')">📖 球員故事</div>
+      <div class="ds-tab active icon-label" onclick="switchDetailTab(this,'tab-base')">${uiIcon('bolt')}能力值</div>
+      <div class="ds-tab icon-label" onclick="switchDetailTab(this,'tab-adv')">${uiIcon('chart')}進階數據</div>
+      <div class="ds-tab icon-label" onclick="switchDetailTab(this,'tab-info')">${uiIcon('book')}球員故事</div>
     </div>
     <div class="ds-tab-page show" id="tab-base">
       <div class="ds-stat-l">能力值</div>
@@ -1889,15 +1904,15 @@ window._removeFromTeam=(name,year)=>{
 const MAX_SCOUTS=3;
 
 const SCOUT_DEFS=[
-  {id:'s1',name:'陳志明',en:'Scout Chen',lv:1,maxLv:5,icon:'🕵️',
+  {id:'s1',name:'陳志明',en:'Scout Chen',lv:1,maxLv:5,icon:'scout',
    desc:'初級球探，擅長亞洲市場，CPB出身。',
    quality:'COMMON/RARE為主',rarWeights:{c:0.55,r:0.35,l:0.08,h:0.02},
    cost:200,upgCost:500,dispatchTime:3},
-  {id:'s2',name:'Roberto Silva',en:'Scout Silva',lv:1,maxLv:5,icon:'🕵️‍♂️',
+  {id:'s2',name:'Roberto Silva',en:'Scout Silva',lv:1,maxLv:5,icon:'scout',
    desc:'資深球探，拉丁美洲人脈豐富，曾在MLB任職。',
    quality:'RARE為主',rarWeights:{c:0.30,r:0.48,l:0.17,h:0.05},
    cost:500,upgCost:1200,dispatchTime:2},
-  {id:'s3',name:'Marcus Johnson',en:'Scout Johnson',lv:1,maxLv:5,icon:'🧐',
+  {id:'s3',name:'Marcus Johnson',en:'Scout Johnson',lv:1,maxLv:5,icon:'scout',
    desc:'精英球探，前MLB球探部門主任，找到頂尖球員的機率最高。',
    quality:'LEGEND/HERO機率大增',rarWeights:{c:0.15,r:0.40,l:0.33,h:0.12},
    cost:1000,upgCost:3000,dispatchTime:1},
@@ -1906,10 +1921,10 @@ const SCOUT_DEFS=[
 const SCOUT_REGIONS=[
   {id:'tw',flag:'🇹🇼',name:'台灣',desc:'CPBL / 台灣旅外',nations:['🇹🇼']},
   {id:'jp',flag:'🇯🇵',name:'日本/韓國',desc:'NPB/KBO 精英',nations:['🇯🇵','🇰🇷']},
-  {id:'latam',flag:'🌎',name:'拉丁美洲',desc:'多明尼加/委內瑞拉',nations:['🇩🇴','🇻🇪','🇵🇷','🇲🇽','🇨🇺']},
+  {id:'latam',flag:'globe',name:'拉丁美洲',desc:'多明尼加/委內瑞拉',nations:['🇩🇴','🇻🇪','🇵🇷','🇲🇽','🇨🇺']},
   {id:'us',flag:'🇺🇸',name:'北美',desc:'MLB 球員',nations:['🇺🇸','🇨🇦']},
   {id:'eu',flag:'🇪🇺',name:'歐洲/澳洲',desc:'新興棒球市場',nations:['🇳🇱','🇮🇹','🇩🇪','🇦🇺']},
-  {id:'global',flag:'🌍',name:'全球',desc:'任意國籍，驚喜更多',nations:['🇯🇵','🇰🇷','🇩🇴','🇻🇪','🇺🇸','🇳🇱','🇮🇹','🇵🇷','🇲🇽']},
+  {id:'global',flag:'globe',name:'全球',desc:'任意國籍，驚喜更多',nations:['🇯🇵','🇰🇷','🇩🇴','🇻🇪','🇺🇸','🇳🇱','🇮🇹','🇵🇷','🇲🇽']},
 ];
 
 // state
@@ -1986,7 +2001,7 @@ function ensureScoutCountdownLoop(){
         const candidateTab=document.querySelectorAll('.scout-tab')[1];
         if(candidateTab)switchScoutTab(candidateTab,'stab-candidates');
       }
-      showSaveToast('🕵️ 球探回報了！');
+      showSaveToast('球探回報了！');
       autoSave();
       return;
     }
@@ -2046,17 +2061,16 @@ function renderScoutSlots(){
     const slot=document.createElement('div');
     if(!scout.dispatched){
       slot.className='scout-slot empty';
-      slot.innerHTML=`<div class="ss-icon">🔭</div><div class="ss-sub" style="font-size:9px">空閒</div><div style="font-size:9px;font-weight:700;color:var(--color-text-primary)">${scout.name}</div>`;
+      slot.innerHTML=`<div class="ss-icon">${uiIcon('scout')}</div><div class="ss-sub" style="font-size:9px">空閒</div><div style="font-size:9px;font-weight:700;color:var(--color-text-primary)">${scout.name}</div>`;
     } else if(scout.candidate){
       slot.className='scout-slot done';
-      slot.innerHTML=`<div class="ss-icon">⭐</div><div class="ss-name" style="font-size:9px">${scout.candidate.name}</div><div class="ss-sub">點擊查看</div>`;
-      slot.querySelector('.ss-icon').textContent=scout.candidate.av;
+      slot.innerHTML=`<div class="ss-icon">${uiIconFromToken(scout.candidate.av)}</div><div class="ss-name" style="font-size:9px">${scout.candidate.name}</div><div class="ss-sub">點擊查看</div>`;
       slot.onclick=()=>{switchScoutTab(document.querySelector('.scout-tab:nth-child(2)'),'stab-candidates');};
     } else {
       slot.className='scout-slot active';
       const reg=SCOUT_REGIONS.find(r=>r.id===scout.region);
       const modeLabel=scout.searchMode==='free'?'免費搜尋':'快速搜尋';
-      slot.innerHTML=`<div class="ss-icon">${reg?reg.flag:'🌍'}</div><div class="ss-name">${scout.name}</div><div class="ss-sub">${reg?reg.name:'搜尋中'} · ${modeLabel}</div><div class="ss-timer">剩 ${formatScoutEta(getScoutRemainingMs(scout))}</div>`;
+      slot.innerHTML=`<div class="ss-icon">${reg?(reg.flag==='globe'?uiIcon('globe'):reg.flag):uiIcon('globe')}</div><div class="ss-name">${scout.name}</div><div class="ss-sub">${reg?reg.name:'搜尋中'} · ${modeLabel}</div><div class="ss-timer">剩 ${formatScoutEta(getScoutRemainingMs(scout))}</div>`;
     }
     row.appendChild(slot);
   });
@@ -2069,7 +2083,7 @@ function renderScoutList(){
     const card=document.createElement('div');card.className='scout-card';
     card.innerHTML=`
       <div class="sc-top">
-        <div class="sc-av" style="background:rgba(90,200,250,.1);border:1px solid rgba(90,200,250,.3)">${scout.icon}</div>
+        <div class="sc-av" style="background:rgba(90,200,250,.1);border:1px solid rgba(90,200,250,.3)">${uiIcon(scout.icon)}</div>
         <div class="sc-inf">
           <div class="sc-name">${scout.name}</div>
           <div class="sc-role">${scout.en} · ${scout.desc}</div>
@@ -2079,11 +2093,11 @@ function renderScoutList(){
       <div class="sc-tags">
         <span class="sc-tag" style="background:rgba(90,200,250,.1);color:#5ac8fa">免費 ${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘回報</span>
         <span class="sc-tag" style="background:${qualColor}20;color:${qualColor}">${scout.quality}</span>
-        <span class="sc-tag" style="background:rgba(212,160,23,.1);color:#d4a017">快速完成 💎 ${scout.cost}</span>
+        <span class="sc-tag icon-label" style="background:rgba(212,160,23,.1);color:#d4a017">快速完成 ${uiIcon('gem')} ${scout.cost}</span>
       </div>
       <div class="sc-actions">
-        <button class="sc-btn dispatch" ${scout.dispatched?'disabled':''} onclick="openDispatch('${scout.id}')">${scout.dispatched&&scout.candidate?'✅ 已有回報':scout.dispatched?'🔭 搜尋中...':'🔭 開始搜尋'}</button>
-        <button class="sc-btn upgrade" ${scout.lv>=scout.maxLv?'disabled':''} onclick="upgradeScout('${scout.id}')">升級 💎${scout.upgCost}</button>
+        <button class="sc-btn dispatch" ${scout.dispatched?'disabled':''} onclick="openDispatch('${scout.id}')">${scout.dispatched&&scout.candidate?`${uiIcon('check')} 已有回報`:scout.dispatched?`${uiIcon('scout')} 搜尋中...`:`${uiIcon('scout')} 開始搜尋`}</button>
+        <button class="sc-btn upgrade" ${scout.lv>=scout.maxLv?'disabled':''} onclick="upgradeScout('${scout.id}')">升級 ${uiIcon('gem')} ${scout.upgCost}</button>
       </div>`;
     sec.appendChild(card);
   });
@@ -2093,7 +2107,7 @@ function openDispatch(scoutId){
   const scout=myScouts.find(s=>s.id===scoutId);
   if(!scout||scout.dispatched)return;
   dispatchingScoutId=scoutId;selRegionId=null;
-  document.getElementById('db-scout-icon').textContent=scout.icon;
+  document.getElementById('db-scout-icon').innerHTML=uiIcon(scout.icon);
   document.getElementById('db-scout-name').textContent=scout.name+' 派遣地區';
   document.getElementById('dispatch-confirm-btn').disabled=true;
   document.getElementById('dispatch-free-btn').disabled=true;
@@ -2103,15 +2117,15 @@ function openDispatch(scoutId){
     selRegionId=reg.id;
     grid.querySelectorAll('.region-btn').forEach(b=>b.classList.remove('selected'));
     btn.classList.add('selected');
-    infoEl.innerHTML=`<b style="color:#5ac8fa">${reg.flag} ${reg.name}</b><br>免費搜尋：${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘後回報<br>快速完成：💎 ${scout.cost}<br>搜尋區域：${reg.name}<br>搜尋國籍：${reg.nations.join(' ')}`;
+    infoEl.innerHTML=`<b style="color:#5ac8fa">${reg.flag==='globe'?uiIcon('globe'):reg.flag} ${reg.name}</b><br>免費搜尋：${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘後回報<br>快速完成：${uiIcon('gem')} ${scout.cost}<br>搜尋區域：${reg.name}<br>搜尋國籍：${reg.nations.join(' ')}`;
     document.getElementById('dispatch-confirm-btn').disabled=false;
     document.getElementById('dispatch-free-btn').disabled=false;
-    document.getElementById('dispatch-confirm-btn').textContent=`快速完成 💎 ${scout.cost}`;
+    document.getElementById('dispatch-confirm-btn').innerHTML=`快速完成 ${uiIcon('gem')} ${scout.cost}`;
   };
   let firstBtn=null,firstRegion=null;
   SCOUT_REGIONS.forEach(reg=>{
     const btn=document.createElement('div');btn.className='region-btn';
-    btn.innerHTML=`<div class="rb-flag">${reg.flag}</div><div class="rb-name">${reg.name}</div><div class="rb-qual">${reg.desc}</div><div style="font-size:9px;color:#5ac8fa;margin-top:3px">搜尋區域</div>`;
+    btn.innerHTML=`<div class="rb-flag">${reg.flag==='globe'?uiIcon('globe'):reg.flag}</div><div class="rb-name">${reg.name}</div><div class="rb-qual">${reg.desc}</div><div style="font-size:9px;color:#5ac8fa;margin-top:3px">搜尋區域</div>`;
     btn.onclick=()=>selectRegion(reg,btn);
     if(!firstBtn){firstBtn=btn;firstRegion=reg;}
     grid.appendChild(btn);
@@ -2128,7 +2142,7 @@ function confirmDispatch(mode='free'){
   if(!scout||!reg)return;
   if(mode==='fast'){
     const cost=scout.cost;
-    if(gems<cost){alert(`💎 不足！需要 ${cost} 寶石`);return;}
+    if(gems<cost){alert(`寶石不足！需要 ${cost} 寶石`);return;}
     gems-=cost;
   }
   scout.dispatched=true;
@@ -2155,7 +2169,7 @@ function confirmDispatch(mode='free'){
 function upgradeScout(scoutId){
   const scout=myScouts.find(s=>s.id===scoutId);
   if(!scout||scout.lv>=scout.maxLv)return;
-  if(gems<scout.upgCost){alert(`💎 不足！需要 ${scout.upgCost} 寶石`);return;}
+  if(gems<scout.upgCost){alert(`寶石不足！需要 ${scout.upgCost} 寶石`);return;}
   gems-=scout.upgCost;scout.lv++;
   const wts=scout.rarWeights;
   wts.c=Math.max(0.05,wts.c-0.05);wts.r+=0.02;wts.l+=0.02;wts.h=Math.min(0.25,wts.h+0.01);
@@ -2174,7 +2188,7 @@ function tickScouts(){
 function renderCandidates(){
   const sec=document.getElementById('stab-candidates');sec.innerHTML='';
   if(!scoutCandidates.length){
-    sec.innerHTML=`<div style="text-align:center;padding:30px;color:var(--color-text-tertiary);font-size:12px">📭 目前沒有搜尋結果<br>派遣球探後等待回報！</div>`;
+    sec.innerHTML=`<div style="text-align:center;padding:30px;color:var(--color-text-tertiary);font-size:12px">${uiIcon('mail')} 目前沒有搜尋結果<br>派遣球探後等待回報！</div>`;
     return;
   }
   const candFrag=document.createDocumentFragment();
@@ -2185,14 +2199,14 @@ function renderCandidates(){
       <div class="nat-banner"></div>
       <div class="cand-body">
         <div class="cand-av" style="background:${rs.bgC};border:1.5px solid ${rs.bd}">
-          ${p.av}<span class="cand-nat-flag">${p.nat}</span>
+          ${uiIconFromToken(p.av)}<span class="cand-nat-flag">${p.nat}</span>
         </div>
         <div class="cand-inf">
           <div class="cand-name">${cardLabel(p)}</div>
           <div class="cand-sub">${posStr(p)} · 由 ${p._scoutName||'球探'} 發現 · ${SCOUT_REGIONS.find(r=>r.id===p._region)?.name||''}</div>
           <div style="display:flex;gap:4px;margin-top:4px">
             <span style="font-size:8px;padding:1px 5px;border-radius:4px;font-weight:700;background:${rs.bg};color:${rs.c}">${rs.lbl}</span>
-            <span style="font-size:8px;padding:1px 5px;border-radius:4px;font-weight:700;background:rgba(90,200,250,.1);color:#5ac8fa">🔭 搜尋回報</span>
+            <span class="icon-label" style="font-size:8px;padding:1px 5px;border-radius:4px;font-weight:700;background:rgba(90,200,250,.1);color:#5ac8fa">${uiIcon('scout')}搜尋回報</span>
           </div>
         </div>
         <div>

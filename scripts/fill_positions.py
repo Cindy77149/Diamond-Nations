@@ -9,7 +9,7 @@ import re, json, time, urllib.request, urllib.parse
 from pathlib import Path
 from openpyxl import load_workbook
 
-OUTPUT = Path(__file__).parent.parent / "wbc_roster.xlsx"
+OUTPUT = Path(__file__).parent / "source" / "wbc_roster.xlsx"
 HEADERS = {"User-Agent": "WBC-Stats-Bot/1.0 (baseball stats research)"}
 
 # ── Wikipedia position text → standard abbreviation ─────────────────────────

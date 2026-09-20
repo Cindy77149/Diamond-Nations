@@ -13,7 +13,7 @@ from pathlib import Path
 from openpyxl import load_workbook
 from playwright.sync_api import sync_playwright, Page
 
-OUTPUT = Path(__file__).parent.parent / "wbc_roster.xlsx"
+OUTPUT = Path(__file__).parent / "source" / "wbc_roster.xlsx"
 
 WIKI_URLS = {
     2023: "https://en.wikipedia.org/wiki/2023_World_Baseball_Classic_rosters",

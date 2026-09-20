@@ -4,6 +4,7 @@
    ============================================================ */
 
 const DN_API_BASE=window.location.protocol==='file:'?'http://127.0.0.1:8000':'';
+const BACKEND_OWNER_STORAGE_KEY='dn_backend_owner_id';
 const backendSyncState={
   available:false,
   checking:false,
@@ -11,6 +12,30 @@ const backendSyncState={
   remoteAutoMeta:null,
   syncTimer:null,
 };
+
+function createBackendOwnerId(){
+  if(globalThis.crypto?.randomUUID)return globalThis.crypto.randomUUID();
+  const bytes=new Uint8Array(16);
+  if(globalThis.crypto?.getRandomValues)globalThis.crypto.getRandomValues(bytes);
+  else for(let i=0;i<bytes.length;i++)bytes[i]=Math.floor(Math.random()*256);
+  bytes[6]=(bytes[6]&0x0f)|0x40;
+  bytes[8]=(bytes[8]&0x3f)|0x80;
+  const hex=[...bytes].map(n=>n.toString(16).padStart(2,'0')).join('');
+  return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+}
+
+function getBackendOwnerId(){
+  try{
+    const stored=localStorage.getItem(BACKEND_OWNER_STORAGE_KEY);
+    if(stored&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(stored))return stored;
+    const created=createBackendOwnerId();
+    localStorage.setItem(BACKEND_OWNER_STORAGE_KEY,created);
+    return created;
+  }catch(_err){
+    if(!backendSyncState.ephemeralOwnerId)backendSyncState.ephemeralOwnerId=createBackendOwnerId();
+    return backendSyncState.ephemeralOwnerId;
+  }
+}
 
 function buildApiUrl(path){
   if(!path.startsWith('/'))path='/'+path;
@@ -20,6 +45,7 @@ function buildApiUrl(path){
 async function apiRequest(path,options={}){
   const opts={...options};
   const headers={...(opts.headers||{})};
+  headers['X-Diamond-Owner']=getBackendOwnerId();
   if(opts.body!==undefined&&!headers['Content-Type'])headers['Content-Type']='application/json';
   opts.headers=headers;
   const res=await fetch(buildApiUrl(path),opts);
@@ -63,7 +89,7 @@ function updateBackendSyncUI(){
     sub.textContent='正在確認 FastAPI 是否在線。';
     statusPill.textContent='檢查中';
     statusPill.className='backend-sync-pill muted';
-    note.textContent='如果你是直接開 index.html，FastAPI 預設會檢查 http://127.0.0.1:8000。';
+    note.textContent='後端同步需從 http://127.0.0.1:8000 或 http://localhost:8000 開啟遊戲。';
     return;
   }
 
@@ -84,7 +110,7 @@ function updateBackendSyncUI(){
     sub.textContent='尚未連到 FastAPI。啟動後端後，可把這個遊戲變成真的前後端 side project。';
     statusPill.textContent='離線';
     statusPill.className='backend-sync-pill offline';
-    note.textContent='啟動 `uvicorn main:app --reload` 後，再回來按「檢查連線」即可。';
+    note.textContent='啟動 `uvicorn main:app --reload`，並從該網址開啟遊戲後再檢查連線。';
   }
 }
 
@@ -130,7 +156,7 @@ async function syncCurrentSaveToBackend(slot=AUTO_SLOT,silent=false,preparedSave
     const data=await apiRequest(`/api/saves/${slot}`,{
       method:'POST',
       body:JSON.stringify({
-        label:slot===AUTO_SLOT?'🔄 自動存檔':`手動存檔 ${slot}`,
+        label:slot===AUTO_SLOT?'自動存檔':`手動存檔 ${slot}`,
         source:'browser',
         save,
       }),
@@ -153,6 +179,7 @@ async function loadCurrentSaveFromBackend(slot=AUTO_SLOT){
   try{
     const data=await apiRequest(`/api/saves/${slot}`);
     restoreSave(data.save);
+    localStorage.setItem(SAVE_PREFIX+slot,JSON.stringify(data.save));
     backendSyncState.available=true;
     backendSyncState.lastSyncAt=Date.now();
     backendSyncState.remoteAutoMeta=data.meta||null;

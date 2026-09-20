@@ -42,7 +42,7 @@
   function showFatalError(msg) {
     document.body.insertAdjacentHTML('afterbegin',
       '<div style="position:fixed;inset:0;z-index:9999;background:#0a1f10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:sans-serif;padding:24px;text-align:center">' +
-        '<div style="font-size:40px">⚾</div>' +
+        '<div style="width:40px;height:40px;color:#4adb6a">' + (window.uiIcon ? window.uiIcon('ball', { size: 40 }) : '') + '</div>' +
         '<div style="font-size:18px;font-weight:700;color:#4adb6a">Diamond Nations</div>' +
         '<div style="font-size:13px;color:#f06070;max-width:320px;line-height:1.6">' + msg + '</div>' +
         '<div style="font-size:11px;color:rgba(255,255,255,.4);max-width:320px;line-height:1.7">' +

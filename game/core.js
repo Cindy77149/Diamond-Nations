@@ -80,7 +80,7 @@ function buildSaveable(){
     _ver:'v6',
     _ts:Date.now(),
     _nation:GameState.myNation,
-    _natFlag:n?n.flag:'⚾',
+    _natFlag:n?n.flag:'—',
     _natName:n?n.name:'未知',
     _gems:GameState.gems,
     _collectionCount:GameState.collection.length,
@@ -150,7 +150,7 @@ function restoreSave(saved){
 function saveToSlot(slot){
   try{
     const s=buildSaveable();
-    if(slot===AUTO_SLOT)s._label='🔄 自動存檔';
+    if(slot===AUTO_SLOT)s._label='自動存檔';
     localStorage.setItem(SAVE_PREFIX+slot,JSON.stringify(s));
     if(typeof queueBackendAutoSync==='function')queueBackendAutoSync(slot,s);
     return true;

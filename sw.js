@@ -1,19 +1,19 @@
-const CACHE = 'diamond-nations-v121';
+const CACHE = 'diamond-nations-v126';
 const ASSETS = [
   './',
   './index.html',
-  './portfolio.html',
   './manifest.json',
   './style.css',
-  './portfolio.css',
   './data-loader.js',
   './bootstrap.js',
+  './game/icons.js',
   './players-data.js',
   './nations-data.js',
   './game/core.js',
   './game/api.js',
   './game/home.js',
   './game/team.js',
+  './game/gacha.js',
   './game/app.js',
   './game/match.js',
   './data/players.json',
@@ -25,9 +25,24 @@ const ASSETS = [
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
 ];
+const OPTIONAL_ASSETS = new Set(['./icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png']);
+
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
+  e.waitUntil(
+    caches.open(CACHE).then(cache =>
+      Promise.allSettled(ASSETS.map(asset => cache.add(asset))).then(results => {
+        const failedAssets = results.flatMap((result, index) => result.status === 'rejected' ? [ASSETS[index]] : []);
+        const criticalFailures = failedAssets.filter(asset => !OPTIONAL_ASSETS.has(asset));
+        if (criticalFailures.length) {
+          throw new Error(`[service-worker] critical offline assets failed: ${criticalFailures.join(', ')}`);
+        }
+        if (failedAssets.length) {
+          console.warn(`[service-worker] ${failedAssets.length} optional offline asset(s) could not be cached`);
+        }
+      })
+    )
+  );
   self.skipWaiting();
 });
 
@@ -56,7 +71,23 @@ self.addEventListener('fetch', e => {
     return;
   }
 
+  const requestUrl = new URL(request.url);
+  if (requestUrl.search) {
+    e.respondWith(
+      fetch(request)
+        .then(response => {
+          if (response.ok && requestUrl.origin === self.location.origin) {
+            const copy = response.clone();
+            caches.open(CACHE).then(cache => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request, { ignoreSearch: true }))
+    );
+    return;
+  }
+
   e.respondWith(
-    caches.match(request, { ignoreSearch: true }).then(cached => cached || fetch(request))
+    caches.match(request).then(cached => cached || fetch(request))
   );
 });

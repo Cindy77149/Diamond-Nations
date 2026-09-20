@@ -31,14 +31,14 @@ function claimDaily(idx){
   saveDailyState();
   gems+=DAILY_DEF[idx].gems;
   updateGemDisp();
-  addActivity('🎁',`領取每日任務：${DAILY_DEF[idx].n}`,DAILY_DEF[idx].r);
-  showSaveToast(`✅ 領取 ${DAILY_DEF[idx].r}！`);
+  addActivity('gift',`領取每日任務：${DAILY_DEF[idx].n}`,DAILY_DEF[idx].r);
+  showSaveToast(`已領取 ${DAILY_DEF[idx].r}！`);
   autoSave();
   renderHome();
 }
 
 const ACTS=[
-  {i:'🎉',t:'歡迎加入 Diamond Nations！',s:'選擇了你的國家，開始收集卡牌吧',tm:'剛才'},
+  {i:'sparkle',t:'歡迎加入 Diamond Nations！',s:'選擇了你的國家，開始收集卡牌吧',tm:'剛才'},
 ];
 
 function addActivity(i,t,s){
@@ -89,7 +89,7 @@ function renderHome(){
     const ready=cur>=d.max&&!claimed;
     const r=document.createElement('div');
     r.className='daily-row'+(claimed?' done':'');
-    r.innerHTML=`<div class="dr-i">${d.i}</div><div class="dr-inf"><div class="dr-n">${d.n}</div><div class="dr-p">${cur}/${d.max}</div>${!claimed?`<div class="dr-tr"><div class="dr-f" style="width:${pct}%"></div></div>`:''}</div>${claimed?'<div style="font-size:16px;color:#4adb6a">✓</div>':ready?`<button class="dr-claim" onclick="claimDaily(${idx})">${d.r}</button>`:`<div class="dr-r">${d.r}</div>`}`;
+    r.innerHTML=`<div class="dr-i">${uiIconFromToken(d.i)}</div><div class="dr-inf"><div class="dr-n">${d.n}</div><div class="dr-p">${cur}/${d.max}</div>${!claimed?`<div class="dr-tr"><div class="dr-f" style="width:${pct}%"></div></div>`:''}</div>${claimed?'<div style="font-size:16px;color:#4adb6a">✓</div>':ready?`<button class="dr-claim" onclick="claimDaily(${idx})">${d.r}</button>`:`<div class="dr-r">${d.r}</div>`}`;
     dlFrag.appendChild(r);
   });
   dl.innerHTML='';
@@ -100,7 +100,7 @@ function renderHome(){
   ACTS.forEach(a=>{
     const r=document.createElement('div');
     r.className='daily-row';
-    r.innerHTML=`<div class="dr-i">${a.i}</div><div class="dr-inf"><div class="dr-n">${a.t}</div><div class="dr-p">${a.s}</div></div><div style="font-size:9px;color:var(--color-text-tertiary)">${a.tm}</div>`;
+    r.innerHTML=`<div class="dr-i">${uiIconFromToken(a.i)}</div><div class="dr-inf"><div class="dr-n">${a.t}</div><div class="dr-p">${a.s}</div></div><div style="font-size:9px;color:var(--color-text-tertiary)">${a.tm}</div>`;
     alFrag.appendChild(r);
   });
   al.innerHTML='';

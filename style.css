@@ -4,6 +4,17 @@
    Generated: 2026-03-21
    ============================================================ */
 
+/* Local SVG icon system */
+.ui-icon{display:inline-block;width:var(--ui-icon-size,1em);height:var(--ui-icon-size,1em);min-width:var(--ui-icon-size,1em);vertical-align:-.15em;color:inherit;overflow:visible}
+[data-ui-icon]{display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.nav-icon .ui-icon,.co-way-i .ui-icon,.scr-icon .ui-icon,.ss-icon .ui-icon,.dr-i .ui-icon,.ds-sk-i .ui-icon{width:1em;height:1em;vertical-align:0}
+.icon-label{display:inline-flex;align-items:center;gap:.35em}
+.pcb-btn.icon-label,.gb.icon-label,.db-btn.icon-label,.recruit-tab.icon-label,.sub-tab.icon-label,.scout-tab.icon-label,.ls-start-btn.icon-label,.cb.icon-label,.ds-tab.icon-label{justify-content:center}
+.currency-icon{color:#53c9e8}
+.warning-icon{color:#e6a637}
+.success-icon{color:#42b96b}
+.trophy-icon{color:#d4a017}
+
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--gold:#d4a017;--gold-l:#f0c030;--color-background-primary:#ffffff;--color-background-secondary:#f5f5f0;--color-background-tertiary:#eeede8;--color-text-primary:#1a1a1a;--color-text-secondary:#4a4a4a;--color-text-tertiary:#888880;--color-border-tertiary:rgba(0,0,0,.1);--color-border-secondary:rgba(0,0,0,.2)}
 @media(prefers-color-scheme:dark){:root{--color-background-primary:#1c1c1e;--color-background-secondary:#2c2c2e;--color-background-tertiary:#3a3a3c;--color-text-primary:#f0f0f0;--color-text-secondary:#b0b0b0;--color-text-tertiary:#6a6a6a;--color-border-tertiary:rgba(255,255,255,.1);--color-border-secondary:rgba(255,255,255,.2)}}
@@ -749,7 +760,7 @@ body{background:radial-gradient(circle at top,#2a334d 0,#121726 42%,#06070b 100%
 .game-screen.show{display:flex}
 .gs-header{background:#0a1e0a;padding:max(64px,calc(env(safe-area-inset-top) + 2px)) 14px 9px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;border-bottom:1px solid #1a3a1a}
 .gs-title{font-family:'Bebas Neue',cursive;font-size:15px;color:#5adb6a;letter-spacing:.05em}
-.gs-close{font-size:12px;color:rgba(90,219,106,.45);cursor:pointer;padding:3px 8px;border-radius:5px;border:.5px solid rgba(90,219,106,.2);font-family:'Noto Sans TC',sans-serif}
+.gs-close{font-size:12px;color:rgba(90,219,106,.45);cursor:pointer;padding:3px 8px;border-radius:5px;border:.5px solid rgba(90,219,106,.2);background:transparent;appearance:none;font-family:'Noto Sans TC',sans-serif}
 .gs-score{background:#0a1e0a;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;border-bottom:1px solid #1a3a1a}
 .gs-team{text-align:center;flex:1}
 .gs-flag{font-size:22px;margin-bottom:2px}
@@ -1074,7 +1085,7 @@ body{background:radial-gradient(circle at top,#2a334d 0,#121726 42%,#06070b 100%
 /* ══ 球探中心 ══ */
 .scout-hero{position:relative;overflow:hidden;background:linear-gradient(135deg,#071828 0%,#0d2e46 50%,#0a2236 100%);padding:18px 16px;display:flex;align-items:center;gap:14px;flex-shrink:0;border-bottom:.5px solid #1a3a4a}
 .scout-hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 80% 50%,rgba(90,200,250,.12) 0%,transparent 60%),radial-gradient(ellipse at 10% 80%,rgba(30,120,200,.1) 0%,transparent 50%);pointer-events:none}
-.scout-hero::after{content:'🔭';position:absolute;right:-4px;bottom:-6px;font-size:72px;opacity:.07;line-height:1;pointer-events:none;filter:drop-shadow(0 0 12px rgba(90,200,250,.3))}
+.scout-hero::after{content:'';position:absolute;right:8px;bottom:4px;width:72px;height:72px;opacity:.07;pointer-events:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5M10.5 7v7M7 10.5h7'/%3E%3C/svg%3E") center/contain no-repeat}
 .scout-hero-icon{font-size:36px;flex-shrink:0;position:relative;z-index:1}
 .scout-hero-inf{flex:1;position:relative;z-index:1}.scout-hero-title{font-family:'Noto Serif TC','Noto Sans TC',sans-serif;font-size:18px;font-weight:700;color:#5ac8fa;letter-spacing:.02em}
 .scout-hero-sub{font-family:'Noto Sans TC',sans-serif;font-size:10px;color:rgba(90,200,250,.5);margin-top:2px}
@@ -1153,7 +1164,7 @@ body{background:radial-gradient(circle at top,#2a334d 0,#121726 42%,#06070b 100%
 .dispatch-box{background:var(--color-background-primary);border-radius:14px;width:100%;max-width:360px;overflow:hidden;border:.5px solid var(--color-border-secondary)}
 .db-header{background:linear-gradient(135deg,#0a1e2a,#0f3040);padding:14px 16px;display:flex;align-items:center;gap:10px}
 .db-title{font-family:'Bebas Neue',cursive;font-size:17px;color:#5ac8fa}
-.db-close{margin-left:auto;font-size:14px;color:rgba(90,200,250,.5);cursor:pointer;padding:2px 7px;border-radius:5px;border:.5px solid rgba(90,200,250,.2);font-family:'Noto Sans TC',sans-serif}
+.db-close{margin-left:auto;font-size:14px;color:rgba(90,200,250,.5);cursor:pointer;padding:2px 7px;border-radius:5px;border:.5px solid rgba(90,200,250,.2);background:transparent;appearance:none;font-family:'Noto Sans TC',sans-serif}
 .region-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;padding:14px}
 .region-btn{background:var(--color-background-secondary);border:.5px solid var(--color-border-tertiary);border-radius:10px;padding:12px 10px;cursor:pointer;text-align:center;transition:all .15s}
 .region-btn:hover{border-color:#5ac8fa;background:rgba(90,200,250,.05)}

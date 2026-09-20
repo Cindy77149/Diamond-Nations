@@ -9,7 +9,7 @@ import numpy as np
 from pathlib import Path
 from openpyxl import load_workbook
 
-OUTPUT = Path(__file__).parent.parent / "wbc_roster.xlsx"
+OUTPUT = Path(__file__).parent / "source" / "wbc_roster.xlsx"
 
 MIN_PA   = 5      # 打者最低打席門檻
 MIN_IP   = 2.0    # 投手最低投球局數

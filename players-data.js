@@ -5,12 +5,19 @@
 
 const RAW_ALL_PLAYERS=window.RAW_ALL_PLAYERS||[];
 const PLAYER_VALID_POS=new Set(['C','1B','2B','3B','SS','LF','CF','RF','OF','DH','SP','RP','CP']);
+const PLAYER_POS_ALIASES={
+  INF:['1B','2B','3B','SS'],
+  UT:['1B','2B','3B','SS','OF'],
+};
 const PLAYER_VALID_RAR=new Set(['c','r','l','h','x']);
 const PLAYER_DATA_ISSUES=[];
 const PLAYER_SKILL_DEFS=new Map();
 
 function makePlayerId(player,year){
-  const base=`${player.nat}-${player.name}-${year??'na'}`;
+  const nationCode=[...(player.nat||'unknown')]
+    .map(char=>char.codePointAt(0).toString(36))
+    .join('-');
+  const base=`${nationCode}-${player.name}-${year??'na'}`;
   return base
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g,'')
@@ -58,7 +65,8 @@ function normalizeSkill(skill,player,index,skillIndex){
 
 function normalizePlayer(player,index){
   const year=player.year??player.era?.[0]??null;
-  const pos=Array.isArray(player.pos)?[...player.pos]:player.pos?[player.pos]:[];
+  const rawPos=Array.isArray(player.pos)?player.pos:player.pos?[player.pos]:[];
+  const pos=[...new Set(rawPos.flatMap(code=>PLAYER_POS_ALIASES[code]??[code]))];
   const skills=(player.skills||[]).map((skill,skillIndex)=>normalizeSkill(skill,player,index,skillIndex));
   const normalized={
     ...player,

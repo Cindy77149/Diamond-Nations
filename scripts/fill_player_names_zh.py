@@ -12,7 +12,7 @@ import urllib.request
 import urllib.parse
 from openpyxl import load_workbook
 
-OUTPUT = Path(__file__).parent.parent / "wbc_roster.xlsx"
+OUTPUT = Path(__file__).parent / "source" / "wbc_roster.xlsx"
 
 # Hard-coded overrides for names Wikipedia can't easily find
 MANUAL: dict[str, str] = {

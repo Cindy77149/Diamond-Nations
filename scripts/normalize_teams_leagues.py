@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from openpyxl import load_workbook
 
-OUTPUT = Path(__file__).parent.parent / "wbc_roster.xlsx"
+OUTPUT = Path(__file__).parent / "source" / "wbc_roster.xlsx"
 
 # ── League normalization ────────────────────────────────────────────────────
 LEAGUE_MAP: dict[str, str] = {

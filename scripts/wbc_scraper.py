@@ -23,7 +23,7 @@ from playwright.sync_api import sync_playwright, Page
 
 # ── Config ────────────────────────────────────────────────────────────────────
 
-OUTPUT = Path(__file__).parent.parent / "wbc_roster.xlsx"
+OUTPUT = Path(__file__).parent / "source" / "wbc_roster.xlsx"
 NO_DATA = "No roster data is available"
 
 # (slug, nationality, team_filter_name, stats_years, roster_years)

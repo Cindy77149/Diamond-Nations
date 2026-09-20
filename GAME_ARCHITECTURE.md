@@ -106,6 +106,7 @@ uvicorn main:app --reload
 - [`game/home.js`](./game/home.js)
 - [`game/team.js`](./game/team.js)
 - [`game/match.js`](./game/match.js)
+- [`game/gacha.js`](./game/gacha.js)
 - [`game/app.js`](./game/app.js)
 
 ---
@@ -278,7 +279,7 @@ uvicorn main:app --reload
 
 ## 7. 抽卡與收藏邏輯
 
-抽卡相關資料來自 `packs.json`，而前端抽卡流程主要在 `game/app.js`。
+抽卡相關資料來自 `data/packs.json`；機率與保底引擎位於 `game/gacha.js`，畫面流程位於 `game/app.js`。
 
 目前抽卡系統包含：
 
@@ -548,7 +549,6 @@ uvicorn main:app --reload
 - 補更多比賽事件與真實棒球規則細節
 - 為數值平衡加入統計驗證與 simulation analytics
 - 把活動記錄也做成持久化資料
-- 為作品集與面試準備更明確的 scoring / valuation 說明
 
 ---
 
