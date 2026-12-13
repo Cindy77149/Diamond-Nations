@@ -72,15 +72,21 @@ function isPitcherPlayer(player){
 
 function getPlayerPoseSrc(p){
   const ps=posArr(p);
-  const isJP=p.nat==='🇯🇵';
-  const isKR=p.nat==='🇰🇷';
-  const isUS=p.nat==='🇺🇸';
-  const pre=isJP?'jp_':isKR?'kr_':isUS?'us_':'pose_';
-  if(ps.includes('C'))return 'icons/'+pre+'catcher.png';
-  if(isPitcherPlayer(p))return 'icons/'+pre+'pitcher.png';
-  if(ps.includes('OF')||ps.includes('LF')||ps.includes('CF')||ps.includes('RF'))return isUS?'icons/us_outfilder.png':'icons/'+pre+'outfielder.png';
-  if(ps.includes('1B')||ps.includes('2B')||ps.includes('3B')||ps.includes('SS'))return 'icons/'+pre+'infielder.png';
-  return 'icons/'+pre+'batter.png';
+  const team=NATIONS.find(n=>n.flag===p.nat)?.id;
+  let role='batter';
+  if(ps.includes('C'))role='catcher';
+  else if(isPitcherPlayer(p))role='pitcher';
+  else if(ps.some(pos=>['OF','LF','CF','RF'].includes(pos)))role='outfielder';
+  else if(ps.some(pos=>['1B','2B','3B','SS','INF'].includes(pos)))role='infielder';
+  if(['tw','jp','us','kr','do','ve','cu','pr'].includes(team)){
+    // Keep the face stable across seasons, teams with same names are independent.
+    const name=cleanName(p.name||'').trim().normalize('NFC');
+    let hash=2166136673;
+    for(const ch of team+'|'+name)hash=Math.imul(hash^ch.codePointAt(0),16777619);
+    const suffix=name?['','_b','_c'][(hash>>>0)%3]:'';
+    return 'icons/players/'+team+'_'+role+suffix+'.webp';
+  }
+  return 'icons/pose_'+role+'.png';
 }
 
 function buildPoseMiniCard(p,size='sm'){
@@ -258,7 +264,9 @@ function buildNationScreen(){
   const btn=document.getElementById('ns-confirm-btn');
   NATIONS.forEach(n=>{
     const card=document.createElement('div');card.className='nation-card'+(selNation===n.id?' selected':'');
-    card.innerHTML=`<div class="nc-flag">${n.flag}</div><div class="nc-name">${n.name}</div><div class="nc-desc">${n.desc}</div><div class="nc-bonus">✦ ${n.bonus}</div>`;
+    card.innerHTML=`
+      <div class="nc-preview"><span class="nc-flag">${n.flag}</span>${getPoseSVG({nat:n.flag,pos:'DH'},36)}</div>
+      <div class="nc-name">${n.name}</div><div class="nc-desc">${n.desc}</div><div class="nc-bonus">✦ ${n.bonus}</div>`;
     card.onclick=()=>{selNation=n.id;document.querySelectorAll('.nation-card').forEach(c=>c.classList.remove('selected'));card.classList.add('selected');if(btn)btn.disabled=false;};
     grid.appendChild(card);
   });
@@ -283,7 +291,7 @@ function buildLegendScreen(){
     const cleanStory=p.story.replace(/<hl>/g,'').replace(/<\/hl>/g,'').replace('復古傳奇特別款・','');
     card.innerHTML=`
       <div class="chk-mark">✓</div>
-      <div class="lc-av">${uiIconFromToken(p.av)}</div>
+      <div class="lc-av">${getPoseSVG(p,40)}</div>
       <div class="lc-inf">
         <div class="lc-name">${cardLabel(p)}</div>
         <div class="lc-pos">${posStr(p)} · ${p.nat} · ${p.era?.[0]} 年</div>
@@ -340,7 +348,7 @@ function buildLineupPlayerRow(p){
   row.className='ls-pl-row selected';
   row.innerHTML=`
     <div class="ls-chk">✓</div>
-    <span style="font-size:18px;flex-shrink:0">${uiIconFromToken(p.av)}</span>
+    ${getPoseSVG(p,20)}
     <div style="flex:1;min-width:0">
       <div style="font-size:12px;font-weight:700;color:var(--color-text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.nat} ${cardLabel(p)}</div>
       <div style="font-size:9px;color:var(--color-text-tertiary);margin-top:1px">${posStr(p)} · OVR ${p.ovr}</div>
@@ -831,7 +839,7 @@ function renderCollection(){
     card.innerHTML=`
       <div class="collection-card-top" style="background:${rs.bd}"></div>
       <div class="collection-card-body">
-        <img src="${getPlayerPoseSrc(p)}" class="cc-img${['icons/us_batter.png','icons/us_outfilder.png'].includes(getPlayerPoseSrc(p))?' cc-img-lg':''}" alt="">
+        <img src="${getPlayerPoseSrc(p)}" class="cc-img" alt="">
       </div>
       <div class="collection-card-foot">
         <div class="cc-name-row">
@@ -1012,7 +1020,8 @@ function buildCardElement(card,large=false){
   const rs=RAR[card.rar]||RAR.r;
   const isH=card.rar==='h';const isX=card.rar==='x';const isL=card.rar==='l';
   const wrap=document.createElement('div');
-  wrap.style.cssText=`position:relative;width:${large?180:62}px;flex-shrink:0`;
+  wrap.style.position='relative';
+  if(large)wrap.style.width='180px';
   if(isH||isX){const gl=document.createElement('div');gl.className='hero-star-burst';wrap.appendChild(gl);for(let i=0;i<8;i++){const ray=document.createElement('div');ray.className='beam-ray';ray.style.transform=`rotate(${i*45}deg)`;wrap.appendChild(ray);}}
   else if(isL){const gl=document.createElement('div');gl.className='legend-glow-wrap';wrap.appendChild(gl);}
   const ce=document.createElement('div');
@@ -1023,7 +1032,7 @@ function buildCardElement(card,large=false){
   ce.innerHTML=`
     <div style="height:${large?7:4}px;background:${rs.bd};flex-shrink:0"></div>
     <div style="flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:${large?'6px 4px 0':'2px 2px 0'}">
-      <img src="${src}" style="width:100%;height:100%;object-fit:contain;display:block">
+      <img src="${src}" style="width:100%;height:100%;object-fit:contain;display:block" alt="">
     </div>
     <div style="padding:${large?'7px 10px 9px':'3px 5px 5px'};background:rgba(255,255,255,.96);border-top:1px solid rgba(0,0,0,.06);flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:${large?6:3}px">
       <div style="flex:1;min-width:0;overflow:hidden">
@@ -1711,18 +1720,8 @@ function buildDetailSummaryHTML(player){
 }
 
 function getPoseSVG(p,size=44){
-  const ps=posArr(p);
-  const isP=isPitcherPlayer(p);
-  const isC=ps.includes('C');
-  const isOF=ps.includes('OF')||ps.includes('LF')||ps.includes('CF')||ps.includes('RF');
-  const isIF=ps.includes('1B')||ps.includes('2B')||ps.includes('3B')||ps.includes('SS');
-  let src;
-  if(isC)src='icons/pose_catcher.png';
-  else if(isP)src='icons/pose_pitcher.png';
-  else if(isOF)src='icons/pose_outfielder.png';
-  else if(isIF)src='icons/pose_infielder.png';
-  else src='icons/pose_batter.png';
-  return `<img src="${src}" style="width:${size}px;height:${Math.round(size*1.4)}px;object-fit:contain;display:block;margin:0 auto;">`;
+  const src=getPlayerPoseSrc(p);
+  return `<img src="${src}" class="player-portrait" width="${size}" height="${size*1.25}" alt="" draggable="false">`;
 }
 function _getPoseSVG_unused(p,size=44){
   const ps=posArr(p);
@@ -1865,7 +1864,7 @@ function showDetail(p,context=null){
       <div class="ds-av-card" style="border-color:${rs.bd};box-shadow:${avGlow}">
         <div class="ds-av-top" style="background:${rs.bd}"></div>
         <div class="ds-av-body">
-          ${(()=>{const _ps=getPlayerPoseSrc(p);const _lg=['icons/us_batter.png','icons/us_outfilder.png'].includes(_ps);return `<img src="${_ps}" class="${_lg?'ds-av-img-lg':''}" style="width:100%;height:100%;object-fit:cover;object-position:center ${_lg?'40%':'50%'};display:block">`;})()}
+          <img src="${getPlayerPoseSrc(p)}" alt="">
         </div>
       </div>
       <div class="ds-inf">

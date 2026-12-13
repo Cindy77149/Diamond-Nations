@@ -308,7 +308,7 @@ function mkSlot(leftLbl,p,type,idx){
           :p.rar==='c'
             ?'0 8px 16px rgba(58,106,58,.08)'
             :'0 8px 16px rgba(139,69,19,.08)';
-    body.innerHTML=`<div class="sl-inf" style="cursor:pointer"><div class="sl-name-wrap"><div class="sl-nm" style="color:${nameColor}">${p.nat} ${cardLabel(p)}</div><span class="sl-poschip">${posStr(p)}</span></div><div class="sl-sb" style="color:${subColor}">${p.en}${p.year?'・'+p.year:''}${penalty>0?` · 錯位 -${penalty}`:''}</div></div><span class="sl-ovr" style="color:${rs.c}">${effOvr}</span><span class="sl-rar" style="background:${rs.bg};color:${rs.c};border:1px solid ${rs.bd}">${rs.lbl}</span><span class="sl-rm">✕</span>`;
+    body.innerHTML=`${getPoseSVG(p,20)}<div class="sl-inf" style="cursor:pointer"><div class="sl-name-wrap"><div class="sl-nm" style="color:${nameColor}">${p.nat} ${cardLabel(p)}</div><span class="sl-poschip">${posStr(p)}</span></div><div class="sl-sb" style="color:${subColor}">${p.en}${p.year?'・'+p.year:''}${penalty>0?` · 錯位 -${penalty}`:''}</div></div><span class="sl-ovr" style="color:${rs.c}">${effOvr}</span><span class="sl-rar" style="background:${rs.bg};color:${rs.c};border:1px solid ${rs.bd}">${rs.lbl}</span><span class="sl-rm">✕</span>`;
     body.querySelector('.sl-inf').onclick=(e)=>{e.stopPropagation();showDetail(p,buildTeamDetailContext(detailType,actualIdx));};
     body.querySelector('.sl-rm').onclick=(e)=>{
       e.stopPropagation();
@@ -369,6 +369,7 @@ function renderDefenseField(container){
         <div class="def-pos-card">
           <div class="def-pos-name">${cardLabel(player)}</div>
           <div class="def-pos-meta">
+            ${getPoseSVG(player,16)}
             <span class="def-pos-ovr" style="color:${rs.c}">${effOvr}</span>
             <span class="def-pos-rar" style="background:${rs.bg};color:${rs.c};border:1px solid ${rs.bd}">${rs.lbl}</span>
           </div>

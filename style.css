@@ -525,6 +525,7 @@ body{background:radial-gradient(circle at top,#2a334d 0,#121726 42%,#06070b 100%
 .pcard-bar{height:3px;flex-shrink:0}
 .pcard-art{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:1px 1px 0}
 .pcard-art img{width:100%;height:100%;object-fit:contain;display:block}
+.player-portrait{display:block;flex-shrink:0;object-fit:contain}
 .pcard-foot{padding:2px 3px 3px;background:rgba(255,255,255,.95);flex-shrink:0}
 .pcard-foot-sm{display:flex;flex-direction:column;align-items:center;gap:1px}
 .pcard-foot-row{display:flex;align-items:center;justify-content:space-between;gap:2px}
@@ -546,7 +547,6 @@ body{background:radial-gradient(circle at top,#2a334d 0,#121726 42%,#06070b 100%
 .collection-card-top{height:5px;flex-shrink:0}
 .collection-card-body{padding:6px 6px 2px;display:flex;justify-content:center;align-items:center;background:#0c1b2e;min-height:92px;overflow:hidden}
 .cc-img{width:100%;height:88px;object-fit:contain;display:block}
-.cc-img-lg{object-fit:cover;object-position:center 40%;transform:scale(1.15);transform-origin:center 40%}
 .collection-card-foot{padding:5px 8px 7px;background:rgba(255,255,255,.96);border-top:.5px solid rgba(0,0,0,.05)}
 .cc-name-row{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:2px}
 .collection-card-name{font-size:10px;font-weight:700;color:#1a1a1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;flex:1;min-width:0}
@@ -571,8 +571,7 @@ body{background:radial-gradient(circle at top,#2a334d 0,#121726 42%,#06070b 100%
 .ds-av-card{width:64px;flex-shrink:0;border-radius:10px;overflow:hidden;aspect-ratio:3/4.2;display:flex;flex-direction:column;border:2px solid}
 .ds-av-top{height:6px;flex-shrink:0}
 .ds-av-body{flex:1;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#1d3352 0%,#0c1b2e 75%)}
-.ds-av-body img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;z-index:1}
-.ds-av-img-lg{object-fit:cover;object-position:center 40%;transform:scale(1.15);transform-origin:center 40%;width:100%;height:100%}
+.ds-av-body img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;z-index:1}
 .ds-av-body::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 50%,rgba(0,0,0,.35) 100%);z-index:2;pointer-events:none}
 .pick-card-pos{font-family:'Bebas Neue',cursive;font-size:10px;line-height:1;opacity:.9;transform:translateY(4px)}
 .pick-card-foot{padding:5px 6px 8px;background:rgba(255,255,255,.78);border-top:1px solid rgba(0,0,0,.05)}
@@ -942,7 +941,8 @@ body{background:radial-gradient(circle at top,#2a334d 0,#121726 42%,#06070b 100%
 .nation-card:hover{border-color:rgba(240,192,48,.4);background:rgba(240,192,48,.05)}
 .nation-card.selected{border-color:#f0c030;background:rgba(240,192,48,.1)}
 .nation-card.selected::after{content:'✓';position:absolute;top:7px;right:9px;font-size:13px;color:#f0c030;font-weight:700}
-.nc-flag{font-size:28px;margin-bottom:4px}
+.nc-preview{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:4px}
+.nc-flag{font-size:28px}
 .nc-name{font-family:'Bebas Neue',cursive;font-size:14px;color:white;margin-bottom:1px}
 .nc-desc{font-size:7px;color:rgba(255,255,255,.45);line-height:1.35}
 .nc-bonus{font-size:8px;color:#4adb6a;font-weight:700;margin-top:4px}
@@ -1237,8 +1237,8 @@ body{background:radial-gradient(circle at top,#2a334d 0,#121726 42%,#06070b 100%
 /* 十連演出 */
 .pull-ten-stage{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;padding:20px 16px}
 .pull-ten-title{font-family:'Bebas Neue',cursive;font-size:26px;letter-spacing:.08em;color:white;text-align:center}
-.pull-ten-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%;max-width:380px}
-.pull-ten-card{aspect-ratio:3/4.2;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;animation:cardInTen .3s ease both;cursor:pointer;position:relative}
+.pull-ten-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%;max-width:380px}
+.pull-ten-card{width:100%;max-width:62px;aspect-ratio:3/4.2;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;animation:cardInTen .3s ease both;cursor:pointer;position:relative}
 @keyframes cardInTen{from{opacity:0;transform:translateY(20px) scale(.85)}to{opacity:1;transform:none}}
 .pull-close-btn{padding:11px 28px;border-radius:20px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:white;font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans TC',sans-serif;backdrop-filter:blur(4px)}
 /* HERO/LEGEND 光柱特效 */
