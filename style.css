@@ -517,62 +517,89 @@ body{background:radial-gradient(circle at top,#2a334d 0,#121726 42%,#06070b 100%
 .pick-card.in-team{opacity:.55}
 .pick-card-top{height:4px;flex-shrink:0}
 .pick-card-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 6px 6px;cursor:pointer}
-.pick-card-av{width:44px;height:58px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-/* ── 卡牌重新設計 2.0 ── */
-.pcard{border-radius:8px;overflow:hidden;display:flex;flex-direction:column;border:1.5px solid #d4a017;background:#0c1b2e;aspect-ratio:3/4.2;flex-shrink:0;position:relative}
+.pick-card-av{width:46px;height:63px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+/* ── 卡牌重新設計 3.0（日系清爽白金破框風） ── */
+.card-dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:4px;vertical-align:middle;flex-shrink:0}
+.pcard{border-radius:8px;overflow:hidden;display:flex;flex-direction:column;border:1.5px solid var(--card-bd,#d4a017);background:#ffffff;aspect-ratio:3/4.1;flex-shrink:0;position:relative;box-shadow:0 3px 8px rgba(20,30,45,.12)}
 .pcard.sm{width:34px;border-radius:7px}
-.pcard.lg{width:44px}
-.pcard-bar{height:3px;flex-shrink:0}
-.pcard-art{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:1px 1px 0}
-.pcard-art img{width:100%;height:100%;object-fit:contain;display:block}
+.pcard.lg{width:46px;border-radius:8px}
+.pcard-art{flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:center;overflow:visible;padding:2px 1px 0;background:var(--card-stage,#0c1b2e);position:relative}
+.pcard-art::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.22) 0%,transparent 65%);pointer-events:none;z-index:1}
+.pcard-art img{width:96%;height:100%;object-fit:contain;object-position:center bottom;display:block;position:relative;z-index:3;transform:translateY(2px);filter:drop-shadow(0 2px 3px rgba(0,0,0,.28));pointer-events:none}
 .player-portrait{display:block;flex-shrink:0;object-fit:contain}
-.pcard-foot{padding:2px 3px 3px;background:rgba(255,255,255,.95);flex-shrink:0}
-.pcard-foot-sm{display:flex;flex-direction:column;align-items:center;gap:1px}
-.pcard-foot-row{display:flex;align-items:center;justify-content:space-between;gap:2px}
-.pcard-name-block{flex:1;min-width:0;overflow:hidden}
-.pcard-name{font-size:6.5px;font-weight:700;color:#1a1a1a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}
-.pcard.lg .pcard-name{font-size:8.5px}
-.pcard-pos{font-size:5px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pcard.lg .pcard-pos{font-size:6.5px}
-.pcard-ovr-block{display:flex;flex-direction:column;align-items:center;flex-shrink:0;gap:1px}
-.pcard-meta{display:flex;align-items:center;gap:2px;margin-top:1px}
-.pcard-ovr{font-family:'Bebas Neue',cursive;font-size:10px;line-height:1}
+.pcard-foot{padding:3px 3px 2px;background:linear-gradient(180deg,#ffffff 0%,#f8f6f1 100%);border-top:1.5px solid var(--card-bd,#d4a017);flex-shrink:0;position:relative;z-index:2}
+.pcard.sm .pcard-foot{padding:2px 2px 1px}
+.pcard-foot-sm{display:flex;align-items:center;justify-content:center}
+.pcard-foot-row{display:flex;align-items:baseline;justify-content:space-between;gap:2px;padding:0 1px}
+.pcard-ovr{font-family:'Bebas Neue',cursive;font-size:11px;line-height:.95;letter-spacing:.01em}
 .pcard.lg .pcard-ovr{font-size:13px}
-.pcard-badge{font-size:5px;font-weight:700;padding:0 2px;border-radius:2px;line-height:1.5}
-.pcard.lg .pcard-badge{font-size:6px}
-/* ── 圖鑑卡牌 ── */
-.collection-card{border-radius:12px;overflow:hidden;cursor:pointer;background:#0c1b2e;position:relative;transition:transform .15s}
+.pcard-pos{font-family:'Bebas Neue',cursive;font-size:8.5px;font-weight:700;color:#6a6258;line-height:1;letter-spacing:.02em;white-space:nowrap}
+/* ── 圖鑑卡牌（Version B 破框風） ── */
+.collection-card{border-radius:14px;overflow:hidden;cursor:pointer;background:#ffffff;position:relative;display:flex;flex-direction:column;box-shadow:0 6px 16px rgba(20,30,45,.11);transition:transform .15s,box-shadow .15s}
 .collection-card:active{transform:scale(.97)}
-.collection-card.unowned{opacity:.38;filter:grayscale(.7)}
-.collection-card-top{height:5px;flex-shrink:0}
-.collection-card-body{padding:6px 6px 2px;display:flex;justify-content:center;align-items:center;background:#0c1b2e;min-height:92px;overflow:hidden}
-.cc-img{width:100%;height:88px;object-fit:contain;display:block}
-.collection-card-foot{padding:5px 8px 7px;background:rgba(255,255,255,.96);border-top:.5px solid rgba(0,0,0,.05)}
-.cc-name-row{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:2px}
-.collection-card-name{font-size:10px;font-weight:700;color:#1a1a1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;flex:1;min-width:0}
-.cc-ovr-num{font-family:'Bebas Neue',cursive;font-size:15px;line-height:1;flex-shrink:0;transform:translateY(1.5px)}
-.cc-sub-row{display:flex;align-items:center;justify-content:space-between;gap:4px}
-.collection-card-meta{font-size:7.5px;color:#888;line-height:1;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cc-rar-tag{display:inline-flex;align-items:center;font-family:'Bebas Neue',cursive;font-size:8px;padding:3px 4px 1px;border-radius:3px;line-height:1;flex-shrink:0;transform:translateY(1.5px)}
-/* ── 抽卡結果卡 ── */
-.rc{width:calc(33.3% - 5px);max-width:90px;aspect-ratio:3/4.2;border-radius:9px;overflow:hidden;display:flex;flex-direction:column;animation:cardIn .35s ease both;position:relative;cursor:pointer;background:#0c1b2e}
-.rc-top{height:4px;flex-shrink:0}
-.rc-body{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:2px 2px 0}
-.rc-bot{padding:3px 5px 4px;flex-shrink:0;background:rgba(255,255,255,.95);border-top:.5px solid rgba(0,0,0,.05)}
-.rc-foot-row{display:flex;align-items:center;justify-content:space-between;gap:2px}
-.rc-name-block{flex:1;min-width:0;overflow:hidden}
-.rc-name{font-size:8px;font-weight:700;color:#1a1a1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
-.rc-pos{font-size:6px;color:#888;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rc-ovr-block{display:flex;flex-direction:column;align-items:center;flex-shrink:0;gap:1px}
-.rc-sub-row{display:flex;align-items:center;gap:3px;margin-top:1px}
-.rc-ovr{font-family:'Bebas Neue',cursive;font-size:13px;line-height:1}
-.rc-sub{font-size:6px;font-weight:700;padding:1px 3px;border-radius:3px}
+.collection-card.unowned{opacity:.42;filter:grayscale(.65)}
+.collection-card-body{position:relative;padding:22px 4px 0;display:flex;justify-content:center;align-items:flex-end;background:var(--card-stage,#0c1b2e);height:118px;overflow:visible}
+.collection-card-body::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 38%,rgba(255,255,255,.22) 0%,transparent 65%);pointer-events:none;z-index:1}
+.cc-stage-top{position:absolute;top:6px;left:6px;right:6px;display:flex;justify-content:space-between;align-items:center;gap:4px;z-index:5;pointer-events:none}
+.cc-year-pill{font-size:8px;font-weight:700;color:rgba(255,255,255,.88);background:rgba(0,0,0,.32);padding:2px 5px;border-radius:5px;line-height:1.15;white-space:nowrap;backdrop-filter:blur(2px)}
+.cc-rar-tag{display:inline-flex;align-items:center;font-family:'Bebas Neue',cursive;font-size:9px;letter-spacing:.05em;padding:2px 5px 1px;border-radius:5px;line-height:1.1;flex-shrink:0;background:var(--card-pill-bg,#1a2a3a);color:var(--card-pill-c,#ffffff);border:1px solid rgba(255,255,255,.28)}
+.cc-img{position:relative;z-index:4;width:96%;height:100px;object-fit:contain;object-position:center bottom;display:block;transform:translateY(8px);filter:drop-shadow(0 5px 7px rgba(0,0,0,.28));pointer-events:none}
+.collection-card-foot{padding:12px 7px 7px;background:linear-gradient(180deg,#ffffff 0%,#f8f6f1 100%);border-top:2px solid var(--card-bd,#d4a017);position:relative;z-index:2;display:flex;flex-direction:column;gap:2px}
+.cc-name-row{display:flex;align-items:baseline;justify-content:space-between;gap:3px}
+.collection-card-name{font-size:10.5px;font-weight:700;color:#1a1d24;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;flex:1;min-width:0}
+.cc-ovr-num{font-family:'Bebas Neue',cursive;font-size:18px;line-height:.92;flex-shrink:0;letter-spacing:.01em}
+.cc-sub-row{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:1px}
+.collection-card-meta{display:inline-flex;align-items:center;font-size:8.5px;font-weight:700;color:#6a6258;line-height:1.15;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc-en-last{font-size:8px;font-weight:600;color:#8a8278;line-height:1.15;flex-shrink:0;max-width:48%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ── 開包／結果卡（Version B 破框風） ── */
+.rc{width:calc(33.3% - 5px);max-width:90px;aspect-ratio:3/4.35;border-radius:11px;overflow:hidden;display:flex;flex-direction:column;animation:cardIn .35s ease both;position:relative;cursor:pointer;background:#ffffff}
+.rc-body{flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:center;overflow:visible;padding:15px 2px 0;background:var(--card-stage,#0c1b2e);position:relative}
+.rc-body::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 36%,rgba(255,255,255,.22) 0%,transparent 65%);pointer-events:none;z-index:1}
+.rc-head-pills{position:absolute;top:4px;right:4px;z-index:5;display:flex;justify-content:flex-end;pointer-events:none}
+.rc-rar-pill{font-family:'Bebas Neue',cursive;font-size:7.5px;letter-spacing:.05em;padding:1.5px 4px .5px;border-radius:4px;line-height:1;background:var(--card-pill-bg,#1a2a3a);color:var(--card-pill-c,#ffffff);border:1px solid rgba(255,255,255,.28)}
+.rc-body img{position:relative;z-index:4;width:96%;height:100%;object-fit:contain;object-position:center bottom;display:block;transform:translateY(5px);filter:drop-shadow(0 3px 5px rgba(0,0,0,.28));pointer-events:none}
+.rc-bot{padding:7px 4px 4px;flex-shrink:0;background:linear-gradient(180deg,#ffffff 0%,#f8f6f1 100%);border-top:1.5px solid var(--card-bd,#d4a017);position:relative;z-index:2}
+.rc-foot-row{display:flex;align-items:baseline;justify-content:space-between;gap:2px}
+.rc-name{font-family:'Noto Sans TC',sans-serif;font-size:8px;font-weight:700;color:#1a1d24;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;flex:1;min-width:0}
+.rc-ovr{font-family:'Bebas Neue',cursive;font-size:13px;line-height:.92;flex-shrink:0}
+.rc-pos{display:flex;align-items:center;font-family:'Noto Sans TC',sans-serif;font-size:6.5px;font-weight:600;color:#6a6258;line-height:1.15;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:1}
+.rc-pos .card-dot{width:4.5px;height:4.5px;margin-right:3px}
+/* ── 抽卡演出卡（單抽 / 十連 Version B 破框風） ── */
+.pull-card{width:100%;border-radius:16px;overflow:hidden;background:#ffffff;display:flex;flex-direction:column;position:relative;z-index:2;cursor:pointer}
+.pull-card.is-compact{border-radius:10px}
+.pull-card-stage{position:relative;background:var(--card-stage,#0c1b2e);display:flex;align-items:flex-end;justify-content:center;overflow:visible}
+.pull-card-stage::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 36%,rgba(255,255,255,.22) 0%,transparent 65%);pointer-events:none;z-index:1}
+.pull-card.is-large .pull-card-stage{height:178px;padding:30px 6px 0}
+.pull-card.is-compact .pull-card-stage{height:68px;padding:14px 2px 0}
+.pull-card-top{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;align-items:center;gap:4px;z-index:5;pointer-events:none}
+.pull-card.is-compact .pull-card-top{top:3px;left:3px;right:3px}
+.pull-year-pill{font-size:10px;font-weight:700;color:rgba(255,255,255,.9);background:rgba(0,0,0,.34);padding:2px 7px;border-radius:6px;line-height:1.2;backdrop-filter:blur(2px)}
+.pull-rar-pill{font-family:'Bebas Neue',cursive;font-size:11px;letter-spacing:.06em;padding:2.5px 7px 1.5px;border-radius:6px;line-height:1;background:var(--card-pill-bg,#1a2a3a);color:var(--card-pill-c,#ffffff);border:1px solid rgba(255,255,255,.3)}
+.pull-card.is-compact .pull-rar-pill{font-size:7px;padding:1.5px 4px .5px;border-radius:4px}
+.pull-card-stage img{position:relative;z-index:4;width:94%;height:152px;object-fit:contain;object-position:center bottom;display:block;transform:translateY(10px);filter:drop-shadow(0 7px 10px rgba(0,0,0,.32));pointer-events:none}
+.pull-card.is-compact .pull-card-stage img{width:96%;height:58px;transform:translateY(4px);filter:drop-shadow(0 3px 5px rgba(0,0,0,.28))}
+.pull-card-foot{background:linear-gradient(180deg,#ffffff 0%,#f8f6f1 100%);border-top:2px solid var(--card-bd,#d4a017);position:relative;z-index:2;display:flex;flex-direction:column}
+.pull-card.is-large .pull-card-foot{padding:15px 11px 11px;gap:4px}
+.pull-card.is-compact .pull-card-foot{padding:6px 4px 4px;border-top-width:1.5px;gap:1px}
+.pull-card-r1{display:flex;align-items:baseline;justify-content:space-between;gap:4px}
+.pull-card-name{font-weight:700;color:#1a1d24;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;line-height:1.2}
+.pull-card.is-large .pull-card-name{font-size:14px}
+.pull-card.is-compact .pull-card-name{font-size:7.5px}
+.pull-card-ovr{font-family:'Bebas Neue',cursive;line-height:.9;flex-shrink:0}
+.pull-card.is-large .pull-card-ovr{font-size:26px}
+.pull-card.is-compact .pull-card-ovr{font-size:12px}
+.pull-card-r2{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.pull-card-pos{display:inline-flex;align-items:center;font-weight:700;color:#6a6258;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;line-height:1.15}
+.pull-card.is-large .pull-card-pos{font-size:11px}
+.pull-card.is-compact .pull-card-pos{font-size:6px}
+.pull-card.is-compact .pull-card-pos .card-dot{width:4px;height:4px;margin-right:2px}
+.pull-card-en{font-size:10px;font-weight:600;color:#8a8278;flex-shrink:0;max-width:50%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ── 詳情頁頭像 ── */
-.ds-av-card{width:64px;flex-shrink:0;border-radius:10px;overflow:hidden;aspect-ratio:3/4.2;display:flex;flex-direction:column;border:2px solid}
-.ds-av-top{height:6px;flex-shrink:0}
-.ds-av-body{flex:1;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#1d3352 0%,#0c1b2e 75%)}
-.ds-av-body img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;z-index:1}
-.ds-av-body::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 50%,rgba(0,0,0,.35) 100%);z-index:2;pointer-events:none}
+.ds-av-card{width:64px;flex-shrink:0;border-radius:11px;overflow:hidden;aspect-ratio:3/4.1;display:flex;flex-direction:column;border:2px solid}
+.ds-av-top{height:0;display:none}
+.ds-av-body{flex:1;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 34%,#1e4282 0%,#0c1b36 78%)}
+.ds-av-body::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.22) 0%,transparent 65%);z-index:1;pointer-events:none}
+.ds-av-body img{position:absolute;inset:0;width:100%;height:100%;padding:3px 2px 1px;object-fit:contain;object-position:center bottom;display:block;z-index:2;filter:drop-shadow(0 4px 6px rgba(0,0,0,.32))}
 .pick-card-pos{font-family:'Bebas Neue',cursive;font-size:10px;line-height:1;opacity:.9;transform:translateY(4px)}
 .pick-card-foot{padding:5px 6px 8px;background:rgba(255,255,255,.78);border-top:1px solid rgba(0,0,0,.05)}
 .pick-card-name{font-size:10px;font-weight:700;color:#1f1b16;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
@@ -847,8 +874,8 @@ body{background:radial-gradient(circle at top,#2a334d 0,#121726 42%,#06070b 100%
 .detail-sheet.rar-x .ds-rarity-banner{background:rgba(139,69,19,.12);border-bottom:.5px solid rgba(139,69,19,.2)}
 .ds-rarity-main{font-size:16px;line-height:1}
 .ds-rarity-sub{font-size:10px;opacity:.72}
-.ds-head{display:flex;gap:11px;padding:14px 14px 11px;border-bottom:.5px solid var(--ds-border)}
-.ds-av-card{width:58px;flex-shrink:0;border-radius:9px;overflow:hidden;display:flex;flex-direction:column;aspect-ratio:3/4.2;border-width:2px}
+.ds-head{display:flex;gap:12px;padding:14px 14px 11px;border-bottom:.5px solid var(--ds-border);align-items:center}
+.ds-av-card{width:64px;flex-shrink:0;border-radius:11px;overflow:hidden;display:flex;flex-direction:column;aspect-ratio:3/4.1;border:2px solid}
 .ds-av-top{height:0;display:none}
 .ds-av-body{flex:1;position:relative;overflow:hidden}
 .ds-av-sym{font-family:'Bebas Neue',cursive;font-size:13px;opacity:.4;letter-spacing:.05em}
@@ -1191,7 +1218,7 @@ body{background:radial-gradient(circle at top,#2a334d 0,#121726 42%,#06070b 100%
 
 /* ── Refactor CSS classes (replacing inline styles) ── */
 .card-outer{position:relative;width:calc(33.3% - 5px);max-width:90px}
-.card-outer-sm{position:relative;width:70px}
+.card-outer-sm{position:relative;width:74px}
 .retro-ring{position:absolute;inset:-2px;border-radius:11px;border:2px solid #8b4513;animation:breathe 2s ease-in-out infinite;pointer-events:none;z-index:3}
 .pull-result-label{font-size:11px;color:#f8d050;font-weight:700}
 .slot-body{display:flex;align-items:center;gap:7px;flex:1;min-width:0}
@@ -1238,15 +1265,15 @@ body{background:radial-gradient(circle at top,#2a334d 0,#121726 42%,#06070b 100%
 .pull-ten-stage{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;padding:20px 16px}
 .pull-ten-title{font-family:'Bebas Neue',cursive;font-size:26px;letter-spacing:.08em;color:white;text-align:center}
 .pull-ten-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%;max-width:380px}
-.pull-ten-card{width:100%;max-width:62px;aspect-ratio:3/4.2;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;animation:cardInTen .3s ease both;cursor:pointer;position:relative}
+.pull-ten-card{width:100%;max-width:72px;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;animation:cardInTen .3s ease both;cursor:pointer;position:relative}
 @keyframes cardInTen{from{opacity:0;transform:translateY(20px) scale(.85)}to{opacity:1;transform:none}}
 .pull-close-btn{padding:11px 28px;border-radius:20px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:white;font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans TC',sans-serif;backdrop-filter:blur(4px)}
 /* HERO/LEGEND 光柱特效 */
 .pull-beam{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
-.beam-ray{position:absolute;width:2px;height:200%;background:linear-gradient(transparent,rgba(255,255,255,.6),transparent);transform-origin:center;animation:rayRotate 1.5s linear infinite}
+.beam-ray{position:absolute;left:50%;top:-50%;width:2px;height:200%;margin-left:-1px;background:linear-gradient(transparent,rgba(255,255,255,.52),transparent);transform-origin:center;animation:rayRotate 6s linear infinite;pointer-events:none;z-index:0}
 @keyframes rayRotate{to{transform:rotate(360deg)}}
-.hero-star-burst{position:absolute;inset:-40px;background:radial-gradient(circle,rgba(248,208,80,.4) 0%,transparent 70%);animation:starBurst .5s ease forwards}
+.hero-star-burst{position:absolute;inset:-40px;background:radial-gradient(circle,rgba(248,208,80,.4) 0%,transparent 70%);animation:starBurst .5s ease forwards;pointer-events:none;z-index:0}
 @keyframes starBurst{0%{transform:scale(0);opacity:0}50%{transform:scale(1.3);opacity:1}100%{transform:scale(1);opacity:.8}}
-.legend-glow-wrap{position:absolute;inset:-30px;background:radial-gradient(circle,rgba(204,136,255,.35) 0%,transparent 70%);animation:starBurst .5s .1s ease forwards}
+.legend-glow-wrap{position:absolute;inset:-30px;background:radial-gradient(circle,rgba(204,136,255,.35) 0%,transparent 70%);animation:starBurst .5s .1s ease forwards;pointer-events:none;z-index:0}
 /* 十連特殊banner */
 .ten-result-banner{font-family:'Bebas Neue',cursive;font-size:15px;letter-spacing:.1em;padding:4px 16px;border-radius:20px;margin-top:4px}

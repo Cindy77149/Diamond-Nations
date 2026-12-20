@@ -9,11 +9,11 @@
 const P_STATS=[{zh:'投球力',fill:'#e05060'},{zh:'控球力',fill:'#5a7aee'},{zh:'變化球',fill:'#9a60e8'},{zh:'體　力',fill:'#2a9a5a'},{zh:'心　理',fill:'#e8804a'}];
 const B_STATS=[{zh:'打擊力',fill:'#d4a017'},{zh:'力　量',fill:'#d96b2b'},{zh:'選球眼',fill:'#5a7aee'},{zh:'速　度',fill:'#2a9a5a'},{zh:'守備力',fill:'#9a60e8'},{zh:'心　理',fill:'#e8804a'}];
 const RAR={
-  h:{c:'#f8d050',bg:'#2a1a04',lbl:'HERO',bgC:'#18100a',bd:'#d4a017'},
-  l:{c:'#cc88ff',bg:'#1a0a30',lbl:'LEGEND',bgC:'#100c1e',bd:'#8a50d8'},
-  r:{c:'#7aaaff',bg:'#0e1a38',lbl:'RARE',bgC:'#0c1220',bd:'#4a6acc'},
-  c:{c:'#6adb6a',bg:'#1a3a1a',lbl:'COM',bgC:'#0f1c0f',bd:'#3a6a3a'},
-  x:{c:'#8b4513',bg:'#f5f0e8',lbl:'RETRO',bgC:'#faf6ee',bd:'#8b4513'},
+  h:{c:'#f8d050',dk:'#b07800',bg:'#2a1a04',lbl:'HERO',bgC:'#18100a',bd:'#d4a017',stage:'radial-gradient(circle at 50% 34%, #523b12 0%, #1d160a 78%)',pillBg:'linear-gradient(135deg,#3a2404,#5a3a08)',pillC:'#ffe07a'},
+  l:{c:'#cc88ff',dk:'#6d28d9',bg:'#1a0a30',lbl:'LEGEND',bgC:'#100c1e',bd:'#8a50d8',stage:'radial-gradient(circle at 50% 34%, #40216e 0%, #160c2b 78%)',pillBg:'linear-gradient(135deg,#2a104f,#451d7a)',pillC:'#e6c7ff'},
+  r:{c:'#7aaaff',dk:'#2458c4',bg:'#0e1a38',lbl:'RARE',bgC:'#0c1220',bd:'#4a6acc',stage:'radial-gradient(circle at 50% 34%, #1e4282 0%, #0c1b36 78%)',pillBg:'linear-gradient(135deg,#0f234d,#1a3b7d)',pillC:'#b5d6ff'},
+  c:{c:'#6adb6a',dk:'#1f7a3c',bg:'#1a3a1a',lbl:'COM',bgC:'#0f1c0f',bd:'#3a6a3a',stage:'radial-gradient(circle at 50% 34%, #1c4c2e 0%, #0d2416 78%)',pillBg:'linear-gradient(135deg,#12351e,#1d5230)',pillC:'#a6f2ba'},
+  x:{c:'#8b4513',dk:'#8b4513',bg:'#f5f0e8',lbl:'RETRO',bgC:'#faf6ee',bd:'#a8642d',stage:'radial-gradient(circle at 50% 34%, #5c3a21 0%, #26160c 80%)',pillBg:'linear-gradient(135deg,#f5ead6,#e7d3b0)',pillC:'#6b3109'},
 };
 
 /* ═══ External Data ═══ */
@@ -91,27 +91,17 @@ function getPlayerPoseSrc(p){
 
 function buildPoseMiniCard(p,size='sm'){
   const rs=RAR[p.rar]||RAR.c;
-  const isX=p.rar==='x';
   const src=getPlayerPoseSrc(p);
   const isSm=size==='sm';
-  return `<div class="pcard ${size}" style="border-color:${rs.bd}">
-    <div class="pcard-bar" style="background:${rs.bd}"></div>
+  const primaryPos=posArr(p)[0]||posStr(p);
+  return `<div class="pcard ${size} rar-${p.rar||'c'}" style="--card-bd:${rs.bd};--card-stage:${rs.stage};--card-accent:${rs.dk||rs.c};border-color:${rs.bd}">
     <div class="pcard-art"><img src="${src}" alt=""></div>
     <div class="pcard-foot">
       ${isSm
-        ? `<div class="pcard-foot-sm">
-             <span class="pcard-ovr" style="color:${rs.c}">${p.ovr}</span>
-             <span class="pcard-badge" style="background:${rs.bg};color:${rs.c};border:.5px solid ${rs.bd}">${isX?'RTR':rs.lbl}</span>
-           </div>`
+        ? `<div class="pcard-foot-sm"><span class="pcard-ovr" style="color:${rs.dk||rs.c}">${p.ovr}</span></div>`
         : `<div class="pcard-foot-row">
-             <div class="pcard-name-block">
-               <div class="pcard-name">${cleanName(p.name)}</div>
-               <div class="pcard-pos" style="color:${rs.c}">${posStr(p)}</div>
-             </div>
-             <div class="pcard-ovr-block">
-               <div class="pcard-ovr" style="color:${rs.c}">${p.ovr}</div>
-               <div class="pcard-badge" style="background:${rs.bg};color:${rs.c};border:.5px solid ${rs.bd}">${isX?'RTR':rs.lbl}</div>
-             </div>
+             <span class="pcard-ovr" style="color:${rs.dk||rs.c}">${p.ovr}</span>
+             <span class="pcard-pos">${primaryPos}</span>
            </div>`
       }
     </div>
@@ -469,16 +459,15 @@ function renderUnpackCards(cards,{animated=true}={}){
   const container=document.getElementById('up-cards');
   container.innerHTML='';
   cards.slice(0,12).forEach((card,i)=>{
-    const rs=RAR[card.rar];const isH=card.rar==='h';
+    const rs=RAR[card.rar]||RAR.c;const isH=card.rar==='h';
     const outer=document.createElement('div');outer.className='card-outer-sm';
     if(isH){const g=document.createElement('div');g.className='hero-ring';outer.appendChild(g);}
-    const c=document.createElement('div');c.className='rc';
+    const c=document.createElement('div');c.className=`rc rar-${card.rar||'c'}`;
     const delay=animated?i*.07:0;
     const animation=animated?`cardIn .35s ease ${delay}s both`:'none';
     const isX2=card.rar==='x';
-    const isH2=card.rar==='h';
-    c.style.cssText=`background:#0c1b2e;border:2px solid ${rs.bd};animation:${animation};width:70px;opacity:1;transform:none;box-shadow:${isH2?'0 0 10px rgba(212,160,23,.4)':'0 6px 16px rgba(0,0,0,.2)'}`;
-    c.innerHTML=`<div class="rc-top" style="background:${rs.bd}"></div><div class="rc-body"><img src="${getPlayerPoseSrc(card)}" style="width:100%;height:100%;object-fit:contain;display:block"></div><div class="rc-bot"><div class="rc-foot-row"><div class="rc-name-block"><div class="rc-name">${card.nat} ${cleanName(card.name)}</div><div class="rc-pos">${posStr(card)}${card.year?' · '+card.year:''}</div></div><div class="rc-ovr-block"><span class="rc-ovr" style="color:${rs.c}">${card.ovr}</span><span class="rc-sub" style="background:${rs.bg};color:${rs.c};border:.5px solid ${rs.bd}">${isX2?'RTR':rs.lbl}</span></div></div></div>`;
+    c.style.cssText=`--card-bd:${rs.bd};--card-stage:${rs.stage};--card-accent:${rs.dk||rs.c};--card-pill-bg:${rs.pillBg||rs.bg};--card-pill-c:${rs.pillC||rs.c};border:2px solid ${rs.bd};animation:${animation};width:74px;opacity:1;transform:none;box-shadow:${isH?'0 0 12px rgba(212,160,23,.42)':'0 6px 14px rgba(0,0,0,.18)'}`;
+    c.innerHTML=`<div class="rc-body"><div class="rc-head-pills"><span class="rc-rar-pill">${isX2?'RTR':rs.lbl}</span></div><img src="${getPlayerPoseSrc(card)}" alt=""></div><div class="rc-bot"><div class="rc-foot-row"><div class="rc-name">${card.nat} ${cleanName(card.name)}</div><span class="rc-ovr" style="color:${rs.dk||rs.c}">${card.ovr}</span></div><div class="rc-pos"><span class="card-dot" style="background:${rs.bd}"></span>${posStr(card)}${card.year?' · '+card.year:''}</div></div>`;
     outer.appendChild(c);container.appendChild(outer);
   });
 }
@@ -833,22 +822,26 @@ function renderCollection(){
     const rs=RAR[p.rar]||RAR.c;
     const isOwned=ownedKeys.has(getPlayerKey(p));
     const card=document.createElement('div');
-    card.className='collection-card'+(isOwned?'':' unowned');
-    card.style.border=`2px solid ${rs.bd}`;
+    card.className=`collection-card rar-${p.rar||'c'}`+(isOwned?'':' unowned');
+    card.style.cssText=`--card-bd:${rs.bd};--card-stage:${rs.stage};--card-accent:${rs.dk||rs.c};--card-pill-bg:${rs.pillBg||rs.bg};--card-pill-c:${rs.pillC||rs.c};border:2px solid ${rs.bd}`;
     const isXc=p.rar==='x';
+    const lastName=p.en?String(p.en).trim().split(/\s+/).slice(-1)[0]:'';
     card.innerHTML=`
-      <div class="collection-card-top" style="background:${rs.bd}"></div>
       <div class="collection-card-body">
+        <div class="cc-stage-top">
+          <span class="cc-year-pill">${p.year?'WBC '+p.year:'WBC'}</span>
+          <span class="cc-rar-tag">${isXc?'RETRO':rs.lbl}</span>
+        </div>
         <img src="${getPlayerPoseSrc(p)}" class="cc-img" alt="">
       </div>
       <div class="collection-card-foot">
         <div class="cc-name-row">
           <div class="collection-card-name">${p.nat} ${cleanName(p.name)}</div>
-          <span class="cc-ovr-num" style="color:${rs.c}">${p.ovr}</span>
+          <span class="cc-ovr-num" style="color:${rs.dk||rs.c}">${p.ovr}</span>
         </div>
         <div class="cc-sub-row">
-          <span class="collection-card-meta">${posStr(p)}${p.year?' · '+p.year:''}</span>
-          <span class="cc-rar-tag" style="color:${rs.c};background:${rs.bg}">${isXc?'RTR':rs.lbl}</span>
+          <span class="collection-card-meta"><span class="card-dot" style="background:${rs.bd}"></span>${posStr(p)}</span>
+          <span class="cc-en-last">${lastName}</span>
         </div>
       </div>`;
     card.onclick=()=>{const dp=isOwned?(ownedUnique.find(op=>getPlayerKey(op)===getPlayerKey(p))||p):p;showDetail(dp);};
@@ -1025,23 +1018,28 @@ function buildCardElement(card,large=false){
   if(isH||isX){const gl=document.createElement('div');gl.className='hero-star-burst';wrap.appendChild(gl);for(let i=0;i<8;i++){const ray=document.createElement('div');ray.className='beam-ray';ray.style.transform=`rotate(${i*45}deg)`;wrap.appendChild(ray);}}
   else if(isL){const gl=document.createElement('div');gl.className='legend-glow-wrap';wrap.appendChild(gl);}
   const ce=document.createElement('div');
-  const boxShadow=isH?`0 0 ${large?24:10}px rgba(212,160,23,.5)`:isL?`0 0 ${large?20:8}px rgba(138,80,216,.45)`:isX?`0 0 ${large?14:6}px rgba(139,69,19,.3)`:`0 8px 20px rgba(0,0,0,.25)`;
-  ce.style.cssText=`background:#0c1b2e;border:${large?2:1.5}px solid ${rs.bd};box-shadow:${boxShadow};border-radius:${large?12:8}px;overflow:hidden;display:flex;flex-direction:column;width:100%;aspect-ratio:3/4.2;cursor:pointer`;
+  ce.className=`pull-card ${large?'is-large':'is-compact'} rar-${card.rar||'r'}`;
+  const boxShadow=isH?`0 0 ${large?26:12}px rgba(212,160,23,.52)`:isL?`0 0 ${large?22:10}px rgba(138,80,216,.46)`:isX?`0 0 ${large?18:8}px rgba(168,100,45,.36)`:`0 8px 20px rgba(0,0,0,.22)`;
+  ce.style.cssText=`--card-bd:${rs.bd};--card-stage:${rs.stage};--card-accent:${rs.dk||rs.c};--card-pill-bg:${rs.pillBg||rs.bg};--card-pill-c:${rs.pillC||rs.c};border:${large?2:1.5}px solid ${rs.bd};box-shadow:${boxShadow}`;
   const dn=cleanName(card.name);
   const src=getPlayerPoseSrc(card);
+  const lastName=card.en?String(card.en).trim().split(/\s+/).slice(-1)[0]:'';
   ce.innerHTML=`
-    <div style="height:${large?7:4}px;background:${rs.bd};flex-shrink:0"></div>
-    <div style="flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:${large?'6px 4px 0':'2px 2px 0'}">
-      <img src="${src}" style="width:100%;height:100%;object-fit:contain;display:block" alt="">
-    </div>
-    <div style="padding:${large?'7px 10px 9px':'3px 5px 5px'};background:rgba(255,255,255,.96);border-top:1px solid rgba(0,0,0,.06);flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:${large?6:3}px">
-      <div style="flex:1;min-width:0;overflow:hidden">
-        <div style="font-size:${large?11:7.5}px;font-weight:700;color:#1a1a1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2">${card.nat} ${dn}</div>
-        <div style="font-size:${large?8:5.5}px;font-weight:600;color:${rs.c};line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${posStr(card)}${large&&card.year?' · '+card.year:''}</div>
+    <div class="pull-card-stage">
+      <div class="pull-card-top">
+        ${large?`<span class="pull-year-pill">${card.year?'WBC '+card.year:'WBC'}</span>`:'<span></span>'}
+        <span class="pull-rar-pill">${isX?'RETRO':rs.lbl}</span>
       </div>
-      <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;gap:${large?2:1}px">
-        <span style="font-family:'Bebas Neue',cursive;font-size:${large?26:12}px;color:${rs.c};line-height:1">${card.ovr}</span>
-        <span style="font-size:${large?7:5.5}px;font-weight:700;padding:1px ${large?5:3}px;border-radius:3px;background:${rs.bg};color:${rs.c};border:.5px solid ${rs.bd};white-space:nowrap">${isX?'RETRO':rs.lbl}</span>
+      <img src="${src}" alt="">
+    </div>
+    <div class="pull-card-foot">
+      <div class="pull-card-r1">
+        <div class="pull-card-name">${card.nat} ${dn}</div>
+        <span class="pull-card-ovr" style="color:${rs.dk||rs.c}">${card.ovr}</span>
+      </div>
+      <div class="pull-card-r2">
+        <span class="pull-card-pos"><span class="card-dot" style="background:${rs.bd}"></span>${posStr(card)}${!large&&card.year?' · '+card.year:''}</span>
+        ${large?`<span class="pull-card-en">${lastName}</span>`:''}
       </div>
     </div>`;
   ce.onclick=()=>{closePullAnim();showDetail(card);};
@@ -1053,7 +1051,7 @@ function showSinglePullAnim(card){
   _pullTen.style.display='none';stage.style.display='flex';stage.innerHTML='';
   const rs=RAR[card.rar]||RAR.r;
   const isH=card.rar==='h';const isX=card.rar==='x';const isL=card.rar==='l';
-  overlay.style.background=isH||isX?'radial-gradient(circle at 50% 40%,rgba(248,208,80,.25),#000 70%)':isL?'radial-gradient(circle at 50% 40%,rgba(154,96,232,.2),#000 70%)':'radial-gradient(circle at 50% 40%,rgba(30,30,60,.8),#000 70%)';
+  overlay.style.background=isH||isX?'radial-gradient(circle at 50% 40%,rgba(248,208,80,.3),rgba(7,6,10,.96) 70%),#07060a':isL?'radial-gradient(circle at 50% 40%,rgba(154,96,232,.28),rgba(7,6,10,.96) 70%),#07060a':'radial-gradient(circle at 50% 40%,rgba(36,48,88,.65),rgba(7,6,10,.98) 70%),#07060a';
   const inner=document.createElement('div');inner.style.cssText='animation:cardReveal .6s cubic-bezier(.25,.46,.45,.94) forwards';
   inner.appendChild(buildCardElement(card,true));stage.appendChild(inner);
   const tag=document.createElement('div');
@@ -1069,7 +1067,7 @@ function showTenPullAnim(cards){
   const stage=_pullTen;
   _pullSingle.style.display='none';stage.style.display='flex';stage.innerHTML='';
   const hasH=cards.some(c=>c.rar==='h'||c.rar==='x');const hasL=cards.some(c=>c.rar==='l');
-  overlay.style.background=hasH?'radial-gradient(circle at 50% 30%,rgba(248,208,80,.2),#000 70%)':hasL?'radial-gradient(circle at 50% 30%,rgba(154,96,232,.15),#000 70%)':'#000';
+  overlay.style.background=hasH?'radial-gradient(circle at 50% 30%,rgba(248,208,80,.26),rgba(7,6,10,.96) 70%),#07060a':hasL?'radial-gradient(circle at 50% 30%,rgba(154,96,232,.24),rgba(7,6,10,.96) 70%),#07060a':'#07060a';
   const heroC=cards.filter(c=>c.rar==='h'||c.rar==='x').length;
   const legC=cards.filter(c=>c.rar==='l').length;
   const title=document.createElement('div');title.className='pull-ten-title';
@@ -1863,15 +1861,15 @@ function showDetail(p,context=null){
     <div class="ds-head">
       <div class="ds-av-card" style="border-color:${rs.bd};box-shadow:${avGlow}">
         <div class="ds-av-top" style="background:${rs.bd}"></div>
-        <div class="ds-av-body">
+        <div class="ds-av-body" style="background:${rs.stage}">
           <img src="${getPlayerPoseSrc(p)}" alt="">
         </div>
       </div>
       <div class="ds-inf">
         <div class="ds-zh" style="color:${isRetro?'#3a1a00':'var(--color-text-primary)'}">${displayName}</div>
         <div class="ds-en">${p.en}</div>
-        <div class="ds-tags"><span class="ds-tag">${p.nat}</span><span class="ds-tag">${posStr(p)}</span><span class="ds-tag ds-tag-rarity" style="background:${rs.bg};color:${rs.c};border:.5px solid ${rs.bd}">${rarLabelMap[p.rar]||rs.lbl}</span>${p.year?`<span class="ds-tag">WBC ${p.year}</span>`:''}</div>
-        <div class="ds-ovr-row"><span class="ds-ovr" style="color:${isRetro?'#8b4513':rs.c}">${p.ovr}</span><span class="ds-ovr-l">OVR</span><span class="ds-role-pill">${getPlayerArchetypeLabel(p)}</span></div>
+        <div class="ds-tags"><span class="ds-tag">${p.nat}</span><span class="ds-tag">${posStr(p)}</span><span class="ds-tag ds-tag-rarity" style="background:${rs.pillBg||rs.bg};color:${rs.pillC||rs.c};border:.5px solid ${rs.bd}">${rarLabelMap[p.rar]||rs.lbl}</span>${p.year?`<span class="ds-tag">WBC ${p.year}</span>`:''}</div>
+        <div class="ds-ovr-row"><span class="ds-ovr" style="color:${rs.dk||rs.c}">${p.ovr}</span><span class="ds-ovr-l">OVR</span><span class="ds-role-pill">${getPlayerArchetypeLabel(p)}</span></div>
       </div>
     </div>
     <div class="ds-tabs">

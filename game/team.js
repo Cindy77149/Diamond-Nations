@@ -522,13 +522,13 @@ function renderPlayerList(){
         <div class="pick-card-top" style="background:${rs.bd}"></div>
         <div class="pick-card-body" onclick="showDetail(p)">
           <div class="pick-card-av">${buildPoseMiniCard(p,'lg')}</div>
-          <div class="pick-card-pos" style="color:${rs.c}">${posStr(p)}</div>
+          <div class="pick-card-pos" style="color:${rs.dk||rs.c}">${posStr(p)}</div>
         </div>
         <div class="pick-card-foot">
           <div class="pick-card-name">${cardLabel(p)}</div>
           <div class="pick-card-meta">
-            <span class="pick-card-ovr" style="color:${rs.c}">${p.ovr}</span>
-            <span class="pick-card-rar" style="background:${rs.bg};color:${rs.c};border:1px solid ${rs.bd}">${isX?'RETRO':rs.lbl}</span>
+            <span class="pick-card-ovr" style="color:${rs.dk||rs.c}">${p.ovr}</span>
+            <span class="pick-card-rar" style="background:${rs.pillBg||rs.bg};color:${rs.pillC||rs.c};border:1px solid ${rs.bd}">${isX?'RETRO':rs.lbl}</span>
           </div>
         </div>
         ${inTeam?'<div class="pick-card-badge">已上陣</div>':'<button class="pick-card-add" type="button">加入</button>'}
@@ -563,8 +563,8 @@ function renderPlayerList(){
         </div>
         <div class="pick-row-sub" style="color:${metaColor}">${p.en}${p.year?'・'+p.year:''}</div>
       </div>
-      <span class="pick-row-ovr" style="color:${rs.c}">${p.ovr}</span>
-      <span class="pick-row-rar" style="background:${rs.bg};color:${rs.c};border:1px solid ${rs.bd}">${isX?'RETRO':rs.lbl}</span>
+      <span class="pick-row-ovr" style="color:${rs.dk||rs.c}">${p.ovr}</span>
+      <span class="pick-row-rar" style="background:${rs.pillBg||rs.bg};color:${rs.pillC||rs.c};border:1px solid ${rs.bd}">${isX?'RETRO':rs.lbl}</span>
       ${inTeam?'<span class="pick-row-in">已上陣</span>':'<button class="pick-row-add" type="button">加入</button>'}
     `;
     row.querySelector('.pick-row-av').onclick=(e)=>{e.stopPropagation();showDetail(p);};
