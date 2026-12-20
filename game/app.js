@@ -70,7 +70,18 @@ function isPitcherPlayer(player){
   return player.pit||hasPos(player,'SP')||hasPos(player,'RP')||hasPos(player,'CP');
 }
 
-function getPlayerPoseSrc(p){
+function getPlayerLook(p){
+  if(!p)return null;
+  const key=getPlayerKey(p);
+  const raw=(playerLooks&&playerLooks[key])||null;
+  return typeof normalizePlayerLook==='function'?normalizePlayerLook(raw):raw;
+}
+
+function getPlayerPoseInfo(p,lookOverride){
+  const look=lookOverride!==undefined?lookOverride:getPlayerLook(p);
+  if(typeof resolvePlayerPoseInfo==='function'){
+    return resolvePlayerPoseInfo(p,look,{nations:NATIONS,isPitcher:isPitcherPlayer,posArr,cleanName});
+  }
   const ps=posArr(p);
   const team=NATIONS.find(n=>n.flag===p.nat)?.id;
   let role='batter';
@@ -79,23 +90,35 @@ function getPlayerPoseSrc(p){
   else if(ps.some(pos=>['OF','LF','CF','RF'].includes(pos)))role='outfielder';
   else if(ps.some(pos=>['1B','2B','3B','SS','INF'].includes(pos)))role='infielder';
   if(['tw','jp','us','kr','do','ve','cu','pr'].includes(team)){
-    // Keep the face stable across seasons, teams with same names are independent.
     const name=cleanName(p.name||'').trim().normalize('NFC');
     let hash=2166136673;
     for(const ch of team+'|'+name)hash=Math.imul(hash^ch.codePointAt(0),16777619);
     const suffix=name?['','_b','_c'][(hash>>>0)%3]:'';
-    return 'icons/players/'+team+'_'+role+suffix+'.webp';
+    const spriteKey=team+'_'+role+suffix;
+    return {src:'icons/players/'+spriteKey+'.webp',spriteKey,team,role,defaultRole:role,variant:['a','b','c'][(hash>>>0)%3],defaultVar:['a','b','c'][(hash>>>0)%3]};
   }
-  return 'icons/pose_'+role+'.png';
+  return {src:'icons/pose_'+role+'.png',spriteKey:null,team:null,role,defaultRole:role,variant:'a',defaultVar:'a'};
+}
+
+function getPlayerPoseSrc(p,lookOverride){
+  return getPlayerPoseInfo(p,lookOverride).src;
+}
+
+function buildPlayerPortraitHTML(p,{className='',compact=false,lookOverride}={}){
+  const look=lookOverride!==undefined?(typeof normalizePlayerLook==='function'?normalizePlayerLook(lookOverride):lookOverride):getPlayerLook(p);
+  const info=getPlayerPoseInfo(p,look);
+  if(typeof buildPlayerFigureHTML==='function'){
+    return buildPlayerFigureHTML(info.src,info.spriteKey,look,{className,compact});
+  }
+  return `<div class="player-figure ${className}"><img src="${info.src}" alt="" draggable="false"></div>`;
 }
 
 function buildPoseMiniCard(p,size='sm'){
   const rs=RAR[p.rar]||RAR.c;
-  const src=getPlayerPoseSrc(p);
   const isSm=size==='sm';
   const primaryPos=posArr(p)[0]||posStr(p);
   return `<div class="pcard ${size} rar-${p.rar||'c'}" style="--card-bd:${rs.bd};--card-stage:${rs.stage};--card-accent:${rs.dk||rs.c};border-color:${rs.bd}">
-    <div class="pcard-art"><img src="${src}" alt=""></div>
+    <div class="pcard-art">${buildPlayerPortraitHTML(p,{className:'pcard-fig',compact:true})}</div>
     <div class="pcard-foot">
       ${isSm
         ? `<div class="pcard-foot-sm"><span class="pcard-ovr" style="color:${rs.dk||rs.c}">${p.ovr}</span></div>`
@@ -467,7 +490,7 @@ function renderUnpackCards(cards,{animated=true}={}){
     const animation=animated?`cardIn .35s ease ${delay}s both`:'none';
     const isX2=card.rar==='x';
     c.style.cssText=`--card-bd:${rs.bd};--card-stage:${rs.stage};--card-accent:${rs.dk||rs.c};--card-pill-bg:${rs.pillBg||rs.bg};--card-pill-c:${rs.pillC||rs.c};border:2px solid ${rs.bd};animation:${animation};width:74px;opacity:1;transform:none;box-shadow:${isH?'0 0 12px rgba(212,160,23,.42)':'0 6px 14px rgba(0,0,0,.18)'}`;
-    c.innerHTML=`<div class="rc-body"><div class="rc-head-pills"><span class="rc-rar-pill">${isX2?'RTR':rs.lbl}</span></div><img src="${getPlayerPoseSrc(card)}" alt=""></div><div class="rc-bot"><div class="rc-foot-row"><div class="rc-name">${card.nat} ${cleanName(card.name)}</div><span class="rc-ovr" style="color:${rs.dk||rs.c}">${card.ovr}</span></div><div class="rc-pos"><span class="card-dot" style="background:${rs.bd}"></span>${posStr(card)}${card.year?' · '+card.year:''}</div></div>`;
+    c.innerHTML=`<div class="rc-body"><div class="rc-head-pills"><span class="rc-rar-pill">${isX2?'RTR':rs.lbl}</span></div>${buildPlayerPortraitHTML(card,{className:'rc-fig',compact:true})}</div><div class="rc-bot"><div class="rc-foot-row"><div class="rc-name">${card.nat} ${cleanName(card.name)}</div><span class="rc-ovr" style="color:${rs.dk||rs.c}">${card.ovr}</span></div><div class="rc-pos"><span class="card-dot" style="background:${rs.bd}"></span>${posStr(card)}${card.year?' · '+card.year:''}</div></div>`;
     outer.appendChild(c);container.appendChild(outer);
   });
 }
@@ -565,37 +588,172 @@ function goPortfolio(){
 }
 
 /* ═══ HOME ═══ */
+function buildBannerCrowdDots(startX,endX,baseY,arcDrop,rows,palette){
+  const out=[];
+  for(let r=0;r<rows;r++){
+    const count=26;
+    for(let c=0;c<count;c++){
+      const t=c/(count-1);
+      const x=startX+t*(endX-startX);
+      const curve=Math.sin(t*Math.PI)*arcDrop;
+      const y=baseY+curve+r*5.2;
+      const fill=palette[(c*7+r*3)%palette.length];
+      out.push(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="3.2" height="2.6" rx="0.8" fill="${fill}" opacity="0.9"/>`);
+    }
+  }
+  return out.join('');
+}
+
+function buildBannerArtSVG(kind){
+  if(kind==='wbc'){
+    const dots=buildBannerCrowdDots(14,254,84,15,4,['#f4d586','#8fc4b7','#fff4d6','#4e8d80','#e9b95a']);
+    return `<svg class="bs-art-svg" viewBox="0 0 260 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <rect width="260" height="176" fill="#88c4b8"/>
+      <polygon points="0,34 42,34 52,22 72,22 78,34 110,34 110,50 0,50" fill="#fff4d2" opacity="0.92"/>
+      <circle cx="154" cy="70" r="56" fill="#ffdf86"/>
+      <polygon points="154,66 172,54 192,66" fill="#fff4d2" opacity="0.88"/>
+      <polygon points="186,38 208,22 260,22 260,40" fill="#fff4d2" opacity="0.9"/>
+      <g fill="#47847a">
+        <rect x="4" y="64" width="24" height="44"/><rect x="30" y="72" width="16" height="36"/>
+        <rect x="48" y="60" width="26" height="48"/><rect x="76" y="76" width="18" height="32"/>
+        <rect x="96" y="54" width="22" height="54"/><rect x="120" y="68" width="24" height="40"/>
+        <rect x="146" y="74" width="20" height="34"/><rect x="168" y="62" width="24" height="46"/>
+        <rect x="194" y="70" width="22" height="38"/><rect x="218" y="56" width="26" height="52"/>
+        <rect x="246" y="68" width="16" height="40"/>
+      </g>
+      <g>
+        <line x1="88" y1="54" x2="96" y2="100" stroke="#1e4941" stroke-width="4.2"/>
+        <g transform="rotate(-7 86 45)">
+          <rect x="67" y="34" width="38" height="20" rx="3" fill="#1e4941"/>
+          <circle cx="74" cy="40" r="2.1" fill="#fff5cc"/><circle cx="80" cy="40" r="2.1" fill="#fff5cc"/><circle cx="86" cy="40" r="2.1" fill="#fff5cc"/><circle cx="92" cy="40" r="2.1" fill="#fff5cc"/><circle cx="98" cy="40" r="2.1" fill="#fff5cc"/>
+          <circle cx="74" cy="47" r="2.1" fill="#fff5cc"/><circle cx="80" cy="47" r="2.1" fill="#fff5cc"/><circle cx="86" cy="47" r="2.1" fill="#fff5cc"/><circle cx="92" cy="47" r="2.1" fill="#fff5cc"/><circle cx="98" cy="47" r="2.1" fill="#fff5cc"/>
+        </g>
+        <line x1="230" y1="48" x2="218" y2="96" stroke="#1e4941" stroke-width="4.5"/>
+        <g transform="rotate(8 232 38)">
+          <rect x="208" y="25" width="46" height="24" rx="3.5" fill="#1e4941"/>
+          <circle cx="216" cy="32" r="2.4" fill="#fff5cc"/><circle cx="223" cy="32" r="2.4" fill="#fff5cc"/><circle cx="230" cy="32" r="2.4" fill="#fff5cc"/><circle cx="237" cy="32" r="2.4" fill="#fff5cc"/><circle cx="244" cy="32" r="2.4" fill="#fff5cc"/>
+          <circle cx="216" cy="41" r="2.4" fill="#fff5cc"/><circle cx="223" cy="41" r="2.4" fill="#fff5cc"/><circle cx="230" cy="41" r="2.4" fill="#fff5cc"/><circle cx="237" cy="41" r="2.4" fill="#fff5cc"/><circle cx="244" cy="41" r="2.4" fill="#fff5cc"/>
+        </g>
+      </g>
+      <path d="M0 72 Q132 108 260 68 L260 124 Q132 152 0 118 Z" fill="#163c34"/>
+      <path d="M0 74 Q132 110 260 70" fill="none" stroke="#ebd188" stroke-width="3"/>
+      <g>${dots}</g>
+      <path d="M0 112 Q132 146 260 108" fill="none" stroke="#ebd188" stroke-width="3"/>
+      <path d="M0 120 Q132 154 260 116 L260 176 L0 176 Z" fill="#529158"/>
+      <path d="M0 132 Q132 162 260 128 L260 152 Q132 178 0 154 Z" fill="#63a467"/>
+      <ellipse cx="144" cy="182" rx="122" ry="38" fill="#d99b62"/>
+      <line x1="48" y1="176" x2="216" y2="128" stroke="#f8f2dd" stroke-width="3" stroke-linecap="round"/>
+    </svg>`;
+  }
+  if(kind==='gacha'){
+    const dots=buildBannerCrowdDots(20,252,96,12,3,['#fde68a','#93c5fd','#ffffff','#60a5fa']);
+    return `<svg class="bs-art-svg" viewBox="0 0 260 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <rect width="260" height="176" fill="#213d6c"/>
+      <polygon points="56,36 184,176 90,176" fill="#fde68a" opacity="0.11"/>
+      <polygon points="222,30 102,176 188,176" fill="#93c5fd" opacity="0.12"/>
+      <circle cx="152" cy="72" r="54" fill="#315794"/>
+      <g fill="#162a4d">
+        <rect x="10" y="72" width="26" height="36"/><rect x="40" y="64" width="22" height="44"/>
+        <rect x="184" y="66" width="28" height="42"/><rect x="216" y="56" width="32" height="52"/>
+      </g>
+      <path d="M0 88 Q134 118 260 84 L260 132 Q134 156 0 124 Z" fill="#132544"/>
+      <path d="M0 90 Q134 120 260 86" fill="none" stroke="#93c5fd" stroke-width="2.4" opacity="0.7"/>
+      <g>${dots}</g>
+      <path d="M0 126 Q134 156 260 122 L260 176 L0 176 Z" fill="#1b4d3e"/>
+      <ellipse cx="152" cy="184" rx="116" ry="34" fill="#c78b54"/>
+      <g transform="translate(152 78)">
+        <g transform="rotate(-18) translate(-34 -24)">
+          <rect x="0" y="0" width="42" height="58" rx="6" fill="#2563eb" stroke="#bfdbfe" stroke-width="2.5"/>
+          <rect x="5" y="38" width="32" height="14" rx="3" fill="#eff6ff"/>
+        </g>
+        <g transform="rotate(18) translate(-6 -24)">
+          <rect x="0" y="0" width="42" height="58" rx="6" fill="#7c3aed" stroke="#e9d5ff" stroke-width="2.5"/>
+          <rect x="5" y="38" width="32" height="14" rx="3" fill="#faf5ff"/>
+        </g>
+        <g transform="translate(-24 -34)">
+          <rect x="0" y="0" width="48" height="66" rx="7" fill="#b45309" stroke="#fde68a" stroke-width="3"/>
+          <rect x="5" y="6" width="38" height="36" rx="4" fill="#451a03"/>
+          <polygon points="24,13 27,21 35,21 28.5,26 31,34 24,29 17,34 19.5,26 13,21 21,21" fill="#fde047"/>
+          <rect x="5" y="45" width="38" height="15" rx="3" fill="#fffbeb"/>
+        </g>
+      </g>
+      <g fill="#fef08a">
+        <polygon points="88,42 90,48 96,50 90,52 88,58 86,52 80,50 86,48"/>
+        <polygon points="222,52 224,57 229,59 224,61 222,66 220,61 215,59 220,57"/>
+      </g>
+    </svg>`;
+  }
+  const dots=buildBannerCrowdDots(18,252,92,12,3,['#fed7aa','#fde68a','#ffffff','#fdba74']);
+  return `<svg class="bs-art-svg" viewBox="0 0 260 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <rect width="260" height="176" fill="#ebba82"/>
+    <circle cx="164" cy="76" r="52" fill="#ffe7a8"/>
+    <polygon points="0,38 52,38 66,26 98,26 106,38 140,38 140,50 0,50" fill="#fff4d6" opacity="0.82"/>
+    <g fill="#8c5430" opacity="0.72">
+      <rect x="8" y="68" width="24" height="36"/><rect x="36" y="58" width="22" height="46"/>
+      <rect x="64" y="72" width="26" height="32"/><rect x="196" y="60" width="24" height="44"/>
+      <rect x="224" y="68" width="28" height="36"/>
+    </g>
+    <path d="M0 84 Q134 114 260 80 L260 128 Q134 154 0 120 Z" fill="#422616"/>
+    <path d="M0 86 Q134 116 260 82" fill="none" stroke="#f7cf86" stroke-width="2.8"/>
+    <g>${dots}</g>
+    <path d="M0 122 Q134 152 260 118 L260 176 L0 176 Z" fill="#4b7c46"/>
+    <path d="M0 136 Q134 162 260 132 L260 156 Q134 180 0 158 Z" fill="#5d9155"/>
+    <polygon points="154,132 204,160 154,186 104,160" fill="#d99a5b" stroke="#fff4d6" stroke-width="2.6"/>
+    <circle cx="154" cy="160" r="8" fill="#c68344" stroke="#fff4d6" stroke-width="2"/>
+  </svg>`;
+}
+
+function getSeasonBannerSub(){
+  const n=getNationConfig(myNation);
+  const era2026=(PLAYABLE_WBC_ERAS||[]).find(e=>e.year===2026)||(PLAYABLE_WBC_ERAS||[]).slice(-1)[0];
+  const opp=era2026?.teams?.find(t=>t.flag!==n?.flag);
+  if(opp?.name){
+    const oppName=String(opp.name).replace(/\s*20\d{2}$/,'').trim();
+    return `小組預賽 · 對戰${oppName}`;
+  }
+  return n?`帶領${n.name}征戰世界舞台`:'世界預賽 · 挑戰各國強權';
+}
+function refreshSeasonBannerSub(){
+  const subEl=document.querySelector('#banner-slides .bs-kind-wbc .bs-sub');
+  if(subEl)subEl.textContent=getSeasonBannerSub();
+}
+
 const BANNERS=[
-  {bg:'radial-gradient(ellipse at 28% 60%,#2a9a52 0%,transparent 54%),linear-gradient(150deg,#051e0e 0%,#0a3a1c 45%,#082814 100%)',icon:'flame',tag:'招募中心',title:'招募球員',sub:'搜尋頂尖球員，打造你的最強陣容',page:'gacha'},
-  {bg:'radial-gradient(ellipse at 30% 55%,#3a1e60 0%,transparent 52%),linear-gradient(150deg,#06040f 0%,#140a22 40%,#1e0e04 100%)',icon:'trophy',tag:'賽季模式',title:'WBC 2026',sub:'帶領你的國家征戰世界！',page:'match'},
-  {bg:'radial-gradient(ellipse at 25% 60%,#6a3010 0%,transparent 50%),linear-gradient(150deg,#0e0704 0%,#241004 45%,#160c04 100%)',icon:'coach',tag:'教練系統',title:'招募教練',sub:'提升打擊・投手・守備・心理・調度',page:'coach'},
+  {kind:'wbc',panelBg:'#0e372b',kicker:'世界棒球經典賽',title:'WBC 2026',sub:null,cta:'前往賽季 →',page:'match'},
+  {kind:'gacha',panelBg:'#10223d',kicker:'球員招募中心',title:'招募球員',sub:'抽卡與球探 · 網羅世界巨星',cta:'前往招募 →',page:'gacha'},
+  {kind:'coach',panelBg:'#2c1a10',kicker:'球隊教練團',title:'招募教練',sub:'強化投打守備 · 打造冠軍體系',cta:'前往教練 →',page:'coach'},
 ];
 let curBanner=0,bannerTimer=null;
 function buildBanner(){
-  const sl=document.getElementById('banner-slides'),dots=document.getElementById('bdots');sl.innerHTML='';dots.innerHTML='';
+  const sl=document.getElementById('banner-slides'),dots=document.getElementById('bdots');
+  if(!sl||!dots)return;
+  sl.innerHTML='';dots.innerHTML='';
   BANNERS.forEach((b,i)=>{
-    const s=document.createElement('div');s.className='banner-slide';s.style.background=b.bg;
+    const subText=b.kind==='wbc'?getSeasonBannerSub():b.sub;
+    const s=document.createElement('div');
+    s.className=`banner-slide bs-kind-${b.kind}`;
+    s.style.setProperty('--bs-panel',b.panelBg);
     s.innerHTML=`
-      <div class="bs-glow"></div>
-      <div class="bs-deco-icon">${uiIcon(b.icon)}</div>
+      <div class="bs-art">${buildBannerArtSVG(b.kind)}</div>
+      <div class="bs-panel"></div>
       <div class="bs-copy">
-        <div class="bs-tag-row">
-          <span class="bs-tag">${b.tag}</span>
-          <span class="bs-live">HOT</span>
+        <div class="bs-text-group">
+          <div class="bs-kicker">${b.kicker}</div>
+          <div class="bs-title">${b.title}</div>
+          <div class="bs-sub">${subText}</div>
         </div>
-        <div class="bs-title">${b.title}</div>
-        <div class="bs-sub">${b.sub}</div>
         <div class="bs-footer">
-          <span class="bs-cta">立即前往 →</span>
+          <span class="bs-cta">${b.cta}</span>
         </div>
       </div>`;
     s.onclick=()=>goScreen(b.page);sl.appendChild(s);
-    const d=document.createElement('div');d.className='bdot'+(i===0?' active':'');d.onclick=()=>goBanner(i);dots.appendChild(d);
+    const d=document.createElement('div');d.className='bdot'+(i===0?' active':'');d.onclick=(e)=>{e.stopPropagation();goBanner(i);};dots.appendChild(d);
   });
+  goBanner(curBanner%BANNERS.length);
   if(bannerTimer)clearInterval(bannerTimer);
-  bannerTimer=setInterval(()=>goBanner((curBanner+1)%BANNERS.length),3500);
+  bannerTimer=setInterval(()=>goBanner((curBanner+1)%BANNERS.length),4200);
 }
-function goBanner(i){curBanner=i;document.getElementById('banner-slides').style.transform=`translateX(-${i*100}%)`;document.querySelectorAll('.bdot').forEach((d,j)=>d.classList.toggle('active',j===i));}
+function goBanner(i){curBanner=i;const sl=document.getElementById('banner-slides');if(sl)sl.style.transform=`translateX(-${i*100}%)`;document.querySelectorAll('.bdot').forEach((d,j)=>d.classList.toggle('active',j===i));}
 /* ── 每日任務定義 ── */
 const DAILY_DEF=[
   {i:'cards',n:'今日抽卡',max:3,r:'30 寶石',gems:30},
@@ -832,7 +990,7 @@ function renderCollection(){
           <span class="cc-year-pill">${p.year?'WBC '+p.year:'WBC'}</span>
           <span class="cc-rar-tag">${isXc?'RETRO':rs.lbl}</span>
         </div>
-        <img src="${getPlayerPoseSrc(p)}" class="cc-img" alt="">
+        ${buildPlayerPortraitHTML(p,{className:'cc-fig'})}
       </div>
       <div class="collection-card-foot">
         <div class="cc-name-row">
@@ -1022,7 +1180,6 @@ function buildCardElement(card,large=false){
   const boxShadow=isH?`0 0 ${large?26:12}px rgba(212,160,23,.52)`:isL?`0 0 ${large?22:10}px rgba(138,80,216,.46)`:isX?`0 0 ${large?18:8}px rgba(168,100,45,.36)`:`0 8px 20px rgba(0,0,0,.22)`;
   ce.style.cssText=`--card-bd:${rs.bd};--card-stage:${rs.stage};--card-accent:${rs.dk||rs.c};--card-pill-bg:${rs.pillBg||rs.bg};--card-pill-c:${rs.pillC||rs.c};border:${large?2:1.5}px solid ${rs.bd};box-shadow:${boxShadow}`;
   const dn=cleanName(card.name);
-  const src=getPlayerPoseSrc(card);
   const lastName=card.en?String(card.en).trim().split(/\s+/).slice(-1)[0]:'';
   ce.innerHTML=`
     <div class="pull-card-stage">
@@ -1030,7 +1187,7 @@ function buildCardElement(card,large=false){
         ${large?`<span class="pull-year-pill">${card.year?'WBC '+card.year:'WBC'}</span>`:'<span></span>'}
         <span class="pull-rar-pill">${isX?'RETRO':rs.lbl}</span>
       </div>
-      <img src="${src}" alt="">
+      ${buildPlayerPortraitHTML(card,{className:large?'pull-fig-lg':'pull-fig-sm',compact:!large})}
     </div>
     <div class="pull-card-foot">
       <div class="pull-card-r1">
@@ -1483,7 +1640,7 @@ function doChangeNation(){
   // 清除國家與選擇狀態
   myNation=null;myLegend=null;selNation=null;selLegend=null;lineupSel=[];
   // 清除比賽與進度
-  matchCount=0;clearedDynasties=[];journeyProgress={};
+  matchCount=0;clearedDynasties=[];journeyProgress={};playerLooks={};
   // 清除抽卡保底
   pity=0;Object.keys(packPity).forEach(k=>packPity[k]=0);pullHistory=[];
   // 清除球探狀態
@@ -1681,38 +1838,32 @@ function getPlayerPeakLabel(player){
   return '輪替深度';
 }
 
+function getAbilityGrade(val){
+  const n=Number(val)||0;
+  if(n>=90)return {lbl:'S',cls:'g-s'};
+  if(n>=80)return {lbl:'A',cls:'g-a'};
+  if(n>=70)return {lbl:'B',cls:'g-b'};
+  if(n>=60)return {lbl:'C',cls:'g-c'};
+  return {lbl:'D',cls:'g-d'};
+}
+
 function buildDetailSummaryHTML(player){
-  const years=Array.isArray(player.era)&&player.era.length
-    ?(Math.min(...player.era)===Math.max(...player.era)
-      ?String(player.era[0])
-      :`${Math.min(...player.era)}-${Math.max(...player.era)}`)
-    :player.year?String(player.year):'未知';
   const excel=player.excel||{};
-  const quickMetric=player.pit
+  const metrics=player.pit
     ?[
-        {label:'壓制指標',value:excel.so9?`SO/9 ${excel.so9}`:(excel.so?`SO ${excel.so}`:'--')},
-        {label:'穩定度',value:excel.whip?`WHIP ${excel.whip}`:(excel.era?`ERA ${excel.era}`:'--')}
+        excel.era?{lbl:'防禦率 ERA',val:excel.era}:excel.so9?{lbl:'壓制力 SO/9',val:excel.so9}:{lbl:'三振數 SO',val:excel.so||'--'},
+        excel.whip?{lbl:'穩定度 WHIP',val:excel.whip}:excel.so9?{lbl:'奪三振 SO/9',val:excel.so9}:{lbl:'防禦率 ERA',val:excel.era||'--'},
       ]
     :[
-        {label:'打擊輸出',value:excel.ops?`OPS ${excel.ops}`:(excel.slg?`SLG ${excel.slg}`:'--')},
-        {label:'上壘能力',value:excel.obp?`OBP ${excel.obp}`:(excel.avg?`AVG ${excel.avg}`:'--')}
+        excel.ops?{lbl:'打擊輸出 OPS',val:excel.ops}:{lbl:'長打率 SLG',val:excel.slg||'--'},
+        excel.obp?{lbl:'上壘能力 OBP',val:excel.obp}:{lbl:'打擊率 AVG',val:excel.avg||'--'},
       ];
-  const quickMetricSub=player.excel&&Object.keys(player.excel).length?'':'尚無 Excel 數據';
   return `
-    <div class="ds-summary">
-      <div class="ds-summary-card accent">
-        <div class="ds-summary-lbl">球員定位</div>
-        <div class="ds-summary-val">${getPlayerArchetypeLabel(player)}</div>
-      </div>
-      <div class="ds-summary-card">
-        <div class="ds-summary-lbl">出賽年代</div>
-        <div class="ds-summary-val">${years}</div>
-      </div>
-      ${quickMetric.map(metric=>`
-        <div class="ds-summary-card">
-          <div class="ds-summary-lbl">${metric.label}</div>
-        <div class="ds-summary-val">${metric.value}</div>
-        <div class="ds-summary-sub">${quickMetricSub}</div>
+    <div class="ds-kpi-grid">
+      ${metrics.map(m=>`
+        <div class="ds-kpi-card">
+          <span class="ds-kpi-l">${m.lbl}</span>
+          <span class="ds-kpi-v">${m.val}</span>
         </div>`).join('')}
     </div>`;
 }
@@ -1825,10 +1976,15 @@ function showDetail(p,context=null){
   const ov=document.getElementById('detail-overlay');
   if(ov){ov.style.background=`radial-gradient(circle at 50% 25%,${th.bg2}cc,rgba(0,0,0,.7) 65%)`;}
 
-  const isRetro=p.rar==='x';const isH=p.rar==='h';const isL=p.rar==='l';const isR2=p.rar==='r';
+  const isRetro=p.rar==='x';
   const story=(p.story||'尚無球員故事。').replace(/<hl>/g,'<span class="ds-hl">').replace(/<\/hl>/g,'</span>');
-  const rows=defs.map((s,i)=>`<div class="ds-stat-row"><span class="ds-sn">${s.zh}</span><div class="ds-track"><div class="ds-fill" style="background:${s.fill};width:0%;--w:${getAbilityValue(p,i)}%"></div></div><span class="ds-sv">${getAbilityValue(p,i)}</span></div>`).join('');
-  const skills=(p.skills&&p.skills.length)
+  const rows=defs.map((s,i)=>{
+    const val=getAbilityValue(p,i);
+    const g=getAbilityGrade(val);
+    return `<div class="ds-stat-row"><span class="ds-sn">${s.zh}</span><span class="ds-grade ${g.cls}">${g.lbl}</span><div class="ds-track"><div class="ds-fill" style="background:${s.fill};width:0%;--w:${val}%"></div></div><span class="ds-sv">${val}</span></div>`;
+  }).join('');
+  const skillCount=(p.skills&&p.skills.length)||0;
+  const skills=skillCount
     ?p.skills.map(s=>`<div class="ds-sk"><div class="ds-sk-i">${uiIconFromToken(s.i)}</div><div class="ds-sk-n">${s.n}</div><div class="ds-sk-d">${s.d}</div></div>`).join('')
     :`<div class="ds-sk empty"><div class="ds-sk-n">尚無技能資料</div><div class="ds-sk-d">這張卡目前沒有額外技能描述。</div></div>`;
   const inTeam=isInTeam(p);
@@ -1844,44 +2000,52 @@ function showDetail(p,context=null){
       ?`<button class="ds-btn remove" onclick="window._removeFromTeam('${p.name}',${p.year??'null'})">從陣容移除</button>`
       :`<button class="ds-btn add" onclick="window._addFromDetail('${p.name}',${p.year??'null'})">加入陣容 ＋</button>`;
   const displayName=cardLabel(p);
-  let avGlow;
-  if(isH){avGlow='0 0 16px rgba(212,160,23,.5)';}
-  else if(isL){avGlow='0 0 14px rgba(138,80,216,.4)';}
-  else if(isR2){avGlow='0 0 8px rgba(74,106,204,.25)';}
-  else{avGlow='none';}
   const adv=calcAdvanced(p);
   const advHTML=buildAdvHTML(p,adv);
   const summaryHTML=buildDetailSummaryHTML(p,adv);
+  detailPlayer=p;
+  const curLook=getPlayerLook(p);
+  const lookEditorHTML=buildLookEditorHTML(p);
+  const stageOvrColor=isRetro?'#f4d092':rs.c;
+  const wmText=curLook?.num||(p.year?String(p.year).slice(-2):String(p.ovr));
 
   document.getElementById('ds-content').innerHTML=`
-    <div class="ds-rarity-banner" style="background:${rs.bg};color:${rs.c};border-bottom:1px solid ${rs.bd}">
-      <span class="ds-rarity-main">${rarLabelMap[p.rar]||rs.lbl}</span>
-      <span class="ds-rarity-sub">${rarAccentMap[p.rar]||rs.lbl}</span>
-    </div>
-    <div class="ds-head">
-      <div class="ds-av-card" style="border-color:${rs.bd};box-shadow:${avGlow}">
-        <div class="ds-av-top" style="background:${rs.bd}"></div>
-        <div class="ds-av-body" style="background:${rs.stage}">
-          <img src="${getPlayerPoseSrc(p)}" alt="">
+    <div class="ds-hero-stage" style="background:${rs.stage};--ds-rar-bd:${rs.bd};--ds-pill-bg:${rs.pillBg||rs.bg};--ds-pill-c:${rs.pillC||rs.c}">
+      <div class="ds-hero-wm" id="ds-hero-wm">${wmText}</div>
+      <button type="button" class="ds-hero-edit-btn${curLook?' is-custom':''}" id="ds-hero-edit-btn" onclick="openDetailLookTab()">${uiIcon('sparkle',{size:11})}${curLook?'已自訂外觀':'外觀自訂'}</button>
+      <div class="ds-hero-fig" id="ds-hero-fig" onclick="openDetailLookTab()" title="點擊調整球員外觀">
+        ${buildPlayerPortraitHTML(p,{className:'ds-hero-fig-inner',compact:true})}
+      </div>
+      <div class="ds-hero-info">
+        <div class="ds-hero-pills">
+          <span class="ds-hero-rar-pill">${rarLabelMap[p.rar]||rs.lbl}</span>
+          ${p.year?`<span class="ds-hero-yr-pill">WBC ${p.year}</span>`:''}
+        </div>
+        <div class="ds-hero-name">${p.nat} ${displayName}</div>
+        <div class="ds-hero-en">${p.en?`${p.en} · `:''}${posStr(p)}</div>
+        <div class="ds-hero-meta">
+          <div class="ds-hero-ovr-box">
+            <span class="ds-hero-ovr" style="color:${stageOvrColor}">${p.ovr}</span>
+            <span class="ds-hero-ovrl">OVR</span>
+          </div>
+          <span class="ds-hero-role">${getPlayerArchetypeLabel(p)}</span>
         </div>
       </div>
-      <div class="ds-inf">
-        <div class="ds-zh" style="color:${isRetro?'#3a1a00':'var(--color-text-primary)'}">${displayName}</div>
-        <div class="ds-en">${p.en}</div>
-        <div class="ds-tags"><span class="ds-tag">${p.nat}</span><span class="ds-tag">${posStr(p)}</span><span class="ds-tag ds-tag-rarity" style="background:${rs.pillBg||rs.bg};color:${rs.pillC||rs.c};border:.5px solid ${rs.bd}">${rarLabelMap[p.rar]||rs.lbl}</span>${p.year?`<span class="ds-tag">WBC ${p.year}</span>`:''}</div>
-        <div class="ds-ovr-row"><span class="ds-ovr" style="color:${rs.dk||rs.c}">${p.ovr}</span><span class="ds-ovr-l">OVR</span><span class="ds-role-pill">${getPlayerArchetypeLabel(p)}</span></div>
-      </div>
     </div>
+    <div class="ds-hero-strip" style="background:${rs.bd}"></div>
     <div class="ds-tabs">
-      <div class="ds-tab active icon-label" onclick="switchDetailTab(this,'tab-base')">${uiIcon('bolt')}能力值</div>
-      <div class="ds-tab icon-label" onclick="switchDetailTab(this,'tab-adv')">${uiIcon('chart')}進階數據</div>
-      <div class="ds-tab icon-label" onclick="switchDetailTab(this,'tab-info')">${uiIcon('book')}球員故事</div>
+      <div class="ds-tab active icon-label" data-tab="tab-base" onclick="switchDetailTab(this,'tab-base')">${uiIcon('bolt')}能力值</div>
+      <div class="ds-tab icon-label" data-tab="tab-adv" onclick="switchDetailTab(this,'tab-adv')">${uiIcon('chart')}進階</div>
+      <div class="ds-tab icon-label" data-tab="tab-info" onclick="switchDetailTab(this,'tab-info')">${uiIcon('book')}故事</div>
+      <div class="ds-tab icon-label" data-tab="tab-look" onclick="switchDetailTab(this,'tab-look')">${uiIcon('sparkle')}外觀</div>
     </div>
     <div class="ds-tab-page show" id="tab-base">
-      <div class="ds-stat-l">能力值</div>
-      ${rows}
+      <div class="ds-stat-list">${rows}</div>
       ${summaryHTML}
-      <div style="margin-top:12px"><div class="ds-stat-l">特殊技能</div><div class="ds-skills" style="padding:0;margin-top:6px">${skills}</div></div>
+      <div class="ds-sk-sec">
+        <div class="ds-sk-head"><span>特殊技能</span>${skillCount?`<span class="ds-sk-cnt">${skillCount} 項生效</span>`:''}</div>
+        <div class="ds-skills">${skills}</div>
+      </div>
     </div>
     <div class="ds-tab-page" id="tab-adv">${advHTML}</div>
     <div class="ds-tab-page" id="tab-info">
@@ -1891,6 +2055,7 @@ function showDetail(p,context=null){
       </div>
       <div class="ds-story" style="padding:0;border:none">${story}</div>
     </div>
+    <div class="ds-tab-page" id="tab-look">${lookEditorHTML}</div>
     <div class="ds-btns">
       <button class="ds-btn" onclick="window._closeDetail()">關閉</button>
       ${detailActionBtn}
@@ -1898,13 +2063,152 @@ function showDetail(p,context=null){
   document.getElementById('detail-overlay').classList.add('show');
   setTimeout(()=>document.querySelectorAll('.ds-fill').forEach(el=>el.style.width=el.style.getPropertyValue('--w')),80);
 }
+let detailPlayer=null;
+function openDetailLookTab(){
+  const tab=document.querySelector('#ds-content .ds-tab[data-tab="tab-look"]');
+  if(tab)switchDetailTab(tab,'tab-look');
+}
+function buildLookPreviewCardHTML(p){
+  const rs=RAR[p.rar]||RAR.c;
+  const isXc=p.rar==='x';
+  const lastName=p.en?String(p.en).trim().split(/\s+/).slice(-1)[0]:'';
+  return `<div class="collection-card look-preview-card rar-${p.rar||'c'}" style="--card-bd:${rs.bd};--card-stage:${rs.stage};--card-accent:${rs.dk||rs.c};--card-pill-bg:${rs.pillBg||rs.bg};--card-pill-c:${rs.pillC||rs.c};border:2px solid ${rs.bd}">
+    <div class="collection-card-body">
+      <div class="cc-stage-top">
+        <span class="cc-year-pill">${p.year?'WBC '+p.year:'WBC'}</span>
+        <span class="cc-rar-tag">${isXc?'RETRO':rs.lbl}</span>
+      </div>
+      ${buildPlayerPortraitHTML(p,{className:'cc-fig'})}
+    </div>
+    <div class="collection-card-foot">
+      <div class="cc-name-row">
+        <div class="collection-card-name">${p.nat} ${cleanName(p.name)}</div>
+        <span class="cc-ovr-num" style="color:${rs.dk||rs.c}">${p.ovr}</span>
+      </div>
+      <div class="cc-sub-row">
+        <span class="collection-card-meta"><span class="card-dot" style="background:${rs.bd}"></span>${posStr(p)}</span>
+        <span class="cc-en-last">${lastName}</span>
+      </div>
+    </div>
+  </div>`;
+}
+function buildLookEditorHTML(p){
+  const opts=window.PLAYER_LOOK_OPTIONS;
+  if(!opts)return '<div class="look-empty">外觀系統載入中...</div>';
+  const cur=getPlayerLook(p)||{};
+  const info=getPlayerPoseInfo(p,cur);
+  const hasCustom=Object.keys(cur).length>0;
+  const renderChips=(field,title,items)=>`
+    <div class="look-group">
+      <div class="look-group-lbl">${title}</div>
+      <div class="look-chips">
+        ${items.map(item=>{
+          const active=(cur[field]||'')===item.id;
+          return `<button type="button" class="look-chip${active?' active':''}" onclick="setCurrentPlayerLookField('${field}','${item.id}')">${item.label}</button>`;
+        }).join('')}
+      </div>
+    </div>`;
+  return `
+    <div class="look-editor">
+      <div class="look-hero">
+        <div class="look-preview-wrap" id="look-preview-wrap">${buildLookPreviewCardHTML(p)}</div>
+        <div class="look-hero-side">
+          <div class="look-status-pill${hasCustom?' is-custom':''}">${hasCustom?'已套用個人外觀':'預設基本款'}</div>
+          <div class="look-hint">自由搭配球衣款、動作、眼部配件、臉部造型與氣場，設定會即時同步到圖鑑與陣容並自動存檔。</div>
+          <div class="look-quick-btns">
+            <button type="button" class="look-act-btn primary icon-label" onclick="randomizeCurrentPlayerLook()">${uiIcon('sparkle',{size:13})}隨機造型</button>
+            <button type="button" class="look-act-btn icon-label" onclick="resetCurrentPlayerLook()"${hasCustom?'':' disabled'}>${uiIcon('refresh',{size:13})}恢復預設</button>
+          </div>
+        </div>
+      </div>
+      ${info.team?renderChips('variant','球衣與臉型款',opts.variant):''}
+      ${renderChips('pose','動作姿勢',opts.pose)}
+      ${renderChips('eyewear','眼部配件',opts.eyewear)}
+      ${renderChips('face','臉部造型',opts.face)}
+      ${renderChips('aura','卡面氣場',opts.aura)}
+      ${renderChips('tone','光影色調',opts.tone)}
+      <div class="look-group">
+        <div class="look-group-lbl">球衣背號水印（選填 0–99）</div>
+        <div class="look-num-row">
+          <span class="look-num-hash">#</span>
+          <input type="text" inputmode="numeric" maxlength="2" class="look-num-input" id="look-num-input" placeholder="未設定" value="${cur.num||''}" oninput="setCurrentPlayerLookField('num',this.value,{keepInput:true})">
+          <button type="button" class="look-chip" onclick="setCurrentPlayerLookField('num','')">清除</button>
+        </div>
+      </div>
+    </div>`;
+}
+function applyCurrentPlayerLook(nextRaw,{keepInput=false}={}){
+  if(!detailPlayer)return;
+  const key=getPlayerKey(detailPlayer);
+  const clean=typeof normalizePlayerLook==='function'?normalizePlayerLook(nextRaw):nextRaw;
+  if(!playerLooks||typeof playerLooks!=='object')playerLooks={};
+  if(clean)playerLooks[key]=clean;
+  else delete playerLooks[key];
+  autoSave();
+  // Live-update detail sheet Hero Stage portrait, badge & watermark
+  const heroFig=document.getElementById('ds-hero-fig');
+  if(heroFig)heroFig.innerHTML=buildPlayerPortraitHTML(detailPlayer,{className:'ds-hero-fig-inner',compact:true});
+  const editBtn=document.getElementById('ds-hero-edit-btn');
+  if(editBtn){
+    editBtn.classList.toggle('is-custom',Boolean(clean));
+    editBtn.innerHTML=`${uiIcon('sparkle',{size:11})}${clean?'已自訂外觀':'外觀自訂'}`;
+  }
+  const wm=document.getElementById('ds-hero-wm');
+  if(wm)wm.textContent=clean?.num||(detailPlayer.year?String(detailPlayer.year).slice(-2):String(detailPlayer.ovr));
+  if(keepInput){
+    const prevWrap=document.getElementById('look-preview-wrap');
+    if(prevWrap)prevWrap.innerHTML=buildLookPreviewCardHTML(detailPlayer);
+    const pill=document.querySelector('#tab-look .look-status-pill');
+    if(pill){pill.textContent=clean?'已套用個人外觀':'預設基本款';pill.classList.toggle('is-custom',Boolean(clean));}
+    const resetBtn=document.querySelector('#tab-look .look-quick-btns .look-act-btn:last-child');
+    if(resetBtn)resetBtn.disabled=!clean;
+  }else{
+    const tabLook=document.getElementById('tab-look');
+    if(tabLook)tabLook.innerHTML=buildLookEditorHTML(detailPlayer);
+  }
+  refreshCustomizedViews();
+}
+function setCurrentPlayerLookField(field,value,opts){
+  if(!detailPlayer)return;
+  const cur={...(getPlayerLook(detailPlayer)||{})};
+  if(value)cur[field]=value;
+  else delete cur[field];
+  applyCurrentPlayerLook(cur,opts);
+}
+function randomizeCurrentPlayerLook(){
+  if(!detailPlayer||!window.PLAYER_LOOK_OPTIONS)return;
+  const opts=window.PLAYER_LOOK_OPTIONS;
+  const pick=arr=>arr[Math.floor(Math.random()*arr.length)].id;
+  const nonEmpty=arr=>arr.filter(x=>x.id);
+  const info=getPlayerPoseInfo(detailPlayer,null);
+  const next={
+    variant:info.team?pick(nonEmpty(opts.variant)):'',
+    pose:Math.random()<0.25?pick(nonEmpty(opts.pose)):'',
+    eyewear:Math.random()<0.75?pick(nonEmpty(opts.eyewear)):'',
+    face:Math.random()<0.75?pick(nonEmpty(opts.face)):'',
+    aura:Math.random()<0.65?pick(nonEmpty(opts.aura)):'',
+    tone:Math.random()<0.4?pick(nonEmpty(opts.tone)):'',
+    num:getPlayerLook(detailPlayer)?.num||'',
+  };
+  applyCurrentPlayerLook(next);
+}
+function resetCurrentPlayerLook(){
+  if(!detailPlayer)return;
+  applyCurrentPlayerLook(null);
+}
+function refreshCustomizedViews(){
+  if(typeof renderCollection==='function')renderCollection();
+  if(typeof renderTeam==='function')renderTeam();
+  if(typeof renderPlayerList==='function')renderPlayerList();
+  if(typeof renderHome==='function')renderHome();
+}
 function switchDetailTab(tab,pageId){
   tab.closest('.detail-sheet').querySelectorAll('.ds-tab').forEach(t=>t.classList.remove('active'));
   tab.classList.add('active');
   tab.closest('.detail-sheet').querySelectorAll('.ds-tab-page').forEach(p=>p.classList.remove('show'));
   document.getElementById(pageId).classList.add('show');
 }
-window._closeDetail=()=>{detailContext=null;_detailOverlay.classList.remove('show');};
+window._closeDetail=()=>{detailContext=null;detailPlayer=null;_detailOverlay.classList.remove('show');};
 window.closeDetailBg=(e)=>{if(e.target===_detailOverlay)window._closeDetail();};
 window._changeTeamFromDetail=()=>{
   if(!detailContext)return;

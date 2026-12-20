@@ -1,4 +1,4 @@
-const CACHE = 'diamond-nations-v127-players-e318ee53cb';
+const CACHE = 'diamond-nations-v127-look-v130';
 const ASSETS = [
   './icons/players/tw_pitcher.webp',
   './icons/players/tw_batter.webp',
@@ -130,6 +130,7 @@ const ASSETS = [
   './game/icons.js',
   './players-data.js',
   './nations-data.js',
+  './game/appearance.js',
   './game/core.js',
   './game/api.js',
   './game/home.js',

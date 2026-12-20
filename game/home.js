@@ -50,6 +50,7 @@ function renderHome(){
   const nation=getNationConfig(myNation);
   const subEl=document.getElementById('home-nation-sub');
   if(subEl)subEl.textContent=nation?nation.name+' · WBC':'選擇你的國家';
+  if(typeof refreshSeasonBannerSub==='function')refreshSeasonBannerSub();
 
   const ovr=getTeamSummaryOvr();
   const batFilled=lineup.filter(Boolean).length+getActiveBench().filter(Boolean).length;
