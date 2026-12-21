@@ -36,6 +36,9 @@
   --hm-nav-bg:#ffffff;--hm-nav-bd:#dce4ef;--hm-nav-fg:#7b8da8;--hm-nav-active:#152640;--hm-nav-bar:#79c73c;
   --hm-top-bar:#121f37;--hm-top-bar-bd:#243757;--hm-top-title:#bdf469;
 }
+/* 招募介面標籤字色：淺色模式用深色字、深色模式用亮色字（對比 ≥4.5） */
+:root{--ink-hero:#7a5600;--ink-leg:#6430b0;--ink-retro:#7a3a10;--ink-up:#b3203a;--ink-gem:#2f4fb8;--ink-info:#0f5f96;--ink-good:#1f6e36;--ink-gold:#7a5600}
+html[data-theme="dark"]{--ink-hero:#f8d050;--ink-leg:#d6a2ff;--ink-retro:#e8a070;--ink-up:#ff8a98;--ink-gem:#9cc0ff;--ink-info:#7fd4ff;--ink-good:#8ee8a0;--ink-gold:#f2c860}
 html[data-theme="dark"]{
   --color-background-primary:#1c2b48;--color-background-secondary:#15223b;--color-background-tertiary:#101a30;
   --color-text-primary:#f4f8ff;--color-text-secondary:#c1d4fc;--color-text-tertiary:#9cb1d0;
@@ -365,10 +368,14 @@ html[data-theme="light"] .dr-claim{border:1px solid #8ad43b}
 .pack-info{padding:8px 10px}.pack-name{font-family:'Bebas Neue',cursive;font-size:15px;color:var(--color-text-primary)}
 .pack-desc{font-size:9px;color:var(--color-text-tertiary);margin-top:2px;line-height:1.4}
 .pack-rates{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}.rate-tag{font-size:8px;padding:1px 5px;border-radius:8px;font-weight:700}
+/* 卡包卡片為淺底，稀有度標籤需用深色字（對比 ≥4.5） */
+.rate-tag.rate-hero{background:rgba(212,160,23,.16);color:var(--ink-hero)}.rate-tag.rate-leg{background:rgba(154,96,232,.14);color:var(--ink-leg)}.rate-tag.rate-retro{background:rgba(139,69,19,.15);color:var(--ink-retro)}
 /* ── 抽卡選擇 bottom sheet ── */
 .pull-choice-overlay{display:none;position:absolute;inset:0;background:rgba(0,0,0,.7);z-index:500;align-items:center;justify-content:center;padding:16px}
 .pull-choice-overlay.show{display:flex}
-.pull-choice-box{background:var(--color-background-primary);border-radius:18px;width:100%;max-width:400px;overflow:hidden;animation:pcbIn .2s ease}
+/* 抽卡確認視窗內文為亮色字，底色固定深色，不跟淺色主題變白 */
+.pull-choice-box .up-badge{color:#ff8a98}
+.pull-choice-box{background:#111a2a;color:#f2f5fb;border-radius:18px;width:100%;max-width:400px;overflow:hidden;animation:pcbIn .2s ease}
 @keyframes pcbIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
 .pcb-header{padding:28px 20px 18px;text-align:center}
 .pcb-body{padding:8px 16px 14px}
@@ -376,10 +383,10 @@ html[data-theme="light"] .dr-claim{border:1px solid #8ad43b}
 .pcb-btn{width:100%;padding:14px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Noto Sans TC',sans-serif;border:none;transition:opacity .15s}
 .pcb-btn.single{background:#2a3a4a;color:#ffffff;border:.5px solid #4a6a8a}
 .pcb-btn.ten{background:linear-gradient(135deg,#2a1a04,#1a1002);color:#f0c030;border:.5px solid #d4a017}
-.pcb-btn.cancel{background:none;color:rgba(255,255,255,.4);font-size:12px;padding:8px}
+.pcb-btn.cancel{background:none;color:rgba(255,255,255,.75);font-size:12px;padding:8px}
 .pcb-btn:hover{opacity:.85}
 .cost-row{display:flex;align-items:center;justify-content:center;gap:10px;font-size:10px;color:var(--color-text-tertiary)}
-.gem-chip{display:inline-flex;align-items:center;gap:2px;padding:2px 7px;border-radius:9px;background:rgba(90,122,238,.1);color:#7aaaff;border:.5px solid #4a6acc;font-size:9px;font-weight:700}
+.gem-chip{display:inline-flex;align-items:center;gap:2px;padding:2px 7px;border-radius:9px;background:rgba(90,122,238,.1);color:var(--ink-gem);border:.5px solid #4a6acc;font-size:9px;font-weight:700}
 .result-stage{min-height:180px;padding:0 14px 8px;display:flex;flex-direction:column;align-items:center;gap:10px}
 .cards-fan{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;width:100%}
 .rc{width:calc(33.3% - 5px);max-width:90px;aspect-ratio:3/4.2;border-radius:9px;overflow:hidden;display:flex;flex-direction:column;animation:cardIn .35s ease both;position:relative;cursor:pointer}
@@ -1443,14 +1450,14 @@ html[data-theme="light"] .dr-claim{border:1px solid #8ad43b}
 .scout-hero::after{content:'';position:absolute;right:8px;bottom:4px;width:72px;height:72px;opacity:.07;pointer-events:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5M10.5 7v7M7 10.5h7'/%3E%3C/svg%3E") center/contain no-repeat}
 .scout-hero-icon{font-size:36px;flex-shrink:0;position:relative;z-index:1}
 .scout-hero-inf{flex:1;position:relative;z-index:1}.scout-hero-title{font-family:'Noto Serif TC','Noto Sans TC',sans-serif;font-size:18px;font-weight:700;color:#5ac8fa;letter-spacing:.02em}
-.scout-hero-sub{font-family:'Noto Sans TC',sans-serif;font-size:10px;color:rgba(90,200,250,.5);margin-top:2px}
+.scout-hero-sub{font-family:'Noto Sans TC',sans-serif;font-size:10px;color:rgba(190,228,250,.88);margin-top:2px}
 .scout-slots-row{display:flex;gap:6px;padding:10px 14px;flex-shrink:0;border-bottom:.5px solid var(--color-border-tertiary)}
 .scout-slot{flex:1;border-radius:10px;border:1.5px dashed var(--color-border-secondary);padding:10px 6px;text-align:center;cursor:pointer;transition:all .2s;min-height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative}
 .scout-slot.empty{opacity:.6}.scout-slot.active{border-style:solid;border-color:#5ac8fa;background:rgba(90,200,250,.05)}
 .scout-slot.done{border-style:solid;border-color:#d4a017;background:rgba(212,160,23,.08);animation:scoutPulse 2s ease-in-out infinite}
 @keyframes scoutPulse{0%,100%{box-shadow:0 0 0 0 rgba(212,160,23,.3)}50%{box-shadow:0 0 0 6px rgba(212,160,23,0)}}
 .ss-icon{font-size:22px}.ss-name{font-size:10px;font-weight:700;color:var(--color-text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
-.ss-sub{font-size:8px;color:var(--color-text-tertiary)}.ss-timer{font-family:'Bebas Neue',cursive;font-size:14px;color:#5ac8fa}
+.ss-sub{font-size:8px;color:var(--color-text-tertiary)}.ss-timer{font-family:'Bebas Neue',cursive;font-size:14px;color:var(--ink-info)}
 .ss-badge{position:absolute;top:-4px;right:-4px;width:16px;height:16px;border-radius:50%;font-size:8px;display:flex;align-items:center;justify-content:center;font-weight:700;border:1.5px solid var(--color-background-primary)}
 .scout-tabs{display:flex;background:var(--color-background-secondary);flex-shrink:0;border-bottom:.5px solid var(--color-border-tertiary)}
 .scout-tab{flex:1;padding:9px 0;text-align:center;font-size:11px;font-weight:700;color:var(--color-text-tertiary);cursor:pointer;border-bottom:2px solid transparent}
@@ -1494,8 +1501,8 @@ html[data-theme="light"] .dr-claim{border:1px solid #8ad43b}
 .sc-tag{font-size:8px;padding:2px 6px;border-radius:5px;font-weight:700}
 .sc-actions{display:flex;gap:6px;padding:0 14px 12px}
 .sc-btn{flex:1;padding:8px;border-radius:7px;border:.5px solid var(--color-border-tertiary);background:var(--color-background-secondary);font-size:11px;font-weight:700;cursor:pointer;font-family:'Noto Sans TC',sans-serif;color:var(--color-text-primary);transition:all .15s}
-.sc-btn.dispatch{background:rgba(90,200,250,.1);border-color:#5ac8fa;color:#5ac8fa}
-.sc-btn.upgrade{background:rgba(212,160,23,.08);border-color:#d4a017;color:#d4a017}
+.sc-btn.dispatch{background:rgba(90,200,250,.1);border-color:#5ac8fa;color:var(--ink-info)}
+.sc-btn.upgrade{background:rgba(212,160,23,.08);border-color:#d4a017;color:var(--ink-gold)}
 .sc-btn:disabled{opacity:.3;cursor:not-allowed}
 /* 歸化候選 */
 .candidate-card{background:var(--color-background-primary);border:1.5px solid var(--color-border-tertiary);border-radius:13px;overflow:hidden;position:relative;transition:all .2s}
@@ -1528,7 +1535,7 @@ html[data-theme="light"] .dr-claim{border:1px solid #8ad43b}
 .rb-qual{font-size:8px;color:var(--color-text-tertiary);margin-top:2px}
 .db-confirm{padding:0 14px 14px;display:flex;gap:7px}
 .db-btn{flex:1;padding:10px;border-radius:8px;border:.5px solid var(--color-border-tertiary);background:var(--color-background-secondary);font-size:11px;font-weight:700;cursor:pointer;font-family:'Noto Sans TC',sans-serif;color:var(--color-text-primary)}
-.db-btn.primary{background:rgba(90,200,250,.15);border-color:#5ac8fa;color:#5ac8fa}
+.db-btn.primary{background:rgba(90,200,250,.15);border-color:#5ac8fa;color:var(--ink-info)}
 .db-btn:disabled{opacity:.3;cursor:not-allowed}
 
 /* ── Refactor CSS classes (replacing inline styles) ── */
@@ -1552,7 +1559,7 @@ html[data-theme="light"] .dr-claim{border:1px solid #8ad43b}
 .pity-tr{height:6px;background:var(--color-background-tertiary);border-radius:3px;overflow:hidden;margin-bottom:3px}
 .pity-fi{height:100%;border-radius:3px;background:linear-gradient(90deg,#d4a017,#f8d050);transition:width .5s}
 /* UP 池標籤 */
-.up-badge{display:inline-flex;align-items:center;gap:3px;font-size:9px;font-weight:700;padding:2px 7px;border-radius:8px;background:rgba(240,80,96,.15);color:#f06070;border:.5px solid rgba(240,80,96,.4)}
+.up-badge{display:inline-flex;align-items:center;gap:3px;font-size:9px;font-weight:700;padding:2px 7px;border-radius:8px;background:rgba(240,80,96,.15);color:var(--ink-up);border:.5px solid rgba(240,80,96,.4)}
 /* 抽卡歷史 */
 .pull-history-wrap{padding:0 14px 12px}
 .ph-title{font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--color-text-tertiary);margin-bottom:7px;display:flex;justify-content:space-between}

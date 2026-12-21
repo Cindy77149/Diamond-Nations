@@ -1316,8 +1316,8 @@ function buildPacks(){
     const c=document.createElement('button');c.type='button';c.className='pack-card'+(selected?' selected':'');c.dataset.packId=p.id;
     c.setAttribute('aria-label',`選擇${p.name}卡包`);c.setAttribute('aria-pressed',String(selected));
     const upHtml=p.up?`<div style="display:flex;align-items:center;gap:4px;margin-top:5px"><span class="up-badge">UP</span><span style="font-size:8px;color:var(--color-text-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${p.up.name}</span></div>`:'';
-    const rarHtml=p.rates.x?`<span class="rate-tag" style="background:rgba(139,69,19,.15);color:#8b4513">RETRO ${p.rates.x}%</span>`:'';
-    c.innerHTML=`<div class="pack-top" style="background:${p.bg}">${uiIconFromToken(p.emoji)}</div><div class="pack-info"><div class="pack-name">${p.name}</div><div class="pack-desc">${p.desc}</div><div class="pack-rates"><span class="rate-tag" style="background:rgba(212,160,23,.12);color:#f8d050">HERO ${p.rates.h}%</span><span class="rate-tag" style="background:rgba(154,96,232,.12);color:#cc88ff">LEG ${p.rates.l}%</span>${rarHtml}</div>${upHtml}<div style="font-size:8px;color:var(--color-text-tertiary);margin-top:4px">天井 ${p.pity}抽 · 軟保底 ${p.softPity}抽</div></div>`;
+    const rarHtml=p.rates.x?`<span class="rate-tag rate-retro">RETRO ${p.rates.x}%</span>`:'';
+    c.innerHTML=`<div class="pack-top" style="background:${p.bg}">${uiIconFromToken(p.emoji)}</div><div class="pack-info"><div class="pack-name">${p.name}</div><div class="pack-desc">${p.desc}</div><div class="pack-rates"><span class="rate-tag rate-hero">HERO ${p.rates.h}%</span><span class="rate-tag rate-leg">LEG ${p.rates.l}%</span>${rarHtml}</div>${upHtml}<div style="font-size:8px;color:var(--color-text-tertiary);margin-top:4px">天井 ${p.pity}抽 · 軟保底 ${p.softPity}抽</div></div>`;
     c.onclick=()=>{openPullChoice(p.id);};frag.appendChild(c);
   });
   g.appendChild(frag);
@@ -1359,7 +1359,7 @@ function updatePityUI(){
   const pityLabel=pack.id==='retro'?'RETRO':'HERO';
   const fi=document.getElementById('pity-fi');
   if(fi){fi.style.width=pct+'%';fi.style.background=inSoft?'linear-gradient(90deg,#f06070,#f8d050)':'linear-gradient(90deg,#d4a017,#f8d050)';}
-  const ct=document.getElementById('pity-count-txt');if(ct){ct.textContent=cur;ct.style.color=inSoft?'#f06070':'#d4a017';}
+  const ct=document.getElementById('pity-count-txt');if(ct){ct.textContent=cur;ct.style.color=inSoft?'var(--ink-up)':'var(--ink-gold)';}
   const mx=document.getElementById('pity-max-txt');if(mx)mx.textContent='/ '+pack.pity;
   const rm=document.getElementById('pity-remaining-txt');
   if(rm)rm.innerHTML=inSoft?`${uiIcon('alert',{className:'warning-icon'})} 軟保底中！每抽+${pack.softStep}% ${pityLabel}（距天井 ${remaining} 抽）`:`距天井 ${remaining} 抽・${pack.softPity-cur>0?pack.softPity-cur+'抽後軟保底':'已在軟保底'}`;
@@ -2765,7 +2765,7 @@ function renderScoutSlots(){
 function renderScoutList(){
   const sec=document.getElementById('stab-scouts');sec.innerHTML='';
   myScouts.forEach(scout=>{
-    const qualColor={1:'#6adb6a',2:'#7aaaff',3:'#d4a017'}[Math.min(3,scout.lv)]||'#6adb6a';
+    const qualColor={1:'var(--ink-good)',2:'var(--ink-gem)',3:'var(--ink-gold)'}[Math.min(3,scout.lv)]||'var(--ink-good)';
     const card=document.createElement('div');card.className='scout-card';
     card.innerHTML=`
       <div class="sc-top">
@@ -2774,12 +2774,12 @@ function renderScoutList(){
           <div class="sc-name">${scout.name}</div>
           <div class="sc-role">${scout.en} · ${scout.desc}</div>
         </div>
-        <div class="sc-lv"><div class="sc-lv-num" style="color:#5ac8fa">Lv.${scout.lv}</div><div class="sc-lv-lbl">/${scout.maxLv}</div></div>
+        <div class="sc-lv"><div class="sc-lv-num" style="color:var(--ink-info)">Lv.${scout.lv}</div><div class="sc-lv-lbl">/${scout.maxLv}</div></div>
       </div>
       <div class="sc-tags">
-        <span class="sc-tag" style="background:rgba(90,200,250,.1);color:#5ac8fa">免費 ${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘回報</span>
-        <span class="sc-tag" style="background:${qualColor}20;color:${qualColor}">${scout.quality}</span>
-        <span class="sc-tag icon-label" style="background:rgba(212,160,23,.1);color:#d4a017">快速完成 ${uiIcon('gem')} ${scout.cost}</span>
+        <span class="sc-tag" style="background:rgba(90,200,250,.1);color:var(--ink-info)">免費 ${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘回報</span>
+        <span class="sc-tag" style="background:rgba(106,219,106,.12);color:${qualColor}">${scout.quality}</span>
+        <span class="sc-tag icon-label" style="background:rgba(212,160,23,.1);color:var(--ink-gold)">快速完成 ${uiIcon('gem')} ${scout.cost}</span>
       </div>
       <div class="sc-actions">
         <button class="sc-btn dispatch" ${scout.dispatched?'disabled':''} onclick="openDispatch('${scout.id}')">${scout.dispatched&&scout.candidate?`${uiIcon('check')} 已有回報`:scout.dispatched?`${uiIcon('scout')} 搜尋中...`:`${uiIcon('scout')} 開始搜尋`}</button>
@@ -2803,7 +2803,7 @@ function openDispatch(scoutId){
     selRegionId=reg.id;
     grid.querySelectorAll('.region-btn').forEach(b=>b.classList.remove('selected'));
     btn.classList.add('selected');
-    infoEl.innerHTML=`<b style="color:#5ac8fa">${reg.flag==='globe'?uiIcon('globe'):reg.flag} ${reg.name}</b><br>免費搜尋：${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘後回報<br>快速完成：${uiIcon('gem')} ${scout.cost}<br>搜尋區域：${reg.name}<br>搜尋國籍：${reg.nations.join(' ')}`;
+    infoEl.innerHTML=`<b style="color:var(--ink-info)">${reg.flag==='globe'?uiIcon('globe'):reg.flag} ${reg.name}</b><br>免費搜尋：${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘後回報<br>快速完成：${uiIcon('gem')} ${scout.cost}<br>搜尋區域：${reg.name}<br>搜尋國籍：${reg.nations.join(' ')}`;
     document.getElementById('dispatch-confirm-btn').disabled=false;
     document.getElementById('dispatch-free-btn').disabled=false;
     document.getElementById('dispatch-confirm-btn').innerHTML=`快速完成 ${uiIcon('gem')} ${scout.cost}`;
@@ -2811,7 +2811,7 @@ function openDispatch(scoutId){
   let firstBtn=null,firstRegion=null;
   SCOUT_REGIONS.forEach(reg=>{
     const btn=document.createElement('div');btn.className='region-btn';
-    btn.innerHTML=`<div class="rb-flag">${reg.flag==='globe'?uiIcon('globe'):reg.flag}</div><div class="rb-name">${reg.name}</div><div class="rb-qual">${reg.desc}</div><div style="font-size:9px;color:#5ac8fa;margin-top:3px">搜尋區域</div>`;
+    btn.innerHTML=`<div class="rb-flag">${reg.flag==='globe'?uiIcon('globe'):reg.flag}</div><div class="rb-name">${reg.name}</div><div class="rb-qual">${reg.desc}</div><div style="font-size:9px;color:var(--ink-info);margin-top:3px">搜尋區域</div>`;
     btn.onclick=()=>selectRegion(reg,btn);
     if(!firstBtn){firstBtn=btn;firstRegion=reg;}
     grid.appendChild(btn);
@@ -2892,7 +2892,7 @@ function renderCandidates(){
           <div class="cand-sub">${posStr(p)} · 由 ${p._scoutName||'球探'} 發現 · ${SCOUT_REGIONS.find(r=>r.id===p._region)?.name||''}</div>
           <div style="display:flex;gap:4px;margin-top:4px">
             <span style="font-size:8px;padding:1px 5px;border-radius:4px;font-weight:700;background:${rs.bg};color:${rs.c}">${rs.lbl}</span>
-            <span class="icon-label" style="font-size:8px;padding:1px 5px;border-radius:4px;font-weight:700;background:rgba(90,200,250,.1);color:#5ac8fa">${uiIcon('scout')}搜尋回報</span>
+            <span class="icon-label" style="font-size:8px;padding:1px 5px;border-radius:4px;font-weight:700;background:rgba(90,200,250,.1);color:var(--ink-info)">${uiIcon('scout')}搜尋回報</span>
           </div>
         </div>
         <div>

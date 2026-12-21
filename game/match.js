@@ -573,11 +573,26 @@ function buildPitcherProfile({name,ovr=75,type='SP',player=null}){
   const stuff=player?(getAbilityValue(player,0)||ovr):clampRating(ovr+3);
   const control=player?(getAbilityValue(player,1)||ovr):clampRating(ovr);
   const breakBall=player?(getAbilityValue(player,2)||ovr):clampRating(ovr+1);
+  const endurance=player?(getAbilityValue(player,3)||ovr):clampRating(ovr);
   const mental=player?(getAbilityValue(player,4)||ovr):clampRating(ovr);
   return {
     name,ovr,stamina:100,type,cardId:player?getPlayerKey(player):null,faced:0,year:player?.year,skills:playerSkills(player),
-    stuff,control,breakBall,mental,
+    stuff,control,breakBall,endurance,mental,
   };
+}
+// 個人體力：75 為基準，每高 1 點消耗少 1.5%，範圍 0.7–1.4 倍。
+// 後援投手一次登板的打者數上限：一般後援約一局、長中繼約三局，個人體力越高可以投越久。
+function reliefOutingLimit(pitcher){
+  const endurance=Number(pitcher?.endurance)||75;
+  const base=pitcher?.type==='LR'?9:3;
+  return Math.max(3,Math.round(base+(endurance-75)/8));
+}
+function reliefOutingDone(pitcher){
+  return !!pitcher&&pitcher.type!=='SP'&&gs.outs>=3&&pitcher.faced>=reliefOutingLimit(pitcher);
+}
+function pitcherStaminaFactor(pitcher){
+  const endurance=Number(pitcher?.endurance)||75;
+  return Math.max(0.7,Math.min(1.4,1-(endurance-75)*0.015));
 }
 function buildOpponentTeamFromYear(opp){
   const pool=getOpponentYearPool(opp);
@@ -725,13 +740,15 @@ function calcMatchSig(){
   const pitcherMental=!isTop?applyCoachRating(pitcher?.mental??pitOvr,clutchBonus):(pitcher?.mental??pitOvr);
   const ace=pitcher.type==='SP'?pitcher.skills?.ace||0:0;
   const directOvrEdge=(batOvr-pitOvr*(1+ace/100))*.22;
-  const contactEdge=((batter?.contact??batOvr)-(pitcher?.stuff??pitOvr))*0.16;
+  const contactEdge=((batter?.contact??batOvr)-(pitcher?.stuff??pitOvr))*0.12;
+  // 變化球：對上打者的擊球與選球判斷。
+  const breakEdge=(((batter?.contact??batOvr)+(batter?.eye??batOvr))/2-(pitcher?.breakBall??pitOvr))*0.10;
   const disciplineEdge=((batter?.eye??batOvr)-(pitcher?.control??pitOvr))*0.13;
   const mentalEdge=(batterMental-pitcherMental)*0.07;
   const teamEdge=(offenseTeamOvr-defenseTeamOvr)*0.24;
   const scorePressure=(getOffenseScore(isTop)-getDefenseScore(isTop))*0.06;
   const staminaBonus=(100-pitcher.stamina)*0.22;
-  const rawDiff=(directOvrEdge+contactEdge+disciplineEdge+mentalEdge+teamEdge+scorePressure+staminaBonus)/100;
+  const rawDiff=(directOvrEdge+contactEdge+breakEdge+disciplineEdge+mentalEdge+teamEdge+scorePressure+staminaBonus)/100;
   const sig=Math.max(0.20,Math.min(0.80,1/(1+Math.exp(-rawDiff*2.85))));
   return {sig,batOvr,pitOvr,pitcher,batter};
 }
@@ -871,6 +888,7 @@ function playProbabilities(action='auto',duel=calcMatchSig()){
   const speedAdj=((batter?.speed??70)-70)*0.00045;
   const contactAdj=((batter?.contact??70)-70)*0.00065;
   const mentalAdj=((batter?.mental??70)-(pitcher?.mental??70))*0.00025;
+  const breakAdj=((batter?.contact??70)-(pitcher?.breakBall??70))*0.0006;
   const shW=gs.outs<2&&!!gs.bases[0]&&!gs.bases[2]?Math.max(0.0015,(1-sig)*0.011+0.0012-contactAdj*0.12):0;
   const sfW=gs.outs<2&&!!gs.bases[2]?Math.max(0.004,sig*0.016+0.0025+powerAdj*0.18):0;
   const hrW=Math.max(0.003,sig*0.060-0.006+powerAdj*0.9+mentalAdj);
@@ -878,8 +896,8 @@ function playProbabilities(action='auto',duel=calcMatchSig()){
   const h2W=Math.max(0.016,sig*0.092+0.008+contactAdj*0.8+powerAdj*0.45+speedAdj*0.25);
   const h1W=Math.max(0.052,sig*0.182+0.022+contactAdj+speedAdj*0.32);
   const bbW=Math.max(0.022,sig*0.066+0.010+eyeAdj*0.95);
-  const kW=Math.max(0.075,(1-sig)*0.355+0.072-eyeAdj-contactAdj*0.28);
-  const goW=Math.max(0.052,(1-sig)*0.315+0.066-speedAdj*0.22);
+  const kW=Math.max(0.075,(1-sig)*0.355+0.072-eyeAdj-contactAdj*0.28-breakAdj);
+  const goW=Math.max(0.052,(1-sig)*0.315+0.066-speedAdj*0.22-breakAdj*0.4);
   const foW=Math.max(0.048,(1-sig)*0.270+0.050-powerAdj*0.12);
   const dpW=gs.bases[0]&&gs.outs<2?Math.max(0.003,(1-sig)*0.038+0.0035-speedAdj*0.45):0;
   const weights=adjustedWeights({sh:shW,sf:sfW,hr:hrW,h3:h3W,h2:h2W,h1:h1W,bb:bbW,k:kW,go:goW,fo:foW,dp:dpW},batter,pitcher,action);
@@ -920,7 +938,7 @@ function simNext(action='auto'){
   gs.manualPitcher=false;
   const fitBonus=!isTop?(gs.coachBonuses?.fitBonus||0):0;
   const skillFit=(pitcher.skills?.fit||0)+(pitcher.type==='SP'?0:pitcher.skills?.reliefFit||0);
-  const used=action==='walk'?0:getCoachStaminaCost(isOut?2:5,fitBonus+skillFit);
+  const used=action==='walk'?0:getCoachStaminaCost((isOut?2:5)*pitcherStaminaFactor(pitcher),fitBonus+skillFit);
   pitcher.stamina=Math.max(0,pitcher.stamina-used);
   const TXTS={sh:'犧牲短打',sf:'高飛犧牲打',hr:'全壘打！',h3:'三壘安打',h2:'二壘安打',h1:'一壘安打',bb:'四壞球',k:'三振出局',go:'地滾出局',fo:'飛球出局',dp:'雙殺打'};
   if(t==='k'){
@@ -992,7 +1010,7 @@ function simNext(action='auto'){
   if(isTop)gs.myBatterIdx++;else gs.oppBatterIdx++;
   const pitArr=isTop?gs.oppPitchers:gs.myPitchers;
   const pitIdxKey=isTop?'oppPitIdx':'myPitIdx';
-  if(pitcher.stamina<=15||(pitcher.type==='SP'&&gs.inning>=7&&pitcher.stamina<35)||(pitcher.type==='SP'&&gs.inning>=9)){
+  if(pitcher.stamina<=15||(pitcher.type==='SP'&&gs.inning>=7&&pitcher.stamina<35)||(pitcher.type==='SP'&&gs.inning>=9)||reliefOutingDone(pitcher)){
     if(gs[pitIdxKey]<pitArr.length-1){
       gs[pitIdxKey]++;
       const next=pitArr[gs[pitIdxKey]];

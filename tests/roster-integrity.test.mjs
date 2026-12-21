@@ -758,3 +758,52 @@ test('WBC: both halves of extra innings open with a runner on second',()=>{
     assert.equal(GameState.wbc.results[0].oa,27);assert.equal(GameState.wbc.results[0].ob,30);
   `);
 });
+
+test('full games keep pitching changes realistic for both teams',()=>{
+  // 修正前曾因判斷到另一隊投手體力，單場換投 12 次。
+  matchCase(`
+    const changes={my:[],opp:[]},regulation={my:[],opp:[]};
+    for(const o of OPPS.filter(x=>x.flag!==getNationConfig(myNation).flag)){
+      for(let n=0;n<25;n++){
+        startGame(o);
+        let guard=0;
+        while(!gs.done&&guard++<600){gs.decision=null;simNext();}
+        assert(gs.done,'game finishes');
+        changes.my.push(gs.myPitIdx);changes.opp.push(gs.oppPitIdx);
+        if(gs.inning<=9){regulation.my.push(gs.myPitIdx);regulation.opp.push(gs.oppPitIdx);}
+        closeGame();
+      }
+    }
+    const avg=a=>a.reduce((s,v)=>s+v,0)/a.length;
+    for(const side of ['my','opp']){
+      assert(avg(changes[side])>=1&&avg(changes[side])<=5,side+' avg '+avg(changes[side]));
+      assert(Math.max(...regulation[side])<=6,side+' regulation max '+Math.max(...regulation[side]));
+    }
+  `);
+});
+
+test('breaking ball changes the duel and the stamina stat changes fatigue',()=>{
+  matchCase(`
+    startGame(opp);
+    gs.half='top';
+    const pitcher=getCurPitcher(true);
+    const base={...pitcher};
+    Object.assign(pitcher,{breakBall:60});
+    const weak=playProbabilities();
+    Object.assign(pitcher,{breakBall:95});
+    const strong=playProbabilities();
+    assert(strong.k>weak.k,'better breaking ball strikes out more');
+    assert(calcMatchSig().sig<(Object.assign(pitcher,{breakBall:60}),calcMatchSig().sig),'breaking ball lowers batter edge');
+    Object.assign(pitcher,base);
+    pickPlayAdvanced=()=>'h1';
+    const spend=endurance=>{
+      const p=getCurPitcher(gs.half==='top');
+      p.endurance=endurance;p.stamina=100;
+      gs.bases=[null,null,null];gs.outs=0;
+      simNext();
+      return 100-p.stamina;
+    };
+    assert(spend(95)<spend(60),'higher stamina stat tires slower');
+    closeGame();
+  `);
+});

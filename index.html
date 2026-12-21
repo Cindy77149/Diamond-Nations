@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=90">
 <title>Diamond Nations</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=Shippori+Antique+B1&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=155">
+<link rel="stylesheet" href="style.css?v=156">
 <script>(function(){try{var t=localStorage.getItem('dn_theme');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'light';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
@@ -484,7 +484,7 @@
     <div class="gs-btns">
       <button class="gb" id="gb-manage" onclick="openTactics()">戰術</button>
       <button class="gb gb-key" id="gb-key" onclick="simAuto(true)" title="七局起分差兩分內，遇關鍵局面暫停">關鍵模擬</button>
-      <button class="gb primary icon-label" onclick="simNext()" id="gb-next"><span data-ui-icon="play"></span>下一步</button>
+      <button class="gb primary icon-label" onclick="simNext()" id="gb-next" title="模擬目前打者的一個完整打席"><span data-ui-icon="play"></span>下一打席</button>
       <button class="gb icon-label" onclick="simAuto()" id="gb-auto"><span data-ui-icon="bolt"></span>快速</button>
     </div>
     <section id="gs-tactics" class="gs-tactics" role="dialog" aria-labelledby="gs-tactic-title" hidden>
@@ -718,7 +718,7 @@
 </div><!-- /.phone-device -->
 </div><!-- /.device-stage -->
   <script src="data-loader.js?v=127"></script>
-<script src="bootstrap.js?v=155"></script>
+<script src="bootstrap.js?v=156"></script>
 <script>
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
