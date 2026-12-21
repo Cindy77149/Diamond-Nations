@@ -271,19 +271,50 @@ function renderMainScreens(){
 }
 
 /* ═══ STEP 1: 選國家 ═══ */
+// Team flags remain the data keys for roster and game rules. Only the visual layer uses codes.
+const teamCodes={tw:'TPE',jp:'JPN',us:'USA',do:'DOM',ve:'VEN',kr:'KOR',cu:'CUB',pr:'PUR'};
 function buildNationScreen(){
   document.getElementById('nation-screen').classList.remove('hide');
-  const grid=document.getElementById('nation-grid');grid.innerHTML='';
+  const grid=document.getElementById('nation-grid');
   const btn=document.getElementById('ns-confirm-btn');
+  const benefits=document.getElementById('nation-benefit');
+  grid.innerHTML='';
+  const choices=[];
+  function choose(id){
+    if(selNation!==id){
+      selLegend=null;
+      document.getElementById('ls-confirm-btn').disabled=true;
+    }
+    selNation=id;
+    const team=NATIONS.find(n=>n.id===id);
+    choices.forEach(({n,card})=>{
+      const picked=n.id===id;
+      card.classList.toggle('selected',picked);
+      card.setAttribute('aria-pressed',String(picked));
+    });
+    benefits.textContent=team?team.name+'　·　'+team.bonus:'選擇一支代表隊開始比賽';
+    btn.textContent=team?'下一步：選擇傳奇球員 →':'請先選擇代表隊';
+    btn.disabled=!team;
+  }
   NATIONS.forEach(n=>{
-    const card=document.createElement('div');card.className='nation-card'+(selNation===n.id?' selected':'');
-    card.innerHTML=`
-      <div class="nc-preview"><span class="nc-flag">${n.flag}</span>${getPoseSVG({nat:n.flag,pos:'DH'},36)}</div>
-      <div class="nc-name">${n.name}</div><div class="nc-desc">${n.desc}</div><div class="nc-bonus">✦ ${n.bonus}</div>`;
-    card.onclick=()=>{selNation=n.id;document.querySelectorAll('.nation-card').forEach(c=>c.classList.remove('selected'));card.classList.add('selected');if(btn)btn.disabled=false;};
+    const effect=n.bonus;
+    const value=effect.match(/[+−-]\d+(?:\.\d+)?%?$/)?.[0]||'';
+    const stat=effect.slice(0,effect.length-value.length).trim();
+    const card=document.createElement('button');
+    card.type='button';
+    card.className='nation-card';
+    card.setAttribute('aria-label',n.name+'，'+effect);
+    for(const [key,text] of [['code',teamCodes[n.id]],['name',n.name],['stat',stat],['value',value]]){
+      const item=document.createElement('span');
+      item.className='nc-'+key;
+      item.textContent=text;
+      card.appendChild(item);
+    }
+    card.onclick=()=>choose(n.id);
+    choices.push({n,card});
     grid.appendChild(card);
   });
-  if(btn)btn.disabled=!selNation;
+  choose(selNation);
 }
 function goLegendStep(){
   if(!selNation)return;
