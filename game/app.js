@@ -463,6 +463,11 @@ function setupArt(p){
   return `<svg class="art" viewBox="${box}" aria-hidden="true" focusable="false"><image href="${src}" width="512" height="640"/></svg>`;
 }
 
+function cardSeasonLabel(p){
+  if(p.edition==='career')return '經典 '+p.year;
+  return p.year?'WBC '+p.year:'WBC';
+}
+
 function setupNumber(p){
   const number=getPlayerLook(p)?.num??p.jersey;
   return /^\d{1,2}$/.test(String(number))?' #'+number:'';
@@ -500,7 +505,7 @@ function buildLegendScreen(){
     card.innerHTML=`
       <span class="pic">${setupArt(p)}</span>
       <span class="bio">
-        <span class="meta"><b>${posStr(p)}${setupNumber(p)}</b>　WBC ${p.year}</span>
+        <span class="meta"><b>${posStr(p)}${setupNumber(p)}</b>　${cardSeasonLabel(p)}</span>
         <span class="name${/[a-z]/i.test(name)?' foreign':''}">${setupText(name)}</span>
         <span class="skill">${setupText(p.skills[0]?.n||'')}</span>
       </span>
@@ -541,7 +546,7 @@ function openSetupCard(players,index){
     content.innerHTML=`
       <div class="ballcard">
         <div class="card-field">
-          <div class="card-badges"><span>WBC ${p.year}</span><b>${rs.lbl}</b></div>
+          <div class="card-badges"><span>${cardSeasonLabel(p)}</span><b>${rs.lbl}</b></div>
           ${setupArt(p)}
         </div>
         <div class="card-title">
@@ -1230,7 +1235,7 @@ function renderCollection(){
     card.innerHTML=`
       <div class="collection-card-body">
         <div class="cc-stage-top">
-          <span class="cc-year-pill">${p.year?'WBC '+p.year:'WBC'}</span>
+          <span class="cc-year-pill">${cardSeasonLabel(p)}</span>
           <span class="cc-rar-tag">${isXc?'RETRO':rs.lbl}</span>
         </div>
         ${buildPlayerPortraitHTML(p,{className:'cc-fig'})}
@@ -1427,7 +1432,7 @@ function buildCardElement(card,large=false){
   ce.innerHTML=`
     <div class="pull-card-stage">
       <div class="pull-card-top">
-        ${large?`<span class="pull-year-pill">${card.year?'WBC '+card.year:'WBC'}</span>`:'<span></span>'}
+        ${large?`<span class="pull-year-pill">${cardSeasonLabel(card)}</span>`:'<span></span>'}
         <span class="pull-rar-pill">${isX?'RETRO':rs.lbl}</span>
       </div>
       ${buildPlayerPortraitHTML(card,{className:large?'pull-fig-lg':'pull-fig-sm',compact:!large})}
@@ -2262,7 +2267,7 @@ function showDetail(p,context=null){
       <div class="ds-hero-info">
         <div class="ds-hero-pills">
           <span class="ds-hero-rar-pill">${rarLabelMap[p.rar]||rs.lbl}</span>
-          ${p.year?`<span class="ds-hero-yr-pill">WBC ${p.year}</span>`:''}
+          ${p.year?`<span class="ds-hero-yr-pill">${cardSeasonLabel(p)}</span>`:''}
         </div>
         <div class="ds-hero-name">${p.nat} ${displayName}</div>
         <div class="ds-hero-en">${p.en?`${p.en} · `:''}${posStr(p)}</div>
@@ -2318,7 +2323,7 @@ function buildLookPreviewCardHTML(p){
   return `<div class="collection-card look-preview-card rar-${p.rar||'c'}" style="--card-bd:${rs.bd};--card-stage:${rs.stage};--card-accent:${rs.dk||rs.c};--card-pill-bg:${rs.pillBg||rs.bg};--card-pill-c:${rs.pillC||rs.c};border:2px solid ${rs.bd}">
     <div class="collection-card-body">
       <div class="cc-stage-top">
-        <span class="cc-year-pill">${p.year?'WBC '+p.year:'WBC'}</span>
+        <span class="cc-year-pill">${cardSeasonLabel(p)}</span>
         <span class="cc-rar-tag">${isXc?'RETRO':rs.lbl}</span>
       </div>
       ${buildPlayerPortraitHTML(p,{className:'cc-fig'})}

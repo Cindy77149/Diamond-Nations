@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import vm from 'node:vm';
 
@@ -34,3 +35,34 @@ for (const nation of nations) {
     }
   });
 }
+
+test('the catalog is in sync with its source files at deployment', () => {
+  const lock = JSON.parse(read('scripts/source/catalog.lock.json'));
+  for (const file of ['scripts/source/wbc_roster.xlsx', 'scripts/source/legends.json',
+                      'scripts/gen_player_js.py', 'data/players.json']) {
+    const bytes = fs.readFileSync(new URL('../' + file, import.meta.url));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), lock[file],
+      file + ' changed. Run python3 scripts/gen_player_js.py and commit the generated files.');
+  }
+});
+
+test('the game keeps every curated legend, jersey and skill in source order', () => {
+  const legends = JSON.parse(read('scripts/source/legends.json'));
+  const generated = JSON.parse(read('data/players.json')).filter(p => p.rar === 'x');
+  assert.deepEqual(generated, legends);
+  assert.equal(legends.length, nations.length * 3);
+  for (const nation of nations) {
+    for (const p of ctx.getNationLegends(nation)) {
+      assert.match(p.jersey, /^[0-9]{1,2}$/);
+      assert.equal(ctx.setupNumber(p), ' #' + p.jersey);
+      assert.equal(p.skills.length, 3);
+    }
+  }
+});
+
+test('career cards preserve save identity without claiming a WBC appearance', () => {
+  const ryu = ctx.getNationLegends(nations.find(n => n.id === 'kr')).find(p => p.name === '柳賢振 [2013 傳奇]');
+  assert.equal(ctx.setupNumber(ryu), ' #99');
+  assert.equal(ctx.cardSeasonLabel(ryu), '經典 2013');
+  assert.equal(ctx.cardSeasonLabel({year: 2013}), 'WBC 2013');
+});
