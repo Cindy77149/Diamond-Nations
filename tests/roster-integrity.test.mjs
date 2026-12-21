@@ -1,0 +1,809 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import vm from 'node:vm';
+
+const root=path.resolve(import.meta.dirname,'..');
+const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+const data=name=>JSON.parse(read('data/'+name+'.json'));
+const noop=()=>{};
+
+function element(){
+  return {
+    style:{setProperty:noop},dataset:{},children:[],
+    classList:{remove:noop,add:noop,toggle:noop,contains:()=>false},
+    setAttribute:noop,addEventListener:noop,querySelector:element,querySelectorAll:()=>[],
+    set innerHTML(value){this.html=value;this.children=[];},
+    get innerHTML(){return this.html||'';},
+    appendChild(child){this.children.push(...(child.fragment?child.children:[child]));},
+    append(...items){for(const c of items)if(typeof c==='object')this.appendChild(c);},
+    replaceChildren(...items){this.children=[];this.append(...items);},
+    remove:noop,focus:noop,closest:()=>null,
+  };
+}
+
+function game(){
+  const nodes={},store=new Map();
+  const {eras,plays}=data('eras');
+  const {coaches,coachTypes}=data('coaches');
+  const ctx=vm.createContext({
+    console,assert,RAW_ALL_PLAYERS:data('players'),RAW_NATIONS:data('nations'),
+    PACKS:data('packs'),ALL_COACHES:coaches,COACH_TYPES:coachTypes,
+    WBC_ERAS:eras,OPPS:eras.at(-1).teams,PLAYS:plays,
+    document:{
+      getElementById:id=>nodes[id]??=element(),querySelector:element,querySelectorAll:()=>[],
+      createElement:element,createDocumentFragment:()=>Object.assign(element(),{fragment:true}),
+      body:element(),addEventListener:noop,
+    },
+    localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},
+    setTimeout:noop,setInterval:noop,clearTimeout:noop,clearInterval:noop,requestAnimationFrame:noop,
+    addEventListener:noop,uiIcon:()=>'',uiIconFromToken:()=>'',navigator:{},
+  });
+  ctx.window=ctx;
+  for(const f of ['players-data.js','nations-data.js','game/core.js','game/home.js','game/team.js',
+                  'game/gacha.js','game/app.js','game/match.js']){
+    vm.runInContext(read(f),ctx,{filename:f});
+  }
+  const run=code=>vm.runInContext(code,ctx);
+  run(`
+    renderMainScreens=renderTeam=renderPlayerList=()=>{};
+    const team=()=>[...lineup,...rotation,...bench,...bullpen].filter(Boolean);
+    const ids=cards=>cards.map(getPlayerKey).sort().join(',');
+    const startTaiwan=()=>{
+      selNation='tw';
+      selLegend=getNationConfig(selNation).legends[0];
+      finishSetup();
+    };
+    const ohtani=ALL_PLAYERS.find(p=>p.name.includes('大谷')&&p.year===2026&&hasPos(p,'DH'));
+  `);
+  return run;
+}
+
+test('all 24 legend choices give exactly the 30 cards shown in the preview',()=>{
+  game()(`
+    assert.equal(NATIONS.length,8);
+    const rendered=[];
+    openSetupCard=()=>{};
+    const starters=getNationStarterPlayers;
+    getNationStarterPlayers=(...args)=>{const list=starters(...args);rendered.length=0;rendered.push(...list);return list;};
+    for(const nation of NATIONS){
+      selNation=nation.id;
+      buildLegendScreen();
+      const options=document.getElementById('legend-cards').children;
+      assert.equal(options.length,3);
+      assert.equal(new Set(nation.legends).size,3);
+      for(const [index,option] of options.entries()){
+        option.onclick();
+        assert.equal(selLegend,nation.legends[index]);
+        rendered.length=0;
+        goLineupStep();
+        const rows=document.getElementById('ls-pool').children.filter(el=>el.className.includes('dn-player'));
+        assert.equal(rows.length,30);
+        finishSetup();
+        assert.equal(ids(rendered),ids(collection));
+        assert.equal(ids(team()),ids(collection));
+        assert.equal(new Set(team().map(getPlayerKey)).size,30);
+        assert.equal(new Set(collection.map(getStarterUniqueKey)).size,30);
+        assert(collection.every(p=>p.nat===nation.flag));
+        assert.equal(collection.filter(p=>p.rar==='x').length,1);
+        assert(collection.some(p=>p.name===selLegend&&p.ovr===99));
+        assert.equal(collection.filter(isPitcherPlayer).length,14);
+        assert(collection.filter(p=>hasPos(p,'C')).length>=2);
+        assert(rotation.every(p=>hasPos(p,'SP')));
+        assert(hasPos(bullpen[getCloserIndex()],'CP'));
+        assert(loadFromSlot(AUTO_SLOT));
+        assert.equal(ids(team()),ids(rendered));
+        assert(team().every(p=>collection.includes(p)));
+      }
+    }
+    const previous=ids(collection);
+    selLegend=getNationConfig('tw').legends[0];
+    finishSetup();
+    assert.equal(ids(collection),previous);
+  `);
+});
+
+test('unowned cards cannot enter through details, comparison, or match start',()=>{
+  game()(`
+    startTaiwan();
+    const catcher=lineup[0];
+    assert(ohtani&&!getOwnedPlayer(ohtani));
+    showDetail(catcher);
+    document.getElementById('ds-team-action').onclick();
+    assert.equal(lineup[0],null);
+    showDetail(ohtani);
+    const detail=document.getElementById('ds-content').innerHTML;
+    assert.match(detail,/disabled>尚未收藏/);
+    assert.doesNotMatch(detail,/加入陣容/);
+    addPlayer(ohtani);
+    doAddPlayer(ohtani);
+    assert.equal(lineup[0],null);
+    pickMode={type:'lineup',idx:1};
+    const before=lineup[1];
+    addPlayer(ohtani);
+    assert.equal(_comparePending,null);
+    _comparePending=ohtani;
+    confirmCompare();
+    assert.equal(lineup[1],before);
+    pickMode=null;
+    showDetail({...catcher});
+    document.getElementById('ds-team-action').onclick();
+    assert.equal(lineup[0],catcher);
+    assert(isInTeam({...catcher}));
+    let warnings=0;
+    showSaveToast=()=>warnings++;
+    lineup[0]=ohtani;
+    startGame(OPPS[0]);
+    lineup[0]=lineup[1];
+    startGame(OPPS[0]);
+    assert.equal(warnings,2);
+    assert(loadFromSlot(AUTO_SLOT));
+    assert(!isInTeam(ohtani));
+    assert.equal(lineup[0].id,catcher.id);
+  `);
+});
+
+test('legacy saves keep earned cards and currency and repair only invalid positions once',()=>{
+  game()(`
+    startTaiwan();
+    gems=3090;
+    const saved=buildSaveable();
+    const foreign=ALL_PLAYERS.find(p=>p.nat===ohtani.nat&&p.id!==ohtani.id);
+    const originalCatcher=saved.lineup[0].id;
+    saved.collection=saved.collection.filter(p=>p.name!==myLegend);
+    saved.collection.push(buildPlayerRef(foreign,{_naturalized:true,_origNat:foreign.nat}));
+    saved.lineup[0]=buildPlayerRef(ohtani);
+    saved.bullpen[0]=saved.rotation[0];
+    saved.bench[1]=null;
+    const input=JSON.stringify(saved);
+    const repaired=restoreSave(saved);
+    assert.equal(JSON.stringify(saved),input);
+    assert.equal(gems,3090);
+    assert.equal(collection.length,31);
+    assert(saved.collection.every(ref=>getOwnedPlayer(ref)));
+    assert(getOwnedPlayer(foreign)._naturalized);
+    assert.equal(collection.filter(p=>p.name===myLegend).length,1);
+    assert.equal(lineup[0].id,originalCatcher);
+    assert.equal(bench[1],null);
+    assert(bullpen[0]&&bullpen[0].id!==rotation[0].id);
+    assert.equal(new Set(team().map(getPlayerKey)).size,29);
+    assert(team().every(p=>collection.includes(p)));
+    assert.equal(JSON.stringify(restoreSave(repaired)),JSON.stringify(repaired));
+    assert.equal(collection.length,31);
+    saved.myLegend=getNationConfig('jp').legends[0];
+    restoreSave(saved);
+    assert.equal(collection.length,30);
+  `);
+});
+
+function matchCase(code){
+  game()(`
+    startTaiwan();
+    const opp=OPPS.find(o=>o.flag!==getNationConfig(myNation).flag);
+    let seed=5148;
+    Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    const timers=new Map();
+    let serial=0;
+    setInterval=fn=>{timers.set(++serial,fn);return serial;};
+    clearInterval=id=>timers.delete(id);
+    const tick=()=>timers.get(simTimer)();
+    const el=id=>document.getElementById(id);
+    const choices=()=>tacticOptions().map(o=>o.key);
+    renderMatchSetup=renderHome=renderScoutScreen=()=>{};
+    ${code}
+  `);
+}
+
+test('incomplete lineups, invalid orders and missing starters do not start a match',()=>{
+  matchCase(`
+    const first=lineup[0],ace=rotation[0];
+    lineup[0]=null;startGame(opp);assert.equal(gs,null);
+    lineup[0]=first;battingOrder[0]=1;startGame(opp);assert.equal(gs,null);
+    battingOrder[0]=0;rotation[0]=null;startGame(opp);assert.equal(gs,null);
+    rotation[0]=ace;startGame(opp);assert.equal(gs.myBatters.length,9);
+    assert.equal(gs.myPitchers[0].name,ace.name);
+  `);
+});
+
+test('only the defending pitcher loses stamina and can trigger a change',()=>{
+  matchCase(`
+    pickPlayAdvanced=()=>'k';
+    for(const half of ['top','bottom']){
+      startGame(opp);
+      gs.half=half;
+      const own=gs.myPitchers[0],other=gs.oppPitchers[0];
+      const [def,rest]=half==='top'?[other,own]:[own,other];
+      rest.stamina=5;simNext();
+      assert.equal(rest.stamina,5);
+      assert.equal(gs.myPitIdx+gs.oppPitIdx,0);
+      def.stamina=16;rest.stamina=100;simNext();
+      assert.equal(gs.myPitIdx,Number(half==='bottom'));
+      assert.equal(gs.oppPitIdx,Number(half==='top'));
+      assert.equal(rest.stamina,100);
+      closeGame();
+    }
+  `);
+});
+
+test('pinch hits keep both batting lines and no substitute returns to the bench',()=>{
+  matchCase(`
+    startGame(opp);
+    const starter=gs.myBatters[0];
+    Object.assign(starter,{pa:3,ab:3,h:2,hr:1,rbi:2});
+    gs.inning=9;gs.scores=[0,1];
+    starter.atBatOvr=45;
+    gs.myBench[0].atBatOvr=99;
+    const ph=maybePinchHit(true);
+    assert(ph);
+    assert.equal(ph.ab+ph.h+ph.hr+ph.rbi,0);
+    assert(!gs.myBench.includes(ph));
+    assert.equal(starter.h,2);
+    pickPlayAdvanced=()=>'h1';simNext('normal');
+    assert.equal(ph.h,1);assert.equal(ph.ab,1);
+    assert.equal(gs.myBox.length,10);
+    endGame();
+    assert(el('gr-box').innerHTML.includes(starter.name));
+    assert(el('gr-box').innerHTML.includes('代打 · '+ph.name));
+    const after=[gems,matchCount].join();
+    endGame();assert.equal([gems,matchCount].join(),after);
+  `);
+});
+
+test('runner conservation on ground outs and no run on a force third out',()=>{
+  matchCase(`
+    startGame(opp);
+    const runners=gs.myBatters.slice(1,4);
+    for(const kind of ['go','dp']){
+      for(let mask=0;mask<8;mask++){
+        for(let outs=0;outs<2;outs++){
+          gs.outs=outs;
+          gs.bases=runners.map((r,i)=>mask&(1<<i)?r:null);
+          const before=gs.bases.filter(Boolean).length;
+          const {scored}=kind==='dp'?resolveDoublePlay():resolveGroundOut();
+          assert.equal(scored+gs.bases.filter(Boolean).length+gs.outs-outs-1,before);
+          if(gs.outs===3)assert.equal(scored,0);
+        }
+      }
+    }
+    gs.outs=1;gs.bases=runners;Math.random=()=>0;
+    pickPlayAdvanced=()=>'dp';simNext('normal');
+    assert.equal(gs.half,'bottom');assert.equal(gs.scores[0],0);
+  `);
+});
+
+test('all national effects apply to their roles and preview matches the first pitch',()=>{
+  matchCase(`
+    const fielder={...lineup[0],ovr:80},pitcher={...rotation[0],ovr:80};
+    for(const nation of NATIONS){
+      myNation=nation.id;
+      const home={...fielder,nat:nation.flag};
+      const sp={...pitcher,nat:nation.flag};
+      assert.equal(matchPlayerOvr(home,'lineup',0),['tw','us'].includes(myNation)?84:80);
+      assert.equal(matchPlayerOvr(sp,'rotation',0),myNation==='tw'?84:80);
+      assert.equal(matchPlayerOvr(sp,'bullpen',0),({ve:86,pr:85,tw:84})[myNation]||80);
+      if(myNation==='tw')assert.equal(matchPlayerOvr({...home,nat:'other'},'lineup',0),80);
+      collection=getNationStarterPlayers(myNation,nation.legends[0]);autoSetLineup(collection);
+      const preview=getMyMatchPreviewRatings();
+      startGame(opp);
+      assert.equal(gs.myStr,preview.batOvr);
+      assert.equal(gs.myPitStr,preview.pitOvr);
+      assert.equal(gs.myTeamOvr,preview.overall);
+      closeGame();
+    }
+    startGame(opp);
+    myNation=null;const base=playProbabilities();
+    for(const team of ['do','cu']){
+      myNation=team;assert(playProbabilities().hr>base.hr);
+    }
+    gs.half='bottom';myNation=null;
+    const normal=playProbabilities();
+    for(const team of ['jp','kr']){
+      myNation=team;assert(playProbabilities().h1<normal.h1);
+    }
+  `);
+});
+
+test('each skill has a rule or nation label and the displayed odds use actual weights',()=>{
+  matchCase(`
+    for(const p of ALL_PLAYERS)for(const skill of p.skills){
+      const rule=skillRule(skill);
+      if(!rule)assert(NATIONS.some(n=>n.name===skill.n),skill.n);
+      else assert(rule[1]>0&&SKILL_LABELS[rule[0]],skill.n);
+      assert.doesNotMatch(matchSkillText(skill),/undefined|NaN/);
+    }
+    startGame(opp);
+    const b=getCurBatter(true),p=getCurPitcher(true);
+    b.skills={};p.skills={};
+    const normal=playProbabilities();
+    b.skills={hr:8};assert(playProbabilities().hr>normal.hr);
+    b.skills={retro:30};b.year=gs.opp.era;assert(playProbabilities().h1>normal.h1);
+    b.year=0;assert.equal(playProbabilities().h1,normal.h1);
+    p.skills={ground:40};assert(playProbabilities().go>normal.go);
+    p.skills={control:10};assert(playProbabilities().bb<normal.bb);
+    p.skills={k:7};assert(playProbabilities().k>normal.k);
+    p.skills={};b.skills={steal:7};
+    assert(stealProbability(b,true)>stealProbability({...b,skills:{}},true));
+    assert.equal(playProbabilities().dp,0);
+    updateFormula();
+    assert(el('gs-formula').innerHTML.includes(Math.round(normal.hr*100)+'%'));
+  `);
+});
+
+test('manager choices enforce base state, preserve batting order and prevent recycled pitchers',()=>{
+  matchCase(`
+    startGame(opp);
+    openTactics();
+    assert(!choices().includes('steal')&&!choices().includes('bunt'));
+    chooseTactic('walk');assert(gs.decision);
+    const replacement=gs.myBench[1];
+    chooseTactic('pinch',1);
+    assert.equal(getCurBatter(true),replacement);assert(!choices().includes('pinch'));
+    gs.bases[0]=gs.myBatters[8];
+    Math.random=()=>0;
+    chooseTactic('steal');
+    assert.equal(gs.myBatterIdx,0);assert(gs.bases[1]);assert.equal(gs.bases[0],null);
+    openTactics();chooseTactic('bunt');assert.equal(gs.outs,1);
+    assert(gs.bases[2]);assert.equal(replacement.ab,0);
+    gs.outs=2;openTactics();assert(!choices().includes('bunt'));
+    el('gs-tactic-close').onclick();
+    gs.outs=0;gs.half='bottom';openTactics();
+    assert(choices().includes('infield'));
+    const selected=gs.myPitchers[4],unused=gs.myPitchers[1];
+    chooseTactic('relieve',4);assert.equal(getCurPitcher(false),selected);
+    assert.equal(gs.myPitchers[2],unused);assert(!choices().includes('relieve'));
+    chooseTactic('walk');assert.equal(selected.stamina,100);assert.equal(gs.stats.oppBB,1);
+    openTactics();assert(!choices().includes('walk'));
+    chooseTactic('relieve',0);assert.equal(getCurPitcher(false),selected);
+  `);
+});
+
+test('key simulation pauses once per half, resumes and cleans up on exit and rematch',()=>{
+  matchCase(`
+    startGame(opp);
+    gs.inning=7;gs.bases[1]=gs.myBatters[8];gs.scores=[0,1];
+    pickPlayAdvanced=()=>'k';
+    simAuto(true);simAuto(true);assert.equal(timers.size,1);
+    tick();assert(gs.decision);assert.equal(timers.size,0);
+    assert(!el('gs-tactics').hidden);assert(el('gb-next').disabled);
+    simNext();assert.equal(gs.outs,0);
+    el('gs-options').children[0].onclick();
+    assert.equal(gs.outs,1);assert.equal(timers.size,1);
+    tick();assert.equal(gs.outs,2);assert(!gs.decision);
+    closeGame();assert.equal(timers.size,0);assert(el('gs-tactics').hidden);
+    startGame(opp);gs.inning=9;gs.half='bottom';gs.outs=2;gs.scores=[1,0];
+    simAuto();tick();assert(gs.done);assert.equal(timers.size,0);
+    resetGame();assert.equal(gs.inning,1);assert(!gs.decision);
+    assert(!el('gb-manage').disabled);
+  `);
+});
+
+test('one free standard draw advances its own pity and both missions, even at zero gems',()=>{
+  matchCase(`
+    selPack='legend';packPity.std=89;packPity.legend=27;gems=0;
+    showSinglePullAnim=()=>{};
+    drawDailyCard();
+    assert.equal(pullHistory.length,1);assert.equal(pullHistory[0].rar,'h');
+    assert.equal(packPity.std,0);assert.equal(packPity.legend,27);
+    assert.equal(selPack,'legend');assert.equal(rewardState().daily.pull,1);
+    assert.equal(rewardState().weekly.pull,1);
+    const after=gems;
+    drawDailyCard();assert(loadFromSlot(AUTO_SLOT));drawDailyCard();
+    assert.equal(pullHistory.length,1);assert.equal(gems,after);
+    assert.equal(rewardState().daily.free,true);
+    doChangeNation();assert(loadFromSlot(AUTO_SLOT));
+    assert.equal(rewardState().daily.free,true);
+  `);
+});
+
+test('paid draws retain normal prices and the free draw cannot buy a ten pack',()=>{
+  matchCase(`
+    showSinglePullAnim=showTenPullAnim=()=>{};
+    const pool=ALL_PLAYERS.filter(p=>!collection.includes(p)).slice(0,11);
+    let drawn=0;
+    GachaEngine.draw=({count})=>({cards:pool.slice(drawn,drawn+=count),pity:drawn});
+    gems=3000;
+    doPull(10,true);assert.equal(drawn,0);
+    doPull(1);assert.equal(gems,2700);
+    doPull(10);assert.equal(gems,0);
+    doPull(1);assert.equal(drawn,11);
+    assert.equal(rewardState().daily.pull,3);
+    assert.equal(rewardState().weekly.pull,11);
+    assert(!rewardState().daily.free);
+    for(let repeat=0;repeat<2;repeat++)claimReward('daily',0,'今日抽卡');
+    assert.equal(gems,30);
+  `);
+});
+
+test('local midnight and Monday reset their own periods, including New Year',()=>{
+  game()(`
+    const sun=rewardState(new Date(2023,11,31,23,59));
+    sun.daily.free=true;sun.weekly.match=4;sun.first.push('season');sun.chests.push(3);
+    const mon=rewardState(new Date(2024,0,1,0,0));
+    assert(!mon.daily.free);assert.equal(mon.weekly.match,0);
+    mon.daily.pull=2;mon.weekly.match=1;
+    const tue=rewardState(new Date(2024,0,2));
+    assert.equal(tue.daily.pull,0);assert.equal(tue.weekly.match,1);
+    assert(tue.first.includes('season')&&tue.chests.includes(3));
+    assert.equal(rewardState(new Date(2024,0,8)).weekly.match,0);
+  `);
+});
+
+test('legacy daily flags and journey wins migrate without extra automatic payouts',()=>{
+  matchCase(`
+    const old=buildSaveable();delete old.rewards;
+    old.journeyProgress={[getJourneyKey(opp)]:3,unknown:99};
+    localStorage.setItem('dn_daily',JSON.stringify({date:new Date().toDateString(),
+      pull:3,match:1,coach:false,claimed:[true,false,false]}));
+    restoreSave(old);
+    const before=gems;
+    claimReward('daily',0,'今日抽卡');assert.equal(gems,before);
+    claimReward('daily',1,'完成一場比賽');assert.equal(gems,before+50);
+    assert.equal(rewardRows(rewardState()).stars,3);
+    const collect=()=>claimReward('journey',0,'補領 1 隊首勝');
+    collect();collect();assert.equal(gems,before+150);
+    assert(loadFromSlot(AUTO_SLOT));collect();
+    assert.equal(gems,before+150);
+    assert.equal(recordMatchRewards(true,getJourneyKey(opp)),0);
+    assert.equal(rewardRows(rewardState()).rows.journey[0].n,'3 星寶箱');
+    claimReward('journey',0,'3 星寶箱');assert.equal(gems,before+200);
+    assert(loadFromSlot(AUTO_SLOT));claimReward('journey',0,'3 星寶箱');
+    assert.equal(gems,before+200);
+  `);
+});
+
+test('completed matches alone count, wins and stars are not farmed through replays',()=>{
+  matchCase(`
+    const before=gems;
+    startGame(opp);closeGame();
+    assert.equal(rewardState().weekly.match,0);
+    const finish=(a,b,opponent=opp)=>{
+      startGame(opponent);gs.scores=[a,b];gs.stats.myHR=0;
+      endGame();endGame();closeGame();
+    };
+    finish(0,1);assert.equal(gems,before);
+    finish(2,1);assert.equal(gems,before+200);
+    assert(loadFromSlot(AUTO_SLOT));
+    finish(7,2);finish(2,1);assert.equal(gems,before+400);
+    assert.equal(journeyRewards(rewardState()).stars,3);
+    finish(3,2,{...opp,_challengeType:'dynasty',_dynastyKey:'test'});
+    assert.equal(gems,before+650);assert.equal(rewardState().first.length,1);
+    assert.equal(rewardState().weekly.match,5);assert.equal(rewardState().weekly.win,4);
+    claimReward('weekly',0,'完成 5 場比賽');claimReward('weekly',1,'贏得 3 場比賽');
+    claimReward('weekly',2,'累積抽卡 5 次');
+    assert.equal(gems,before+850);
+    assert(loadFromSlot(AUTO_SLOT));claimReward('weekly',0,'完成 5 場比賽');
+    assert.equal(gems,before+850);
+  `);
+});
+
+test('failed writes roll back card history, pity, wallet, reward progress and claims',()=>{
+  matchCase(`
+    const before=collection.length,balance=gems;
+    rewardState().daily.match=1;
+    saveToSlot=()=>false;
+    drawDailyCard();doPull(10);
+    assert.equal(collection.length,before);assert.equal(pullHistory.length,0);
+    assert.equal(packPity.std,0);assert.equal(gems,balance);
+    assert(!rewardState().daily.free);assert.equal(rewardState().weekly.pull,0);
+    claimReward('daily',1,'完成一場比賽');
+    assert(!rewardState().daily.claimed.includes(1));assert.equal(gems,balance);
+  `);
+});
+
+test('the final chest is reachable with every national team and ignores invalid keys',()=>{
+  game()(`
+    for(const n of NATIONS){
+      myNation=n.id;
+      journeyProgress=Object.fromEntries(PLAYABLE_WBC_ERAS.flatMap(e=>e.teams.map(t=>[getJourneyKey(t),3])));
+      const r=rewardState();
+      const {stars,unpaid}=journeyRewards(r);
+      assert(stars>=STAR_CHESTS.at(-1)[0]);
+      assert.equal(stars,new Set(unpaid).size*3);
+      journeyProgress={};
+    }
+  `);
+});
+
+test('growth is earned once per completed game, including pinch hitters and relievers',()=>{
+  matchCase(`
+    pickPlayAdvanced=()=>'k';
+    startGame(opp);
+    const starter=gs.myBatters[0],unused=gs.myBench[1];
+    const reserve=replaceBatter(true,0);
+    for(let i=0;i<4;i++)simNext('normal');
+    const sp=gs.myPitchers[0],rp=gs.myPitchers[1];
+    openTactics();chooseTactic('relieve',1);chooseTactic('walk');
+    assert.equal(rp.stamina,100);assert.equal(rp.faced,1);
+    gs.scores=[3,1];endGame();endGame();
+    const xpOf=profile=>cardGrowth(getOwnedPlayer({id:profile.cardId})).xp;
+    assert.equal(xpOf(starter),0);assert.equal(xpOf(unused),0);
+    assert.equal(xpOf(reserve),25);assert.equal(xpOf(sp),25);assert.equal(xpOf(rp),25);
+    assert.equal(xpOf(gs.myPitchers[2]),0);
+    assert(team().every(p=>collection.includes(p)));
+    assert.equal(collection.filter(p=>p.xp).length,5);
+  `);
+});
+
+test('quitting grants no training and the selected reserve can train without playing',()=>{
+  matchCase(`
+    GameState.focusId=rotation[4].id;
+    pickPlayAdvanced=()=>'k';
+    startGame(opp);simNext('normal');closeGame();
+    assert(collection.every(p=>!p.xp));
+    startGame(opp);simNext('normal');gs.scores=[0,2];endGame();
+    assert.equal(trainingFocus().xp,10);assert.equal(rotation[4],trainingFocus());
+    assert.equal(lineup[0].xp,20);assert(!lineup[1].xp);
+    assert(loadFromSlot(AUTO_SLOT));assert.equal(trainingFocus().xp,10);
+    GameState.focusId=lineup[0].id;
+    startGame(opp);simNext('normal');gs.scores=[1,0];endGame();
+    assert.equal(lineup[0].xp,55);assert.equal(rotation[4].xp,10);
+    assert.equal(cardGrowth(lineup[0]).level,2);
+  `);
+});
+
+test('each XP threshold adds exactly one capped point and never alters the catalog',()=>{
+  game()(`
+    const before=JSON.stringify(ALL_PLAYERS);
+    for(const base of ALL_PLAYERS){
+      let current=base;
+      for(const [i,xp] of TRAINING.thresholds.entries()){
+        current=trainedCard(current,xp);
+        assert.equal(cardGrowth(current).level,i+1);
+        assert.equal(current.ovr,Math.min(99,base.ovr+i));
+        for(let j=0;j<(base.pit?5:6);j++){
+          assert.equal(getAbilityValue(current,j),Math.min(99,getAbilityValue(base,j)+i));
+        }
+        if(i>0)assert.equal(cardGrowth({xp:xp-1}).level,i);
+      }
+    }
+    assert.equal(before,JSON.stringify(ALL_PLAYERS));
+  `);
+});
+
+test('trained abilities reach the next matchup while the opponent uses the base card',()=>{
+  matchCase(`
+    const bat=lineup[0],sp=rotation[0];
+    const save=buildSaveable();
+    save.collection.forEach(ref=>ref.xp=180);
+    for(let i=0;i<5;i++)restoreSave(i?buildSaveable():save);
+    assert.equal(lineup[0].ovr,Math.min(99,bat.ovr+3));
+    assert.equal(rotation[0].ovr,Math.min(99,sp.ovr+3));
+    assert(team().every(p=>collection.includes(p)));
+    startGame(opp);
+    assert.equal(gs.myBatters[0].contact,Math.min(99,bat.stats[0]+3));
+    assert.equal(gs.myPitchers[0].control,Math.min(99,sp.stats[1]+3));
+    assert.equal(gs.myPitchers[0].ovr,getMyMatchPreviewRatings().pitOvr);
+    const original=PLAYER_ID_MAP.get(bat.id);
+    assert.equal(original.stats[0],bat.stats[0]);
+    assert.equal(buildBatterProfile({player:original}).contact,bat.stats[0]);
+    assert.equal(gs.myBatters[0].ovr,matchPlayerOvr(lineup[0],'lineup',0));
+    assert.equal(getEffectiveOvr(lineup[0],'lineup',0),lineup[0].ovr);
+  `);
+});
+
+test('XP and focus follow card IDs across saves, not names, slots or roster position',()=>{
+  matchCase(`
+    const old=buildSaveable();
+    for(const p of old.collection)delete p.xp;
+    delete old.focusId;
+    old._ver='v6';
+    restoreSave(old);
+    assert(collection.every(p=>cardGrowth(p).level===1));
+    const one=ALL_PLAYERS.find(p=>ALL_PLAYERS.some(q=>q.name===p.name&&q.year!==p.year));
+    const other=ALL_PLAYERS.find(q=>q.name===one.name&&q.id!==one.id);
+    const next=buildSaveable();
+    next.collection=[buildPlayerRef(one,{xp:80}),buildPlayerRef(other,{xp:20})];
+    next.focusId=one.id;
+    restoreSave(next);
+    assert.equal(trainingFocus().xp,80);
+    assert.equal(getOwnedPlayer(other).xp,20);
+    saveToSlot(1);
+    restoreSave(old);
+    assert(!trainingFocus());assert(collection.every(p=>!p.xp));
+    assert(loadFromSlot(1));assert.equal(trainingFocus().id,one.id);
+    assert.equal(trainingFocus().xp,80);assert.equal(getOwnedPlayer(other).xp,20);
+  `);
+});
+
+test('malformed XP and invalid focus are ignored, reaching the cap releases focus',()=>{
+  matchCase(`
+    const input=buildSaveable();
+    input.focusId='missing';
+    for(const [i,v] of [-1,'55',false,10.4,99999].entries())input.collection[i].xp=v;
+    restoreSave(input);
+    assert(!trainingFocus());assert(collection.slice(0,4).every(p=>p.xp===0));
+    assert.equal(collection[4].xp,400);
+    const target=rotation[4].id;
+    input.collection.find(p=>p.id===target).xp=399;input.focusId=target;
+    restoreSave(input);
+    startGame(opp);gs.scores=[0,1];endGame();
+    assert.equal(rotation[4].xp,400);
+    assert.equal(GameState.focusId,null);
+    assert(loadFromSlot(AUTO_SLOT));assert(!trainingFocus());
+    assert.equal(rotation[4].xp,400);
+  `);
+});
+
+test('new game clears XP and focus along with the collection, retaining rewards',()=>{
+  matchCase(`
+    GameState.focusId=rotation[4].id;
+    rewardState().daily.free=true;
+    startGame(opp);gs.scores=[0,1];endGame();closeGame();
+    assert.equal(trainingFocus().xp,10);
+    const oldGems=gems;
+    doChangeNation();assert(loadFromSlot(AUTO_SLOT));
+    assert.equal(GameState.focusId,null);assert.equal(collection.length,0);
+    startTaiwan();assert(collection.every(p=>!p.xp));
+    assert.equal(gems,oldGems);assert(rewardState().daily.free);
+  `);
+});
+
+test('WBC: all eight playable nations can win a complete 20-team, 47-game bracket',()=>{
+  game()(`
+    for(const n of NATIONS){
+      myNation=n.id;
+      GameState.wbc=WBC2026.makeSeason(myNation,111);
+      let v=WBC2026.current();
+      while(v.next){
+        const op=WBC2026.opponent();
+        assert(v.mine.length<7);
+        v=WBC2026.record({opp:op,scores:[4,1],defensiveOuts:[27,27]});
+        assert(!WBC2026.matches(op));
+      }
+      assert.equal(v.champion,myNation);assert.equal(v.finish,'世界冠軍');
+      assert.equal(v.mine.length,7);assert.equal(v.games.length,47);
+      assert.equal(WBC2026.opponent(),null);
+      assert.equal(new Set(v.games.map(g=>g.id)).size,47);
+      assert(v.games.every(g=>g.x!==g.y&&g.oa>0&&g.ob>0));
+      assert.equal(new Set(Object.values(v.tables).flat().map(t=>t.id)).size,20);
+      for(const [pool,table] of Object.entries(v.tables)){
+        assert(table.every(t=>t.w+t.l===4));
+        const pairs=v.games.filter(g=>g.pool===pool).map(g=>[g.a,g.b].sort().join('-'));
+        assert.equal(new Set(pairs).size,10);
+      }
+      const {A,B,C,D}=v.tables;
+      const draw=[[A[0],B[1]],[D[0],C[1]],[B[0],A[1]],[C[0],D[1]]];
+      const ko=v.games.slice(40);
+      assert.deepEqual(ko.slice(0,4).map(g=>[g.a,g.b]),draw.map(pair=>pair.map(t=>t.id)));
+      const advance=g=>g.x>g.y?g.a:g.b;
+      assert.deepEqual(ko.slice(4).flatMap(g=>[g.a,g.b]),ko.slice(0,6).map(advance));
+      assert.equal(advance(ko[6]),myNation);
+    }
+  `);
+});
+
+test('WBC: elimination at each stage finishes the bracket without extra human matches',()=>{
+  matchCase(`
+    for(let loss=0;loss<4;loss++){
+      GameState.wbc=WBC2026.makeSeason('tw',90210);
+      let view=WBC2026.current();
+      while(view.next){
+        view=WBC2026.record({opp:WBC2026.opponent(),scores:view.next.stage===loss?[0,3]:[5,2],defensiveOuts:[27,27]});
+      }
+      assert.equal(view.mine.length,4+loss);
+      assert.equal(view.games.length,47);assert.notEqual(view.champion,'tw');
+      assert.equal(view.finish,['預賽止步','八強止步','四強止步','亞軍'][loss]);
+      assert.equal(GameState.wbc.results.slice(0,4).map(g=>g.rival).join(),'au,jp,cz,kr');
+      assert.deepEqual(WBC2026.current(),view);
+    }
+  `);
+});
+
+test('WBC: three-way pool tie uses runs allowed per defensive out in mutual games',()=>{
+  game()(`
+    const games=[];
+    const add=(a,b,x=1,y=0,oa=27,ob=27)=>games.push({pool:'C',a,b,x,y,oa,ob});
+    for(const id of ['tw','kr','au']){add('jp',id);add(id,'cz');}
+    add('jp','cz');add('au','tw',3,0,27,24);add('tw','kr',5,4,30,30);add('kr','au',7,2,27,24);
+    const rows=WBC2026.rankings('C',games,0);
+    assert.equal(rows.map(t=>t.id).join(),'jp,kr,tw,au,cz');
+    assert.equal(rows[1].rate,7/57);assert.equal(rows[2].rate,7/54);assert.equal(rows[3].rate,7/51);
+  `);
+});
+
+test('WBC: closing is free, settling is idempotent and the next fixture survives reload',()=>{
+  matchCase(`
+    selMatchMode='wbc';
+    const before=gems;
+    WBC2026.play();const first=gs.opp;
+    assert(first.guest);assert.equal(gs.oppBatters.length,9);assert(gs.oppPitchers[0].ovr>0);
+    closeGame();assert.equal(gems,before);assert.equal(matchCount,0);
+    assert(WBC2026.matches(first));WBC2026.play();
+    gs.scores=[5,2];gs.defensiveOuts=[27,27];endGame();endGame();
+    assert.equal(gems,before+100);assert.equal(matchCount,1);
+    assert.equal(Object.keys(journeyProgress).length,0);
+    assert.equal(el('gr-again').textContent,'下一場');
+    const saved=JSON.stringify(WBC2026.current());
+    resetGame();assert.equal(gs.opp.rival,'jp');closeGame();
+    startGame(first);assert.equal(gs,null);
+    assert(loadFromSlot(AUTO_SLOT));assert.equal(JSON.stringify(WBC2026.current()),saved);
+    assert.equal(WBC2026.opponent().rival,'jp');
+  `);
+});
+
+test('WBC: old, cross-nation and malformed saves preserve the roster without resuming a bad fixture',()=>{
+  matchCase(`
+    const old=buildSaveable();delete old.wbc;
+    const roster=ids(team());
+    for(const wbc of [undefined,WBC2026.makeSeason('jp'),{nation:'tw',seed:19,results:[{id:'BAD'}]}]){
+      restoreSave(wbc?{...old,wbc}:old);
+      assert.equal(WBC2026.current(),null);assert.equal(ids(team()),roster);
+    }
+    selMatchMode='wbc';WBC2026.play();closeGame();assert(WBC2026.current());
+    doChangeNation();assert(loadFromSlot(AUTO_SLOT));assert.equal(GameState.wbc,null);
+  `);
+});
+
+test('WBC: the run rule applies only through the quarterfinals',()=>{
+  matchCase(`
+    const limit=WBC2026.mercy;
+    assert.equal(limit(0,4),Infinity);assert.equal(limit(1,5),15);assert.equal(limit(1,7),10);
+    assert.equal(limit(2,7),Infinity);assert.equal(limit(3,8),Infinity);
+    selMatchMode='wbc';WBC2026.play();pickPlayAdvanced=()=>'k';
+    gs.half='bottom';gs.inning=5;gs.outs=2;gs.scores=[15,0];gs.defensiveOuts=[14,15];
+    simNext('normal');assert(gs.done);assert.equal(GameState.wbc.results[0].oa,15);
+  `);
+});
+
+test('WBC: both halves of extra innings open with a runner on second',()=>{
+  matchCase(`
+    selMatchMode='wbc';WBC2026.play();pickPlayAdvanced=()=>'k';
+    gs.half='bottom';gs.inning=9;gs.outs=2;gs.scores=[1,1];gs.defensiveOuts=[26,27];
+    simNext('normal');assert.equal(gs.inning,10);assert.equal(gs.half,'top');assert(gs.bases[1]);
+    for(let i=0;i<3;i++)simNext('normal');
+    assert.equal(gs.half,'bottom');assert(gs.bases[1]);
+    pickPlayAdvanced=()=>'hr';simNext('normal');
+    assert(gs.done);assert.equal(gs.scores[1],3);
+    assert.equal(GameState.wbc.results[0].oa,27);assert.equal(GameState.wbc.results[0].ob,30);
+  `);
+});
+
+test('full games keep pitching changes realistic for both teams',()=>{
+  // 修正前曾因判斷到另一隊投手體力，單場換投 12 次。
+  matchCase(`
+    const changes={my:[],opp:[]},regulation={my:[],opp:[]};
+    for(const o of OPPS.filter(x=>x.flag!==getNationConfig(myNation).flag)){
+      for(let n=0;n<25;n++){
+        startGame(o);
+        let guard=0;
+        while(!gs.done&&guard++<600){gs.decision=null;simNext();}
+        assert(gs.done,'game finishes');
+        changes.my.push(gs.myPitIdx);changes.opp.push(gs.oppPitIdx);
+        if(gs.inning<=9){regulation.my.push(gs.myPitIdx);regulation.opp.push(gs.oppPitIdx);}
+        closeGame();
+      }
+    }
+    const avg=a=>a.reduce((s,v)=>s+v,0)/a.length;
+    for(const side of ['my','opp']){
+      assert(avg(changes[side])>=1&&avg(changes[side])<=5,side+' avg '+avg(changes[side]));
+      assert(Math.max(...regulation[side])<=6,side+' regulation max '+Math.max(...regulation[side]));
+    }
+  `);
+});
+
+test('breaking ball changes the duel and the stamina stat changes fatigue',()=>{
+  matchCase(`
+    startGame(opp);
+    gs.half='top';
+    const pitcher=getCurPitcher(true);
+    const base={...pitcher};
+    Object.assign(pitcher,{breakBall:60});
+    const weak=playProbabilities();
+    Object.assign(pitcher,{breakBall:95});
+    const strong=playProbabilities();
+    assert(strong.k>weak.k,'better breaking ball strikes out more');
+    assert(calcMatchSig().sig<(Object.assign(pitcher,{breakBall:60}),calcMatchSig().sig),'breaking ball lowers batter edge');
+    Object.assign(pitcher,base);
+    pickPlayAdvanced=()=>'h1';
+    const spend=endurance=>{
+      const p=getCurPitcher(gs.half==='top');
+      p.endurance=endurance;p.stamina=100;
+      gs.bases=[null,null,null];gs.outs=0;
+      simNext();
+      return 100-p.stamina;
+    };
+    assert(spend(95)<spend(60),'higher stamina stat tires slower');
+    closeGame();
+  `);
+});

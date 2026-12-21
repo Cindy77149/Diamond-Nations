@@ -93,7 +93,7 @@
       {"name": "David Ortiz", "year": 2006}, {"name": "David Ortiz", "year": 2009},
       {"name": "Cristopher Sánchez", "year": 2026}, {"name": "Sandy Alcantara"},
       {"name": "Pedro Martínez", "year": 2009},
-      {"name": "Johnny Cueto"}, {"name": "José De León", "year": 2026},
+      {"name": "Johnny Cueto"},
       {"name": "Fernando Rodney"}, {"name": "Luis García", "year": 2023}, {"name": "Hansel Robles"},
       {"name": "Albert Pujols"}
     ],
@@ -111,8 +111,7 @@
       {"name": "Miguel Cabrera"}, {"name": "Jose Altuve"}, {"name": "Luis Arraez"}, {"name": "Eugenio Suárez"}, {"name": "Gleyber Torres"},
       {"name": "Asdrúbal Cabrera"},
       {"name": "Maikel Garcia", "year": 2026}, {"name": "Ronald Acuña Jr."}, {"name": "Jackson Chourio"},
-      {"name": "Pablo López"}, {"name": "Luis Severino"}, {"name": "José Berríos"}, {"name": "Eduardo Rodriguez", "year": 2026},
-      {"name": "Gregory Soto"}, {"name": "Héctor Neris"}, {"name": "Roansy Contreras"}, {"name": "Albert Abreu"}
+      {"name": "Pablo López"}, {"name": "Eduardo Rodriguez", "year": 2026}
     ],
     "legends": ["Miguel Cabrera [2006 傳奇]", "Omar Vizquel [2006 傳奇]", "Félix Hernández [2009 傳奇]"]
   },

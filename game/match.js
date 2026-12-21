@@ -22,9 +22,6 @@ function backToJourneyEras(){
 function getDynastyKey(opp){
   return `${opp._eraYear||opp.era||'na'}|${opp.name}`;
 }
-function getJourneyKey(opp){
-  return `${opp._eraYear||opp.era||opp.era||'na'}|${opp.name}`;
-}
 function getMatchRosterKey(opp){
   return `${opp._challengeType||'journey'}|${opp._eraYear||opp.era||'na'}|${opp.name}`;
 }
@@ -50,25 +47,135 @@ function toggleMatchRoster(key){
 }
 function setMatchMode(mode){
   selMatchMode=selMatchMode===mode?null:mode;
+  if(mode==='wbc')WBC2026.resetView();
   if(!selMatchMode)expandedMatchRosterKey=null;
   renderMatchSetup();
 }
+function matchPlayerOvr(player,type,index,coachPercent=0){
+  const team=NATION_EFFECTS[myNation]||{};
+  const local=player.nat===getNationConfig(myNation)?.flag;
+  const bonus=(local?team.home||0:0)+
+    (type==='bullpen'?team.relief||0:!isPitcherPlayer(player)?team.bat||0:0);
+  return applyCoachRating(getEffectiveOvr(player,type,index),coachPercent+bonus);
+}
+
+// type 是結算事件，值為相對權重百分比。原本沒有量化的傳奇技能使用有限值。
+const MATCH_SKILLS={
+  '精準打擊':['hit'], '速度型球員':['steal'], '長打砲火':['hr'], '選球高手':['reach'],
+  '中繼橋樑':['reliefFit'], '穩定出賽':['fit'], '先發王牌':['ace'],
+  '精密控球':['control',10], '三振利器':['k'], '壓制型投球':['suppress'], '終結者':['save'],
+  '復古印記':['retro',30], '鐵血隊長':['defense',20], '護國神柱':['hit',18],
+  '伸卡地獄':['ground',40], '台灣驕傲':['suppress',8], '安打之神':['hit',22],
+  '大心臟':['behind',24], '安打紀錄':['hit',22], '超音速跑壘':['steal',25],
+  '螺旋球':['k',24], 'WBC MVP':['latePitch',25], '二刀流':['twoWay',15],
+  '決賽終結者':['latePitch',30], '全壘打王':['hr',40], '韓國英雄':['spirit',20],
+  '旅美先驅':['suppress',10], '壓制力':['k',40], '精準控球':['control',30],
+  '變化球大師':['k',40], '洋基隊長':['captain',15], '黃金手套':['defense',18],
+  '完美揮棒':['hr',35], '中外野霸主':['fieldSpeed',16], '鬥士精神':['latePitch',25],
+  '地滾球製造機':['dp',40], '機器人':['risp',25], '長打之王':['hr',40],
+  'Big Papi':['risp',25], '逆境英雄':['behind',30], '支配者':['suppress',15],
+  '三振藝術':['k',40], '三冠王':['reach',18], '右打之神':['hr',35],
+  '守備藝術':['defense',20], '黃金手套之神':['ground',20], '委內瑞拉之王':['suppress',12],
+  'Cy Young 等級':['control',25], '古巴之鷹':['hit',18], '三屆老將':['lateBat',40],
+  '工具型天才':['powerSpeed',18], '砲轟外野':['hr',40], '古巴傳承':['extra',25],
+  '新人王':['hit',15], '五工具球員':['powerSpeed',20], '波多黎各隊長':['captain',15],
+  '左打大砲':['hr',40], '波多黎各砲手':['risp',40], '本壘守護神':['arm',25],
+  '捕手之王':['catch',8],
+};
+const SKILL_LABELS={
+  hit:'安打',steal:'盜壘成功',hr:'全壘打',reach:'安打與保送',reliefFit:'後援體力消耗',
+  fit:'體力消耗',ace:'先發投球威力',control:'對手保送',k:'三振',suppress:'對手安打與保送',
+  save:'第九局起領先 1–3 分時壓制',retro:'同屆對戰時安打或三振',defense:'全隊守備',
+  ground:'製造滾地球',behind:'落後時安打',latePitch:'七局起分差兩分內壓制',
+  twoWay:'投球三振或打擊安打',spirit:'七局起分差兩分內全隊安打',captain:'全隊安打',
+  fieldSpeed:'守備及盜壘成功',dp:'雙殺',risp:'得點圈安打',lateBat:'七局起分差兩分內安打',
+  powerSpeed:'長打及盜壘成功',extra:'長打',arm:'對手盜壘成功',catch:'對手安打與保送',
+};
+function skillRule(skill){
+  const rule=MATCH_SKILLS[skill.n];
+  if(!rule)return null;
+  return [rule[0],rule[1]??(Number(skill.d.match(/(\d+)%/)?.[1])||0)];
+}
+function matchSkillText(skill){
+  const rule=skillRule(skill);
+  if(!rule){
+    const nation=NATIONS.find(n=>n.name===skill.n);
+    return nation?'代表'+nation.name+'時適用國家加成，不重複計算':skill.d;
+  }
+  const [key,value]=rule;
+  const lower=['control','suppress','arm','catch','fit','reliefFit'].includes(key);
+  const unit=['fit','reliefFit','defense','ace'].includes(key)?'':'權重';
+  return SKILL_LABELS[key]+unit+' '+(lower?'−':'+')+value+'%';
+}
+function playerSkills(player){
+  const skills={};
+  for(const item of player?.skills||[]){
+    const rule=skillRule(item);
+    if(rule)skills[rule[0]]=rule[1];
+  }
+  return skills;
+}
+function fieldSkills(players){
+  // 同類光環僅取場上最強者。代打換人後同步更新。
+  const result={};
+  for(const {skills:s={}} of players){
+    for(const k of ['defense','arm','catch','captain','spirit','ground']){
+      result[k]=Math.max(result[k]||0,s[k]||0,k==='defense'?s.fieldSpeed||0:0);
+    }
+  }
+  return result;
+}
+function matchupContext(){
+  const top=gs.half==='top';
+  const isLate=gs.inning>=7&&Math.abs(gs.scores[0]-gs.scores[1])<=2;
+  const offense=top?gs.myField:gs.oppField;
+  const defense=top?gs.oppField:gs.myField;
+  return {top,isLate,offense,defense};
+}
+function adjustedWeights(weights,batter,pitcher,action){
+  const {top,isLate,offense,defense}=matchupContext();
+  const b=batter.skills||{},p=pitcher.skills||{};
+  const historical=year=>year&&Number(year)===Number(gs.opp._eraYear??gs.opp.era??gs.opp.year);
+  const trailing=getOffenseScore(top)<getDefenseScore(top);
+  const lead=getDefenseScore(top)-getOffenseScore(top);
+  const saveSituation=gs.inning>=9&&lead>0&&lead<=3;
+  const team=NATION_EFFECTS[myNation]||{};
+  const hit=(b.hit||0)+(b.twoWay||0)+(trailing?b.behind||0:0)+
+    (gs.bases[1]||gs.bases[2]?b.risp||0:0)+(historical(batter.year)?b.retro||0:0)+
+    (isLate?(b.lateBat||0)+(offense.spirit||0):0)+(offense.captain||0);
+  const pressure=(p.suppress||0)+(defense.catch||0)+(top?0:team.suppress||0);
+  const extra=(top?team.extra||0:0)+(b.extra||0)+(b.powerSpeed||0);
+  const pitching=(isLate?p.latePitch||0:0)+(saveSituation?p.save||0:0);
+  const boost=n=>1+Math.min(n,100)/100;
+  const suppress=n=>1-Math.min(n,60)/100;
+  const onBase=boost(b.reach||0)*suppress(pressure);
+  // 不創造原本機率為零的事件，例如空壘雙殺。
+  for(const t of ['h1','h2','h3','hr'])weights[t]*=boost(hit)*onBase;
+  for(const t of ['h2','h3','hr'])weights[t]*=boost(extra);
+  weights.hr*=boost(b.hr||0);
+  weights.bb*=onBase*suppress(p.control||0);
+  weights.k*=boost((p.k||0)+(p.twoWay||0)+(historical(pitcher.year)?p.retro||0:0));
+  const ground=boost((p.ground||0)+(defense.ground||0));
+  weights.go*=ground;
+  weights.dp*=ground*boost(p.dp||0);
+  for(const t of ['go','fo','dp','k'])weights[t]*=boost(pitching);
+  if(action==='power'){
+    weights.hr*=1.65;weights.h2*=1.25;weights.k*=1.32;weights.h1*=.82;
+  }else if(action==='attack'){
+    weights.bb*=.5;weights.k*=1.25;weights.hr*=1.35;weights.h2*=1.15;
+  }else if(action==='infield'){
+    weights.go*=1.30;weights.h1*=1.20;weights.dp*=.6;
+  }
+  return weights;
+}
+
 function getMyMatchPreviewRatings(){
   const {batBonus,pitBonus,mgrBonus}=getCoachBonus();
-  const myBatSlots=battingOrder.map(lineupIdx=>lineup[lineupIdx]?{player:lineup[lineupIdx],idx:lineupIdx}:null).filter(Boolean);
-  const baseBatOvr=myBatSlots.length
-    ?Math.round(myBatSlots.reduce((sum,slot)=>sum+getEffectiveOvr(slot.player,'lineup',slot.idx),0)/myBatSlots.length)
-    :72;
-  const basePitOvr=rotation[0]
-    ?(getEffectiveOvr(rotation[0],'rotation',0)||72)
-    :72;
-  const batOvr=applyCoachRating(baseBatOvr,batBonus+mgrBonus);
-  const pitOvr=applyCoachRating(basePitOvr,pitBonus+mgrBonus);
-  return {
-    batOvr:clampRating(batOvr),
-    pitOvr:clampRating(pitOvr),
-    overall:clampRating(batOvr*.56+pitOvr*.44),
-  };
+  const slots=battingOrder.map(idx=>({player:lineup[idx],idx})).filter(s=>s.player);
+  const bats=slots.map(({player,idx})=>matchPlayerOvr(player,'lineup',idx,batBonus+mgrBonus));
+  const batOvr=bats.length?Math.round(bats.reduce((sum,v)=>sum+v,0)/bats.length):0;
+  const pitOvr=rotation[0]?matchPlayerOvr(rotation[0],'rotation',0,pitBonus+mgrBonus):0;
+  return {batOvr,pitOvr,overall:clampRating(batOvr*.56+pitOvr*.44)};
 }
 function getOpponentMatchPreviewRatings(opp){
   const roster=buildOpponentTeamFromYear(opp);
@@ -94,8 +201,13 @@ function getOpponentMatchPreviewRatings(opp){
 function renderMatchSetup(){
   const myPreview=getMyMatchPreviewRatings();
   const n=getNationConfig(myNation);
+  const summary=document.getElementById('match-effects');
+  if(summary)summary.textContent=n?n.name+' · '+matchNationLabel(n)+'　打線 '+myPreview.batOvr+' ／ 先發 '+myPreview.pitOvr:'';
   document.getElementById('match-mode-grid')?.classList.toggle('collapsed',!!selMatchMode);
-  ['journey','dynasty','special'].forEach(mode=>{
+  const season=WBC2026.current();
+  const hint=document.getElementById('wc-hint');
+  if(hint)hint.textContent=season?(season.finish?'本屆成績 · '+season.finish:'已完成 '+season.mine.length+' 場 · 繼續賽季'):'20 隊分組競賽，從預賽一路打到冠軍戰。';
+  ['journey','dynasty','wbc'].forEach(mode=>{
     document.getElementById('match-mode-'+mode)?.classList.toggle('active',selMatchMode===mode);
   });
   const detail=document.getElementById('match-detail');
@@ -166,22 +278,8 @@ function renderMatchSetup(){
           </div>
           <div class="dynasty-grid" id="dynasty-grid"></div>
         </div>`;
-    }else if(selMatchMode==='special'){
-      detail.innerHTML=`
-        <div class="special-event-card">
-          <div class="match-detail-top" style="margin-bottom:6px">
-            <div>
-              <div class="special-event-kicker">SPECIAL EVENT</div>
-              <div class="special-event-title">特別賽 即將開放</div>
-            </div>
-            <button class="match-detail-close" type="button" onclick="setMatchMode('special')" aria-label="關閉特別賽詳情">×</button>
-          </div>
-          <div class="special-event-copy">這裡之後可以放每日挑戰、限定規則賽與活動關卡。目前先保留成獨立模式入口。</div>
-          <div class="special-event-meta">
-            <div class="special-event-tag">COMING SOON</div>
-            <div class="opp-str" style="font-size:18px;color:#d4a017">EVENT</div>
-          </div>
-        </div>`;
+    }else if(selMatchMode==='wbc'){
+      WBC2026.render(detail);
     }else{
       detail.innerHTML='<div class="match-detail-empty">選擇上方一種模式，查看比賽詳情。</div>';
     }
@@ -194,7 +292,7 @@ function renderMatchSetup(){
     const ehdr=document.getElementById('era-header');
     if(ehdr&&curEra)ehdr.innerHTML=`<div class="era-header"><div class="era-champ-flag">${champTeam?champTeam.flag:uiIcon('trophy',{className:'trophy-icon'})}</div><div class="era-info"><div class="era-title">${curEra.label}</div><div class="era-desc">${curEra.desc}</div>${champTeam&&champTeam.mvp?`<div class="era-mvp icon-label">${uiIcon('medal')}當屆 MVP：${champTeam.mvp}</div>`:''}</div></div>`;
     const stageNote=document.getElementById('match-stage-note');
-    if(stageNote&&curEra)stageNote.textContent=`${curEra.year} 年代表強隊，逐一挑戰並建立你的征服紀錄`;
+    if(stageNote&&curEra)stageNote.textContent=`${curEra.year} 年 · 每隊首勝另得 ${FIRST_CLEAR_GEMS} 寶石，累積星數可回主頁開寶箱`;
   }
 
   const ol=document.getElementById('opp-list');
@@ -285,6 +383,25 @@ function renderMatchSetup(){
   }
 }
 function startGame(opp){
+  if(opp._challengeType==='wbc'&&!WBC2026.matches(opp))return;
+  if(gs&&!gs.done)return;
+  if(battingOrder.length!==9||new Set(battingOrder).size!==9||
+     Array.from(battingOrder).some(i=>!Number.isInteger(i)||i<0||i>8||!lineup[i]||isPitcherPlayer(lineup[i]))){
+    showSaveToast('請先在組隊排好 9 位野手與打序');return;
+  }
+  if(!rotation[0]||!isPitcherPlayer(rotation[0])){
+    showSaveToast('請先在輪值第一格安排先發投手');return;
+  }
+  if(getActiveBench().some(p=>p&&isPitcherPlayer(p))||
+     [...rotation,...getActiveBullpen()].some(p=>p&&!isPitcherPlayer(p))){
+    showSaveToast('請檢查投手與野手的配置');return;
+  }
+  const teamKeys=[...lineup,...bench,...rotation,...bullpen].filter(Boolean).map(getPlayerKey);
+  const ownedKeys=new Set(collection.map(getPlayerKey));
+  if(new Set(teamKeys).size!==teamKeys.length||teamKeys.some(key=>!ownedKeys.has(key))){
+    showSaveToast('陣容有重複或未收藏的球員，請重新編排');
+    return;
+  }
   const n=getNationConfig(myNation);
   const myFlag=n?n.flag:'🇹🇼';
   document.getElementById('gs-my-flag').textContent=myFlag;
@@ -293,50 +410,35 @@ function startGame(opp){
   ['gs-s1','gs-s2'].forEach(id=>document.getElementById(id).textContent='0');
   document.getElementById('gs-inn').textContent='第 1 局上';
   document.getElementById('gs-log').innerHTML='';
-  document.getElementById('gb-next').disabled=false;
-  document.getElementById('gb-auto').disabled=false;
+
   document.getElementById('game-result').classList.remove('show');
   const grBox=document.getElementById('gr-box');
   if(grBox)grBox.innerHTML='';
   const coachBonuses=getCoachBonus();
   const {batBonus,pitBonus,mgrBonus}=coachBonuses;
 
-  const myBatSlots=battingOrder.map(lineupIdx=>lineup[lineupIdx]?{player:lineup[lineupIdx],idx:lineupIdx}:null).filter(Boolean);
-  const baseBatOvr=myBatSlots.length>0
-    ?Math.round(myBatSlots.reduce((sum,slot)=>sum+getEffectiveOvr(slot.player,'lineup',slot.idx),0)/myBatSlots.length)
-    :72;
-  const basePitOvr=rotation[0]
-    ?(getEffectiveOvr(rotation[0],'rotation',0)||72)
-    :72;
-  const myBatOvr=applyCoachRating(baseBatOvr,batBonus+mgrBonus);
-  const myPitOvr=applyCoachRating(basePitOvr,pitBonus+mgrBonus);
-
-  const myBatters=myBatSlots.length>0
-    ?myBatSlots.map((slot,orderIdx)=>buildBatterProfile({
-      name:slot.player.name,
-      pos:slot.player.pos,
-      ovr:applyCoachRating(getEffectiveOvr(slot.player,'lineup',slot.idx),batBonus+mgrBonus),
-      player:slot.player,
-      slotIndex:orderIdx,
-    }))
-    :[buildBatterProfile({name:'打者A',pos:'OF',ovr:myBatOvr,slotIndex:0})];
+  const {batOvr:myBatOvr,pitOvr:myPitOvr}=getMyMatchPreviewRatings();
+  const myBatters=battingOrder.map((idx,orderIdx)=>{
+    const player=lineup[idx];
+    return buildBatterProfile({name:player.name,pos:player.pos,
+      ovr:matchPlayerOvr(player,'lineup',idx,batBonus+mgrBonus),player,slotIndex:orderIdx});
+  });
   const myBenchProfiles=getActiveBench()
     .filter(Boolean)
     .map((player,i)=>buildBatterProfile({
       name:player.name,
       pos:player.pos,
-      ovr:applyCoachRating(player.ovr,batBonus+mgrBonus),
+      ovr:matchPlayerOvr(player,'bench',i,batBonus+mgrBonus),
       player,
       slotIndex:9+i,
     }));
-  const mySP=rotation.map((p,i)=>p?buildPitcherProfile({name:p.name,ovr:applyCoachRating(getEffectiveOvr(p,'rotation',i)||75,pitBonus+mgrBonus),type:'SP',player:p}):null).filter(Boolean);
-  const myRP=getActiveBullpen().map((p,i)=>p?buildPitcherProfile({name:p.name,ovr:applyCoachRating(getEffectiveOvr(p,'bullpen',i),pitBonus+mgrBonus),type:hasPos(p,'CP')?'CP':'RP',player:p}):null).filter(Boolean);
+  const mySP=rotation.map((p,i)=>p?buildPitcherProfile({name:p.name,ovr:matchPlayerOvr(p,'rotation',i,pitBonus+mgrBonus),type:'SP',player:p}):null).filter(Boolean);
+  const myRP=getActiveBullpen().map((p,i)=>p?buildPitcherProfile({name:p.name,ovr:matchPlayerOvr(p,'bullpen',i,pitBonus+mgrBonus),type:hasPos(p,'CP')?'CP':'RP',player:p}):null).filter(Boolean);
   const myPitchers=[
     ...(mySP[0]?[mySP[0]]:[]),
     ...myRP,
     ...mySP.slice(1).map(p=>({...p,type:'LR'})),
   ];
-  if(myPitchers.length===0)myPitchers.push(buildPitcherProfile({name:'先發投手',ovr:myPitOvr,type:'SP'}));
 
   const oppRoster=buildOpponentTeamFromYear(opp);
   const oppBatBase=oppRoster.starters.length
@@ -388,7 +490,7 @@ function startGame(opp){
   const myTeamOvr=clampRating(myBatOvr*.56+displayMyPitOvr*.44);
   const oppTeamOvr=clampRating(oppBatOvr*.56+displayOppPitOvr*.44);
 
-  gs={inning:1,half:'top',outs:0,bases:[null,null,null],scores:[0,0],done:false,opp,
+  gs={inning:1,half:'top',outs:0,bases:[null,null,null],scores:[0,0],defensiveOuts:[0,0],done:false,opp,
     myStr:Math.min(99,myBatOvr),
     myPitStr:Math.min(99,displayMyPitOvr),
     coachBonuses,
@@ -396,6 +498,9 @@ function startGame(opp){
     oppBatOvr,
     oppPitOvr:Math.min(99,displayOppPitOvr),
     oppTeamOvr,
+    myField:fieldSkills(myBatters),oppField:fieldSkills(oppBatters),
+    myBox:[...myBatters],oppBox:[...oppBatters],
+    decision:null,lastDecision:null,manualBatter:false,manualPitcher:false,
     myBatters,myBatterIdx:0,
     oppBatters,oppBatterIdx:0,
     myBench:myBenchProfiles,
@@ -407,6 +512,9 @@ function startGame(opp){
     stats:{myH:0,myHR:0,myK:0,myBB:0,oppH:0,oppHR:0,oppK:0,oppBB:0}};
   document.getElementById('gs-title').textContent='vs '+opp.name;
   document.getElementById('game-screen').classList.add('show');
+  hideTactics();
+  setGameControls(false);
+  addGameLog(matchNationLabel(n),'sys');
   addGameLog(`比賽開始！我方打線${myBatOvr} / 先發投手${displayMyPitOvr}  vs  對手打線${oppBatOvr} / 先發投手${displayOppPitOvr}`,'sys');
   updateGameUI();
 }
@@ -432,7 +540,7 @@ function buildBatterProfile({name,pos='',ovr=72,player=null,slotIndex=0}){
     const speed=getAbilityValue(player,3)||ovr;
     const mental=getAbilityValue(player,5)||ovr;
     return {
-      name,pos,ovr,
+      name,pos,ovr,cardId:getPlayerKey(player),year:player.year,skills:playerSkills(player),
       contact,power,eye,speed,mental,
       atBatOvr:clampRating(ovr*.58+contact*.2+power*.08+eye*.08+mental*.06),
       ab:0,h:0,hr:0,rbi:0,
@@ -465,11 +573,26 @@ function buildPitcherProfile({name,ovr=75,type='SP',player=null}){
   const stuff=player?(getAbilityValue(player,0)||ovr):clampRating(ovr+3);
   const control=player?(getAbilityValue(player,1)||ovr):clampRating(ovr);
   const breakBall=player?(getAbilityValue(player,2)||ovr):clampRating(ovr+1);
+  const endurance=player?(getAbilityValue(player,3)||ovr):clampRating(ovr);
   const mental=player?(getAbilityValue(player,4)||ovr):clampRating(ovr);
   return {
-    name,ovr,stamina:100,type,
-    stuff,control,breakBall,mental,
+    name,ovr,stamina:100,type,cardId:player?getPlayerKey(player):null,faced:0,year:player?.year,skills:playerSkills(player),
+    stuff,control,breakBall,endurance,mental,
   };
+}
+// 個人體力：75 為基準，每高 1 點消耗少 1.5%，範圍 0.7–1.4 倍。
+// 後援投手一次登板的打者數上限：一般後援約一局、長中繼約三局，個人體力越高可以投越久。
+function reliefOutingLimit(pitcher){
+  const endurance=Number(pitcher?.endurance)||75;
+  const base=pitcher?.type==='LR'?9:3;
+  return Math.max(3,Math.round(base+(endurance-75)/8));
+}
+function reliefOutingDone(pitcher){
+  return !!pitcher&&pitcher.type!=='SP'&&gs.outs>=3&&pitcher.faced>=reliefOutingLimit(pitcher);
+}
+function pitcherStaminaFactor(pitcher){
+  const endurance=Number(pitcher?.endurance)||75;
+  return Math.max(0.7,Math.min(1.4,1-(endurance-75)*0.015));
 }
 function buildOpponentTeamFromYear(opp){
   const pool=getOpponentYearPool(opp);
@@ -608,29 +731,34 @@ function calcMatchSig(){
   const pitOvr=pitcher.ovr;
   const offenseTeamOvr=isTop?(gs.myTeamOvr??gs.myStr):(gs.oppTeamOvr??gs.oppBatOvr);
   const baseDefenseTeamOvr=isTop?(gs.oppTeamOvr??gs.oppPitOvr):(gs.myTeamOvr??gs.myPitStr);
-  const defenseTeamOvr=!isTop
-    ?applyCoachRating(baseDefenseTeamOvr,gs.coachBonuses?.defBonus||0)
-    :baseDefenseTeamOvr;
+  const field=isTop?gs.oppField:gs.myField;
+  const defBonus=(isTop?0:(gs.coachBonuses?.defBonus||0)+(NATION_EFFECTS[myNation]?.defense||0))+(field.defense||0);
+  const defenseTeamOvr=applyCoachRating(baseDefenseTeamOvr,defBonus,130);
   const closeGame=Math.abs(getOffenseScore(isTop)-getDefenseScore(isTop))<=2;
   const clutchBonus=(gs.inning>=7&&closeGame)?(gs.coachBonuses?.psyBonus||0):0;
   const batterMental=isTop?applyCoachRating(batter?.mental??batOvr,clutchBonus):(batter?.mental??batOvr);
   const pitcherMental=!isTop?applyCoachRating(pitcher?.mental??pitOvr,clutchBonus):(pitcher?.mental??pitOvr);
-  const directOvrEdge=(batOvr-pitOvr)*0.22;
-  const contactEdge=((batter?.contact??batOvr)-(pitcher?.stuff??pitOvr))*0.16;
+  const ace=pitcher.type==='SP'?pitcher.skills?.ace||0:0;
+  const directOvrEdge=(batOvr-pitOvr*(1+ace/100))*.22;
+  const contactEdge=((batter?.contact??batOvr)-(pitcher?.stuff??pitOvr))*0.12;
+  // 變化球：對上打者的擊球與選球判斷。
+  const breakEdge=(((batter?.contact??batOvr)+(batter?.eye??batOvr))/2-(pitcher?.breakBall??pitOvr))*0.10;
   const disciplineEdge=((batter?.eye??batOvr)-(pitcher?.control??pitOvr))*0.13;
   const mentalEdge=(batterMental-pitcherMental)*0.07;
   const teamEdge=(offenseTeamOvr-defenseTeamOvr)*0.24;
   const scorePressure=(getOffenseScore(isTop)-getDefenseScore(isTop))*0.06;
   const staminaBonus=(100-pitcher.stamina)*0.22;
-  const rawDiff=(directOvrEdge+contactEdge+disciplineEdge+mentalEdge+teamEdge+scorePressure+staminaBonus)/100;
+  const rawDiff=(directOvrEdge+contactEdge+breakEdge+disciplineEdge+mentalEdge+teamEdge+scorePressure+staminaBonus)/100;
   const sig=Math.max(0.20,Math.min(0.80,1/(1+Math.exp(-rawDiff*2.85))));
   return {sig,batOvr,pitOvr,pitcher,batter};
 }
 function updateFormula(){
-  const {sig,batOvr,pitOvr,batter}=calcMatchSig();
-  const hitRate=Math.round(sig*30+6+((batter?.contact??70)-70)*0.06);
-  const hrRate=Math.max(1,Math.round(sig*6+((batter?.power??70)-70)*0.035));
-  const kRate=Math.max(10,Math.round((1-sig)*34+10-((batter?.eye??70)-70)*0.04));
+  const duel=calcMatchSig();
+  const {batOvr,pitOvr}=duel;
+  const odds=playProbabilities('auto',duel);
+  const hitRate=Math.round((odds.hr+odds.h3+odds.h2+odds.h1)*100);
+  const hrRate=Math.round(odds.hr*100);
+  const kRate=Math.round(odds.k*100);
   const f=document.getElementById('gs-formula');
   if(!f)return;
   const diff=batOvr-pitOvr;
@@ -658,63 +786,33 @@ function advanceRunnersOnOut({allowSecondToThird=false,allowThirdToHome=false}={
   gs.bases=nextBases;
   return scored;
 }
-function resolveGroundOut(){
-  let scored=0;
-  const runnerOnFirst=gs.bases[0];
-  const runnerOnSecond=gs.bases[1];
-  const runnerOnThird=gs.bases[2];
+function resolveGroundOut(infield=false){
   gs.outs++;
-  const nextBases=[null,null,null];
-  if(runnerOnThird){
-    if(gs.outs<3&&runnerOnFirst&&Math.random()<0.12)scored++;
-    else nextBases[2]=runnerOnThird;
-  }
-  if(runnerOnSecond){
-    if(gs.outs<3&&Math.random()<0.35&&!nextBases[2])nextBases[2]=runnerOnSecond;
-    else nextBases[1]=runnerOnSecond;
-  }
-  if(runnerOnFirst){
-    if(gs.outs<3&&!nextBases[1])nextBases[1]=runnerOnFirst;
-    else if(gs.outs<3&&!nextBases[2])nextBases[2]=runnerOnFirst;
-  }
-  gs.bases=nextBases;
+  if(gs.outs===3)return {scored:0};
+  // 先處理前方跑者，不讓後方跑者越位或消失。
+  let scored=0;
+  const [first,second,third]=gs.bases;
+  if(third&&!infield&&Math.random()<.12){scored=1;gs.bases[2]=null;}
+  if(second&&!gs.bases[2]&&Math.random()<.35){gs.bases[2]=second;gs.bases[1]=null;}
+  if(first&&!gs.bases[1]){gs.bases[1]=first;gs.bases[0]=null;}
   return {scored};
 }
-function resolveDoublePlay(){
-  const runnerOnFirst=gs.bases[0];
-  if(!runnerOnFirst||gs.outs>=2){
-    const result=resolveGroundOut();
-    return {scored:result.scored};
-  }
-  const nextBases=[null,null,null];
-  let scored=0;
-  if(gs.bases[2]){
-    if(gs.bases[1]&&Math.random()<0.18)scored++;
-    else nextBases[2]=gs.bases[2];
-  }
-  if(gs.bases[1])nextBases[2]=gs.bases[1];
+function resolveDoublePlay(infield=false){
+  if(!gs.bases[0]||gs.outs>=2)return resolveGroundOut();
   gs.outs+=2;
-  gs.bases=nextBases;
+  gs.bases[0]=null;
+  // 封殺形成第三出局時不計分。雙殺打不記打點。
+  if(gs.outs===3)return {scored:0};
+  const scored=gs.bases[2]&&!infield&&Math.random()<.18?1:0;
+  if(scored)gs.bases[2]=null;
+  if(!gs.bases[2]){gs.bases[2]=gs.bases[1];gs.bases[1]=null;}
   return {scored};
 }
 function resolveSacrificeBunt(){
   gs.outs++;
-  let scored=0;
-  const nextBases=[null,null,null];
-  const buntScores=!!gs.bases[2]&&Math.random()<0.18;
-  if(buntScores)scored++;
-  else if(gs.bases[2])nextBases[2]=gs.bases[2];
-  if(gs.bases[1]){
-    if(!nextBases[2])nextBases[2]=gs.bases[1];
-    else nextBases[1]=gs.bases[1];
-  }
-  if(gs.bases[0]){
-    if(!nextBases[1])nextBases[1]=gs.bases[0];
-    else if(!nextBases[2])nextBases[2]=gs.bases[0];
-    else nextBases[0]=gs.bases[0];
-  }
-  gs.bases=nextBases;
-  return {scored};
+  const [first,second]=gs.bases;
+  gs.bases=[null,first,second];
+  return {scored:0};
 }
 function maybePinchHit(isTop){
   if(gs.inning<8)return null;
@@ -735,25 +833,43 @@ function maybePinchHit(isTop){
     .filter(player=>player.atBatOvr>current.atBatOvr+5)
     .sort((a,b)=>(b.atBatOvr-a.atBatOvr)||((b.power+b.contact)-(a.power+a.contact)))[0];
   if(!candidate)return null;
-  bench.splice(bench.indexOf(candidate),1);
-  batters[idx]={...candidate,ab:current.ab,h:current.h,hr:current.hr,rbi:current.rbi,_pinchHit:true};
-  addGameLog(`${isTop?'我方':'對方'}代打：${candidate.name} 上場`, 'sys');
-  return batters[idx];
+  return replaceBatter(isTop,bench.indexOf(candidate));
 }
-function attemptSteal(isTop){
-  if(gs.outs>=2)return false;
-  const runnerOnFirst=gs.bases[0];
-  const runnerOnSecond=gs.bases[1];
-  const tryRunner=runnerOnSecond&&!gs.bases[2]
-    ?{runner:runnerOnSecond,from:1,to:2}
-    :(runnerOnFirst&&!gs.bases[1]?{runner:runnerOnFirst,from:0,to:1}:null);
-  if(!tryRunner?.runner)return false;
+function replaceBatter(isTop,benchIdx){
+  const bench=getOffenseBench(isTop);
+  const batters=getOffenseBatters(isTop);
+  const idx=(isTop?gs.myBatterIdx:gs.oppBatterIdx)%batters.length;
+  if(!bench[benchIdx])return null;
+  const [candidate]=bench.splice(benchIdx,1);
+  candidate._pinchHit=true;
+  batters[idx]=candidate;
+  (isTop?gs.myBox:gs.oppBox).push(candidate);
+  gs[isTop?'myField':'oppField']=fieldSkills(batters);
+  addGameLog(`${isTop?'我方':'對方'}代打：${candidate.name} 上場`, 'sys');
+  return candidate;
+}
+function stealTarget(){
+  if(gs.outs>=2)return null;
+  const [first,second,third]=gs.bases;
+  if(second&&!third)return {runner:second,from:1,to:2};
+  return first&&!second?{runner:first,from:0,to:1}:null;
+}
+function stealProbability(runner,isTop){
+  const skill=runner.skills||{};
+  const arm=(isTop?gs.oppField:gs.myField).arm||0;
+  const speedBonus=(skill.steal||0)+(skill.fieldSpeed||0)+(skill.powerSpeed||0);
+  const base=Math.max(.52,Math.min(.86,.62+((runner.speed??70)-70)*.0045));
+  return Math.min(.95,base*(1+speedBonus/100)*(1-arm/100));
+}
+function attemptSteal(isTop,force=false){
+  const tryRunner=stealTarget();
+  if(!tryRunner)return false;
   const speed=tryRunner.runner.speed??70;
   const closeGame=Math.abs(getOffenseScore(isTop)-getDefenseScore(isTop))<=2;
   const pressureBonus=closeGame?0.01:0;
   const stealChance=Math.max(0.01,Math.min(0.16,0.025+(speed-70)*0.0022+pressureBonus));
-  if(Math.random()>=stealChance)return false;
-  const successRate=Math.max(0.52,Math.min(0.86,0.62+(speed-70)*0.0045));
+  if(!force&&Math.random()>=stealChance)return false;
+  const successRate=stealProbability(tryRunner.runner,isTop);
   if(Math.random()<successRate){
     gs.bases[tryRunner.to]=tryRunner.runner;
     gs.bases[tryRunner.from]=null;
@@ -765,66 +881,65 @@ function attemptSteal(isTop){
   }
   return true;
 }
-function pickPlayAdvanced(){
-  const {sig,batter,pitcher}=calcMatchSig();
+function playProbabilities(action='auto',duel=calcMatchSig()){
+  const {sig,batter,pitcher}=duel;
   const powerAdj=((batter?.power??70)-(pitcher?.stuff??70))*0.0007;
   const eyeAdj=((batter?.eye??70)-(pitcher?.control??70))*0.00055;
   const speedAdj=((batter?.speed??70)-70)*0.00045;
   const contactAdj=((batter?.contact??70)-70)*0.00065;
   const mentalAdj=((batter?.mental??70)-(pitcher?.mental??70))*0.00025;
-  const shW=gs.outs<2&&!!gs.bases[0]?Math.max(0.0015,(1-sig)*0.011+0.0012-contactAdj*0.12):0;
+  const breakAdj=((batter?.contact??70)-(pitcher?.breakBall??70))*0.0006;
+  const shW=gs.outs<2&&!!gs.bases[0]&&!gs.bases[2]?Math.max(0.0015,(1-sig)*0.011+0.0012-contactAdj*0.12):0;
   const sfW=gs.outs<2&&!!gs.bases[2]?Math.max(0.004,sig*0.016+0.0025+powerAdj*0.18):0;
   const hrW=Math.max(0.003,sig*0.060-0.006+powerAdj*0.9+mentalAdj);
   const h3W=Math.max(0.002,sig*0.018-0.003+speedAdj+contactAdj*0.22);
   const h2W=Math.max(0.016,sig*0.092+0.008+contactAdj*0.8+powerAdj*0.45+speedAdj*0.25);
   const h1W=Math.max(0.052,sig*0.182+0.022+contactAdj+speedAdj*0.32);
   const bbW=Math.max(0.022,sig*0.066+0.010+eyeAdj*0.95);
-  const kW=Math.max(0.075,(1-sig)*0.355+0.072-eyeAdj-contactAdj*0.28);
-  const goW=Math.max(0.052,(1-sig)*0.315+0.066-speedAdj*0.22);
+  const kW=Math.max(0.075,(1-sig)*0.355+0.072-eyeAdj-contactAdj*0.28-breakAdj);
+  const goW=Math.max(0.052,(1-sig)*0.315+0.066-speedAdj*0.22-breakAdj*0.4);
   const foW=Math.max(0.048,(1-sig)*0.270+0.050-powerAdj*0.12);
   const dpW=gs.bases[0]&&gs.outs<2?Math.max(0.003,(1-sig)*0.038+0.0035-speedAdj*0.45):0;
-  const total=shW+sfW+hrW+h3W+h2W+h1W+bbW+kW+goW+foW+dpW;
-  const ws=[shW,sfW,hrW,h3W,h2W,h1W,bbW,kW,goW,foW,dpW].map(w=>w/total);
-  const ts=['sh','sf','hr','h3','h2','h1','bb','k','go','fo','dp'];
-  let r=Math.random(),c=0;
-  for(let i=0;i<ws.length;i++){
-    c+=ws[i];
-    if(r<c)return ts[i];
+  const weights=adjustedWeights({sh:shW,sf:sfW,hr:hrW,h3:h3W,h2:h2W,h1:h1W,bb:bbW,k:kW,go:goW,fo:foW,dp:dpW},batter,pitcher,action);
+  if(action==='power'||(action==='normal'&&gs.half==='top'))weights.sh=0;
+  const total=Object.values(weights).reduce((sum,w)=>sum+w,0);
+  for(const type in weights)weights[type]/=total;
+  return weights;
+}
+function pickPlayAdvanced(action){
+  let roll=Math.random();
+  for(const [type,prob] of Object.entries(playProbabilities(action))){
+    roll-=prob;
+    if(roll<0)return type;
   }
   return 'go';
 }
-function simNext(){
-  if(!gs||gs.done)return;
+function simNext(action='auto'){
+  if(!gs||gs.done||gs.decision)return;
   const isTop=gs.half==='top';
-  maybePinchHit(isTop);
-  if(attemptSteal(isTop)){
-    if(gs.outs>=3){
-      gs.outs=0;
-      gs.bases=[null,null,null];
-      if(gs.half==='top'){
-        gs.half='bottom';
-        if(gs.inning>=9&&gs.scores[1]>gs.scores[0]){endGame();return;}
-        addGameLog(`━━ 第${gs.inning}局下半 ━━`,'sys');
-      }else{
-        if(gs.inning>=9&&gs.scores[0]!==gs.scores[1]){endGame();return;}
-        gs.inning++;
-        gs.half='top';
-        addGameLog(`━━ 第${gs.inning}局上半 ━━`,'sys');
-      }
-      document.getElementById('gs-inn').textContent='第'+gs.inning+'局'+(gs.half==='top'?'上':'下');
+  const outsBefore=gs.outs;
+  if(action==='auto'&&(!isTop||!gs.manualBatter))maybePinchHit(isTop);
+  if(action==='steal'||(action==='auto'&&!gs.manualBatter)){
+    if(attemptSteal(isTop,action==='steal')){
+      gs.defensiveOuts[isTop?1:0]+=gs.outs-outsBefore;
+      updateGameUI();return;
     }
-    updateGameUI();
-    return;
   }
-  const t=pickPlayAdvanced();
+  const t=action==='walk'?'bb':action==='bunt'?(Math.random()<BUNT_CHANCE?'sh':'k'):pickPlayAdvanced(action);
   const isOut=['k','go','fo','dp','sh','sf'].includes(t);
   const batter=getCurBatter(isTop);
   const pitcher=getCurPitcher(isTop);
   let scored=0;
   const countsAsAtBat=!['bb','sh','sf'].includes(t);
+  batter.pa=(batter.pa||0)+1;
+  pitcher.faced++;
   if(countsAsAtBat)batter.ab++;
+  gs.manualBatter=false;
+  gs.manualPitcher=false;
   const fitBonus=!isTop?(gs.coachBonuses?.fitBonus||0):0;
-  pitcher.stamina=Math.max(0,pitcher.stamina-getCoachStaminaCost(isOut?2:5,fitBonus));
+  const skillFit=(pitcher.skills?.fit||0)+(pitcher.type==='SP'?0:pitcher.skills?.reliefFit||0);
+  const used=action==='walk'?0:getCoachStaminaCost((isOut?2:5)*pitcherStaminaFactor(pitcher),fitBonus+skillFit);
+  pitcher.stamina=Math.max(0,pitcher.stamina-used);
   const TXTS={sh:'犧牲短打',sf:'高飛犧牲打',hr:'全壘打！',h3:'三壘安打',h2:'二壘安打',h1:'一壘安打',bb:'四壞球',k:'三振出局',go:'地滾出局',fo:'飛球出局',dp:'雙殺打'};
   if(t==='k'){
     gs.outs++;
@@ -845,7 +960,7 @@ function simNext(){
     }
     batter.rbi+=scored;
   }else if(t==='go'){
-    const result=resolveGroundOut();
+    const result=resolveGroundOut(action==='infield');
     scored=result.scored;
     batter.rbi+=scored;
   }else if(t==='fo'){
@@ -853,9 +968,7 @@ function simNext(){
     scored=advanceRunnersOnOut({allowSecondToThird:Math.random()<0.28});
     batter.rbi+=scored;
   }else if(t==='dp'){
-    const result=resolveDoublePlay();
-    scored=result.scored;
-    batter.rbi+=scored;
+    scored=resolveDoublePlay(action==='infield').scored;
   }else if(t==='bb'){
     if(isTop)gs.stats.myBB++;else gs.stats.oppBB++;
     if(gs.bases[0]&&gs.bases[1]&&gs.bases[2])scored=1;
@@ -881,21 +994,23 @@ function simNext(){
     }
     batter.rbi+=scored;
   }
+  gs.defensiveOuts[isTop?1:0]+=gs.outs-outsBefore;
   gs.scores[isTop?0:1]+=scored;
   let logTxt=`${batter.name} ${TXTS[t]}`;
   if(scored>0)logTxt+=`・${scored}分得分！`;
   addGameLog(logTxt,t==='hr'?'hr':isOut?'out':'hit');
   document.getElementById('gs-s1').textContent=gs.scores[0];
   document.getElementById('gs-s2').textContent=gs.scores[1];
-  if(!isTop&&gs.inning>=9&&gs.scores[1]>gs.scores[0]){
+  const seasonGame=gs.opp._challengeType==='wbc';
+  const limit=seasonGame?WBC2026.mercy(gs.opp.stage,gs.inning):Infinity;
+  if(!isTop&&(gs.scores[1]-gs.scores[0]>=limit||(gs.inning>=9&&gs.scores[1]>gs.scores[0]))){
     endGame();
     return;
   }
   if(isTop)gs.myBatterIdx++;else gs.oppBatterIdx++;
-  const pit=getCurPitcher(!isTop);
   const pitArr=isTop?gs.oppPitchers:gs.myPitchers;
   const pitIdxKey=isTop?'oppPitIdx':'myPitIdx';
-  if(pit.stamina<=15||(pit.type==='SP'&&gs.inning>=7&&pit.stamina<35)||(pit.type==='SP'&&gs.inning>=9)){
+  if(pitcher.stamina<=15||(pitcher.type==='SP'&&gs.inning>=7&&pitcher.stamina<35)||(pitcher.type==='SP'&&gs.inning>=9)||reliefOutingDone(pitcher)){
     if(gs[pitIdxKey]<pitArr.length-1){
       gs[pitIdxKey]++;
       const next=pitArr[gs[pitIdxKey]];
@@ -907,13 +1022,20 @@ function simNext(){
     gs.bases=[null,null,null];
     if(gs.half==='top'){
       gs.half='bottom';
-      if(gs.inning>=9&&gs.scores[1]>gs.scores[0]){endGame();return;}
+      if(gs.scores[1]-gs.scores[0]>=limit||(gs.inning>=9&&gs.scores[1]>gs.scores[0])){endGame();return;}
       addGameLog(`━━ 第${gs.inning}局下半 ━━`,'sys');
     }else{
-      if(gs.inning>=9&&gs.scores[0]!==gs.scores[1]){endGame();return;}
+      if(Math.abs(gs.scores[0]-gs.scores[1])>=limit||(gs.inning>=9&&gs.scores[0]!==gs.scores[1])){endGame();return;}
       gs.inning++;
       gs.half='top';
       addGameLog(`━━ 第${gs.inning}局上半 ━━`,'sys');
+    }
+    if(seasonGame&&gs.inning>=10){
+      const top=gs.half==='top',batters=getOffenseBatters(top);
+      const idx=top?gs.myBatterIdx:gs.oppBatterIdx;
+      const runner=batters[(idx+batters.length-1)%batters.length];
+      gs.bases[1]={...runner};
+      addGameLog('突破僵局 · '+runner.name+' 從二壘起跑','sys');
     }
   }
   document.getElementById('gs-inn').textContent='第'+gs.inning+'局'+(gs.half==='top'?'上':'下');
@@ -931,32 +1053,228 @@ function addGameLog(txt,cls){
     log.scrollTop=log.scrollHeight;
   });
 }
-function simAuto(){
-  if(simTimer)return;
-  document.getElementById('gb-next').disabled=true;
-  document.getElementById('gb-auto').disabled=true;
-  simTimer=setInterval(()=>{
-    simNext();
-    if(gs&&gs.done){
-      clearInterval(simTimer);
-      simTimer=null;
-    }
-  },60);
-}
-function endGame(){
-  if(simTimer){
-    clearInterval(simTimer);
-    simTimer=null;
+// 「快速」不中斷。「關鍵」每半局最多提示一次，使用者也能隨時手動開戰術。
+function setGameControls(disabled){
+  for(const id of ['gb-next','gb-auto','gb-key','gb-manage']){
+    const button=document.getElementById(id);
+    if(button)button.disabled=disabled;
   }
+}
+function stopSimulation(){
+  if(simTimer!==null)clearInterval(simTimer);
+  simTimer=null;
+}
+function hideTactics(){
+  const sheet=document.getElementById('gs-tactics');
+  sheet.hidden=true;
+  document.getElementById('gs-options').innerHTML='';
+  if(gs)gs.decision=null;
+}
+function keySituation(){
+  if(gs.inning<7||Math.abs(gs.scores[0]-gs.scores[1])>2)return false;
+  if(gs.lastDecision===gs.inning+gs.half)return false;
+  return Boolean(gs.bases[1]||gs.bases[2]||gs.inning>=9||
+    (gs.half==='bottom'&&getCurPitcher(false).stamina<=30));
+}
+const BUNT_CHANCE=.78;
+function tacticOptions(){
+  const top=gs.half==='top';
+  const options=[];
+  const option=(key,label,detail)=>options.push({key,label,detail});
+  const odds=playProbabilities('normal');
+  const pct=p=>(100*p).toFixed(1)+'%';
+  if(top){
+    option('normal','正常打擊','安打 '+pct(odds.hr+odds.h3+odds.h2+odds.h1));
+    const power=playProbabilities('power');
+    option('power','積極強攻','全壘打 '+pct(power.hr)+' · 三振 '+pct(power.k));
+    if(gs.outs<2&&(gs.bases[0]||gs.bases[1])&&!gs.bases[2]){
+      option('bunt','犧牲觸擊',Math.round(BUNT_CHANCE*100)+'% 推進 · 失敗三振');
+    }
+    const target=stealTarget();
+    if(target)option('steal',target.to===2?'盜三壘':'盜二壘',cleanName(target.runner.name)+' · '+pct(stealProbability(target.runner,true)));
+    if(!gs.manualBatter&&gs.myBench.length)option('pinch','換代打','從 '+gs.myBench.length+' 位替補選擇');
+  }else{
+    option('normal','正常投球','三振 '+pct(odds.k));
+    const attack=playProbabilities('attack');
+    option('attack','搶好球','三振 '+pct(attack.k)+' · 被轟 '+pct(attack.hr));
+    if(!gs.bases[0])option('walk','故意四壞','讓打者上一壘');
+    if(gs.bases[2]&&gs.outs<2)option('infield','內野趨前','防滾地回壘 · 一壘安打機會增加');
+    if(!gs.manualPitcher&&gs.myPitIdx+1<gs.myPitchers.length)option('relieve','換投','目前體力 '+Math.round(getCurPitcher(false).stamina)+'%');
+  }
+  return options;
+}
+function openTactics(resume=false){
+  if(!gs||gs.done||gs.decision)return;
+  stopSimulation();
+  gs.decision={resume};
+  setGameControls(true);
+  renderTactics();
+}
+function renderTactics(group=''){
+  const top=gs.half==='top';
+  const current=gs.decision;
+  const header=document.getElementById('gs-tactic-title');
+  const context=document.getElementById('gs-tactic-context');
+  const options=document.getElementById('gs-options');
+  const sheet=document.getElementById('gs-tactics');
+  sheet.hidden=false;
+  header.textContent=group==='pinch'?'選擇代打':group==='relieve'?'選擇接替投手':
+    (current.resume?'關鍵時刻 · ':'')+(top?'我方進攻':'我方防守');
+  const bases=['一','二','三'].filter((_,i)=>gs.bases[i]).join('、');
+  context.textContent=`${gs.inning} 局${top?'上':'下'}　${gs.scores.join(' : ')}　${gs.outs} 出局　${bases?bases+'壘有人':'壘上無人'}`;
+  document.getElementById('gs-duel').textContent=cleanName(getCurPitcher(top).name)+' 投球　對　'+cleanName(getCurBatter(top).name)+' 打擊';
+  options.innerHTML='';
+  const add=(title,hint,fn)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    const description=document.createElement('small');
+    button.textContent=title;
+    description.textContent=hint;
+    button.appendChild(description);
+    button.onclick=()=>{if(gs?.decision===current)fn();};
+    options.appendChild(button);
+  };
+  if(group==='pinch'){
+    gs.myBench.forEach((p,i)=>add(cleanName(p.name),'打擊 '+p.atBatOvr+' · 力量 '+p.power,()=>chooseTactic(group,i)));
+  }else if(group==='relieve'){
+    gs.myPitchers.forEach((p,i)=>{
+      if(i>gs.myPitIdx)add(cleanName(p.name),p.type+' · OVR '+p.ovr+' · 體力 '+Math.round(p.stamina)+'%',()=>chooseTactic(group,i));
+    });
+  }else{
+    for(const {key,label,detail} of tacticOptions())add(label,detail,()=>{
+      if(key==='pinch'||key==='relieve')renderTactics(key);
+      else chooseTactic(key);
+    });
+  }
+  const cancel=document.getElementById('gs-tactic-close');
+  cancel.textContent=group?'返回戰術':current.resume?'交給教練，繼續模擬':'返回比賽';
+  cancel.onclick=()=>{
+    if(gs?.decision!==current)return;
+    if(group){renderTactics();return;}
+    if(current.resume)gs.lastDecision=gs.inning+gs.half;
+    hideTactics();
+    setGameControls(false);
+    if(current.resume)simAuto(true);
+  };
+  options.scrollTop=0;
+  options.querySelector('button')?.focus?.();
+}
+function chooseTactic(action,index){
+  if(!gs?.decision||gs.done)return;
+  const selection=tacticOptions().find(o=>o.key===action);
+  if(!selection)return;
+  const {resume}=gs.decision;
+  if(action==='pinch'||action==='relieve'){
+    if(!Number.isInteger(index))return;
+    if(action==='pinch'){
+      if(!replaceBatter(true,index))return;
+      gs.manualBatter=true;
+    }else{
+      if(index<=gs.myPitIdx||index>=gs.myPitchers.length)return;
+      // 只把選定的投手移到下一順位，未使用的牛棚仍可上場。
+      const [next]=gs.myPitchers.splice(index,1);
+      gs.myPitchers.splice(++gs.myPitIdx,0,next);
+      gs.manualPitcher=true;
+      addGameLog('我方換投：'+next.name+'（'+next.type+'）','sys');
+    }
+    gs.decision={resume};
+    updateGameUI();
+    renderTactics();
+    return;
+  }
+  gs.lastDecision=gs.inning+gs.half;
+  hideTactics();
+  setGameControls(false);
+  addGameLog('戰術 · '+selection.label,'sys');
+  simNext(action);
+  if(resume&&!gs.done)simAuto(true);
+}
+function simAuto(keyOnly=false){
+  if(!gs||gs.done||gs.decision||simTimer!==null)return;
+  setGameControls(true);
+  const game=gs;
+  const tick=()=>{
+    if(gs!==game||game.done||game.decision||simTimer!==timer)return;
+    if(keyOnly&&keySituation()){openTactics(true);return;}
+    simNext();
+  };
+  const timer=setInterval(tick,keyOnly?100:60);
+  simTimer=timer;
+}
+function awardMatchXP(win){
+  const participants=new Set([
+    ...gs.myBox.filter(b=>b.pa>0),
+    ...gs.myPitchers.filter(p=>p.faced>0),
+  ].map(profile=>profile.cardId));
+  const updates=new Map();
+  const results=[];
+  const base=TRAINING.appearance+(win?TRAINING.win:0);
+  for(const card of collection){
+    const id=getPlayerKey(card);
+    const focus=id===GameState.focusId;
+    const gain=(participants.has(id)?base:0)+(focus?TRAINING.focus:0);
+    if(!gain||updates.has(id))continue;
+    const before=cardGrowth(card);
+    if(before.max)continue;
+    const updated=trainedCard(card,before.xp+gain);
+    const after=cardGrowth(updated);
+    updates.set(id,updated);
+    results.push({card:updated,gain:after.xp-before.xp,focus,up:after.level>before.level,after});
+    if(focus&&after.max)GameState.focusId=null;
+  }
+  // Keep the same owned object in collection and every roster view.
+  for(const slots of [collection,lineup,rotation,bench,bullpen]){
+    slots.forEach((card,i)=>{
+      if(card&&updates.has(getPlayerKey(card)))slots[i]=updates.get(getPlayerKey(card));
+    });
+  }
+  return results;
+}
+function renderMatchGrowth(results){
+  const target=document.getElementById('gr-growth');
+  target.innerHTML='';
+  target.hidden=!results.length;
+  if(!results.length)return;
+  const levels=results.filter(r=>r.up).length;
+  const details=document.createElement('details');
+  const summary=document.createElement('summary');
+  summary.textContent='球員成長 · '+results.length+' 人獲得經驗'+(levels?' · '+levels+' 人升級':'');
+  details.appendChild(summary);
+  results.sort((a,b)=>Number(b.focus)-Number(a.focus)||Number(b.up)-Number(a.up));
+  for(const {card,gain,focus,up,after} of results){
+    const row=document.createElement('div');
+    row.className='xp-result'+(up?' upgraded':'');
+    const title=document.createElement('span');
+    title.textContent=(focus?'★ ':'')+cardLabel(card)+(card.year?' '+card.year:'');
+    const xp=document.createElement('span');
+    xp.textContent='+'+gain+' XP';
+    const level=document.createElement('b');
+    level.textContent=(up?'↑ ':'')+'Lv.'+after.level+(after.max?' 滿級':'');
+    row.appendChild(title);row.appendChild(xp);row.appendChild(level);
+    details.appendChild(row);
+  }
+  target.appendChild(details);
+}
+
+function endGame(){
+  if(!gs||gs.done)return;
+  hideTactics();
+  stopSimulation();
   gs.done=true;
-  document.getElementById('gb-next').disabled=true;
-  document.getElementById('gb-auto').disabled=true;
+  setGameControls(true);
   const s1=gs.scores[0],s2=gs.scores[1];
   const win=s1>s2;
   const winReward=win?100:0;
   const shutoutBonus=(win&&s2===0)?50:0;
   const hrReward=gs.stats.myHR*10;
-  const isJourney=gs.opp&&gs.opp._challengeType!=='dynasty';
+  const isJourney=gs.opp&&(!gs.opp._challengeType||gs.opp._challengeType==='journey');
+  const season=gs.opp._challengeType==='wbc'?WBC2026.record(gs):null;
+  const result=document.getElementById('wc-result');
+  result.hidden=!season;
+  result.textContent=season?WBC2026.result(season):'';
+  const again=document.getElementById('gr-again');
+  again.hidden=!!season?.finish;
+  again.textContent=season?'下一場':'再戰';
   const journeyStars=calcJourneyStars({win,margin:s1-s2,runsAllowed:s2});
   const journeyKey=isJourney?getJourneyKey(gs.opp):null;
   const bestJourneyStars=journeyKey?Math.max(journeyProgress?.[journeyKey]||0,journeyStars):0;
@@ -967,17 +1285,18 @@ function endGame(){
   if(journeyKey&&win){
     journeyProgress={...(journeyProgress||{}),[journeyKey]:bestJourneyStars};
   }
-  const totalReward=winReward+shutoutBonus+hrReward+dynastyReward;
+  const firstReward=recordMatchRewards(win,journeyKey);
+  const totalReward=winReward+shutoutBonus+hrReward+dynastyReward+firstReward;
   document.getElementById('gr-banner').innerHTML=win?`${uiIcon('trophy',{className:'trophy-icon'})} 勝利！`:'敗北';
   document.getElementById('gr-banner').className='gr-banner '+(win?'win':'loss');
   document.getElementById('gr-score').textContent=s1+' : '+s2;
   const coachBonusSummary=formatCoachBonusSummary(gs.coachBonuses);
-  document.getElementById('gr-stats').innerHTML=`<div class="gr-row"><span>對手</span><span class="gr-val">${gs.opp.name}</span></div><div class="gr-row"><span>比分</span><span class="gr-val">${s1} : ${s2}</span></div>${isJourney&&win?`<div class="gr-row"><span>征途評價</span><span class="gr-val" style="color:#f0c030">${'★'.repeat(journeyStars)}${'☆'.repeat(Math.max(0,3-journeyStars))}</span></div><div class="gr-row"><span>最佳紀錄</span><span class="gr-val" style="color:#7ce28c">${'★'.repeat(bestJourneyStars)}${'☆'.repeat(Math.max(0,3-bestJourneyStars))}</span></div>`:''}<div class="gr-row"><span>安打</span><span class="gr-val">${gs.stats.myH} : ${gs.stats.oppH}</span></div><div class="gr-row"><span>全壘打</span><span class="gr-val">${gs.stats.myHR} : ${gs.stats.oppHR}</span></div><div class="gr-row"><span>奪三振</span><span class="gr-val">${gs.stats.myK} : ${gs.stats.oppK}</span></div><div class="gr-row"><span>保送</span><span class="gr-val">${gs.stats.myBB} : ${gs.stats.oppBB}</span></div>${coachBonusSummary?`<div class="gr-row"><span>教練加成</span><span class="gr-val" style="color:#d4a017">${coachBonusSummary}</span></div>`:''}${dynastyFirstClear?`<div class="gr-row"><span>王朝首通</span><span class="gr-val icon-label" style="color:#7ce28c">+150 ${uiIcon('gem')}</span></div>`:''}${totalReward>0?`<div class="gr-row"><span>比賽獎勵</span><span class="gr-val icon-label" style="color:#f0c030">+${totalReward} ${uiIcon('gem')}</span></div>`:''}`;
+  document.getElementById('gr-stats').innerHTML=`<div class="gr-row"><span>對手</span><span class="gr-val">${gs.opp.name}</span></div><div class="gr-row"><span>比分</span><span class="gr-val">${s1} : ${s2}</span></div>${isJourney&&win?`<div class="gr-row"><span>征途評價</span><span class="gr-val" style="color:#f0c030">${'★'.repeat(journeyStars)}${'☆'.repeat(Math.max(0,3-journeyStars))}</span></div><div class="gr-row"><span>最佳紀錄</span><span class="gr-val" style="color:#7ce28c">${'★'.repeat(bestJourneyStars)}${'☆'.repeat(Math.max(0,3-bestJourneyStars))}</span></div>`:''}<div class="gr-row"><span>安打</span><span class="gr-val">${gs.stats.myH} : ${gs.stats.oppH}</span></div><div class="gr-row"><span>全壘打</span><span class="gr-val">${gs.stats.myHR} : ${gs.stats.oppHR}</span></div><div class="gr-row"><span>奪三振</span><span class="gr-val">${gs.stats.myK} : ${gs.stats.oppK}</span></div><div class="gr-row"><span>保送</span><span class="gr-val">${gs.stats.myBB} : ${gs.stats.oppBB}</span></div>${coachBonusSummary?`<div class="gr-row"><span>教練加成</span><span class="gr-val" style="color:#d4a017">${coachBonusSummary}</span></div>`:''}${firstReward?`<div class="gr-row"><span>征途首勝</span><span class="gr-val icon-label" style="color:#7ce28c">+${firstReward} ${uiIcon('gem')}</span></div>`:''}${dynastyFirstClear?`<div class="gr-row"><span>王朝首通</span><span class="gr-val icon-label" style="color:#7ce28c">+150 ${uiIcon('gem')}</span></div>`:''}${totalReward>0?`<div class="gr-row"><span>獎勵合計</span><span class="gr-val icon-label" style="color:#f0c030">+${totalReward} ${uiIcon('gem')}</span></div>`:''}`;
   const box=document.getElementById('gr-box');
   if(box&&gs.myBatters){
-    const rows=gs.myBatters.filter(b=>b.ab>0).map(b=>{
-      const avg=b.ab>0?(b.h/b.ab).toFixed(3).replace('0.','.'):'.000';
-      return '<div style="display:flex;gap:6px;font-size:9px;padding:3px 0;border-bottom:.5px solid #1a4a2a;align-items:center"><span style="flex:1;color:white;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+b.name+'</span><span style="color:rgba(255,255,255,.5);width:20px;text-align:right">'+b.ab+'</span><span style="color:#4adb6a;width:18px;text-align:right">'+b.h+'</span><span style="color:#f0c030;width:18px;text-align:right">'+b.hr+'</span><span style="color:#cc88ff;width:18px;text-align:right">'+b.rbi+'</span><span style="color:rgba(255,255,255,.4);width:30px;text-align:right">'+avg+'</span></div>';
+    const rows=gs.myBox.filter(b=>b.pa>0).map(b=>{
+      const avg=b.ab>0?(b.h/b.ab).toFixed(3).replace('0.','.'):'—';
+      return '<div style="display:flex;gap:6px;font-size:9px;padding:3px 0;border-bottom:.5px solid #1a4a2a;align-items:center"><span style="flex:1;color:white;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(b._pinchHit?'代打 · ':'')+b.name+'</span><span style="color:rgba(255,255,255,.5);width:20px;text-align:right">'+b.ab+'</span><span style="color:#4adb6a;width:18px;text-align:right">'+b.h+'</span><span style="color:#f0c030;width:18px;text-align:right">'+b.hr+'</span><span style="color:#cc88ff;width:18px;text-align:right">'+b.rbi+'</span><span style="color:rgba(255,255,255,.4);width:30px;text-align:right">'+avg+'</span></div>';
     }).join('');
     box.innerHTML='<div style="display:flex;gap:6px;font-size:8px;padding:2px 0 4px;border-bottom:.5px solid #2a6a3a;color:rgba(74,219,106,.7)"><span style="flex:1">打者</span><span style="width:20px;text-align:right">打</span><span style="width:18px;text-align:right">安</span><span style="width:18px;text-align:right">轟</span><span style="width:18px;text-align:right">點</span><span style="width:30px;text-align:right">打率</span></div>'+rows;
   }
@@ -985,23 +1304,23 @@ function endGame(){
     gems+=totalReward;
     updateGemDisp();
   }
-  dailyState.match=Math.min(1,dailyState.match+1);
-  saveDailyState();
   addActivity(
     win?'trophy':'heart',
     win?`${gs.opp.name} ${dynastyFirstClear?'王朝首通完成':isJourney?`征途 ${journeyStars}★ 擊敗`:'擊敗'} (${s1}:${s2})`:`不敵 ${gs.opp.name} (${s1}:${s2})`,
     totalReward>0?`+${totalReward} 寶石`:'繼續加油！'
   );
+  renderMatchGrowth(awardMatchXP(win));
+  document.getElementById('game-result').scrollTop=0;
   document.getElementById('game-result').classList.add('show');
   renderMatchSetup();
   tickScouts();
-  autoSave();
+  if(season){
+    if(!saveToSlot(AUTO_SLOT))showSaveToast('本場未能存檔，請先手動存檔再離開');
+  }else autoSave();
 }
 function closeGame(){
-  if(simTimer){
-    clearInterval(simTimer);
-    simTimer=null;
-  }
+  hideTactics();
+  stopSimulation();
   gs=null;
   document.getElementById('game-result').classList.remove('show');
   document.getElementById('gr-box').innerHTML='';
@@ -1033,14 +1352,294 @@ function closeGame(){
       el.style.boxShadow='';
     }
   });
-  document.getElementById('gb-next').disabled=false;
-  document.getElementById('gb-auto').disabled=false;
+
   document.getElementById('game-screen').classList.remove('show');
 }
 function resetGame(){
+  if(!gs?.done)return;
   const opp=gs?.opp?{...gs.opp}:null;
   document.getElementById('game-result').classList.remove('show');
   document.getElementById('gr-box').innerHTML='';
   if(!opp)return;
+  if(opp._challengeType==='wbc'){
+    closeGame();
+    WBC2026.play();
+    return;
+  }
   startGame(opp);
 }
+
+// WBC 2026. Local game mode, independent of the historical journey.
+// Pools and bracket: https://www.mlb.com/world-baseball-classic/2026-standings
+// https://www.mlb.com/news/how-to-watch-the-2026-world-baseball-classic
+const WBC2026=(()=>{
+  const pools={
+    A:['pr','cu','ca','pa','co'],
+    B:['us','mx','it','gb','br'],
+    C:['tw','jp','kr','au','cz'],
+    D:['do','ve','nl','il','ni'],
+  };
+  const cities={A:'聖胡安',B:'休士頓',C:'東京',D:'邁阿密'};
+  const stages=['分組預賽','八強賽','四強賽','冠軍戰'];
+  // Ratings for teams without a card catalog are game balance parameters.
+  const guests={
+    ca:['加拿大','🇨🇦',80],pa:['巴拿馬','🇵🇦',72],co:['哥倫比亞','🇨🇴',74],
+    mx:['墨西哥','🇲🇽',84],it:['義大利','🇮🇹',81],gb:['英國','🇬🇧',71],br:['巴西','🇧🇷',68],
+    au:['澳洲','🇦🇺',76],cz:['捷克','🇨🇿',69],nl:['荷蘭','🇳🇱',79],il:['以色列','🇮🇱',75],ni:['尼加拉瓜','🇳🇮',69],
+  };
+  const teams={};
+  for(const n of NATIONS){
+    const opponent=WBC_ERAS.find(e=>e.year===2026)?.teams.find(t=>t.flag===n.flag);
+    teams[n.id]={...opponent,name:n.name,flag:n.flag,str:opponent?.str??78,era:2026};
+  }
+  for(const [id,[name,flag,str]] of Object.entries(guests))teams[id]={name,flag,str,era:2026,guest:true};
+  const letters=Object.keys(pools);
+  const poolOf=id=>letters.find(k=>pools[k].includes(id));
+  const fixtures={
+    A:'cu-pa pr-co ca-co pr-pa cu-co ca-pa co-pa pr-cu ca-pr ca-cu',
+    B:'mx-gb us-br it-br us-gb it-gb mx-br gb-br us-mx it-us it-mx',
+    C:'tw-au kr-cz au-cz jp-tw tw-cz jp-kr tw-kr jp-au kr-au jp-cz',
+    D:'ve-nl do-ni nl-ni ve-il do-nl il-ni do-il ve-ni il-nl do-ve',
+  };
+  const rounds=letters.flatMap(pool=>fixtures[pool].split(' ').map((pair,i)=>{
+    const [a,b]=pair.split('-');
+    return {id:pool+i,pool,i,stage:0,a,b};
+  })).sort((a,b)=>a.i-b.i);
+  const involves=(g,id)=>g.a===id||g.b===id;
+  const other=(g,id)=>g.a===id?g.b:g.a;
+  const winner=g=>g.x>g.y?g.a:g.b;
+  function makeSeason(nation,seed=Math.floor(Math.random()*4294967296)){
+    return {nation,seed,results:[]};
+  }
+  // Replaying a save or opening another pool never rerolls computer games.
+  function randomFor(seed,key){
+    let n=seed;
+    for(const c of key)n=Math.imul(n^c.charCodeAt(0),16777619);
+    return ()=>{
+      n=(n+0x6d2b79f5)|0;
+      let x=Math.imul(n^(n>>>15),1|n);
+      x^=x+Math.imul(x^(x>>>7),61|x);
+      return ((x^(x>>>14))>>>0)/4294967296;
+    };
+  }
+  function mercy(stage,inning){
+    if(stage>1||inning<5)return Infinity;
+    return inning>=7?10:15;
+  }
+  function simulate(g,seed){
+    const random=randomFor(seed,g.id);
+    const diff=(teams[g.a].str-teams[g.b].str)*.004;
+    const runs=chance=>{
+      let n=0;
+      while(n<20&&random()<chance)n++;
+      return n;
+    };
+    let x=0,y=0,oa=0,ob=0;
+    for(let inning=1;inning<=30;inning++){
+      const bonus=inning>9?.15:0;
+      const limit=inning>=9?1:mercy(g.stage,inning);
+      x+=runs(.34+diff+bonus);ob+=3;
+      if(y-x>=limit)break;
+      y+=runs(.34-diff+bonus);
+      if(y-x>=limit){oa+=Math.floor(random()*3);break;}
+      oa+=3;
+      if(x-y>=limit)break;
+    }
+    if(x===y){if(random()<.5)x++;else y++;}
+    return {...g,x,y,oa,ob};
+  }
+  function stats(id,games){
+    let w=0,l=0,rf=0,ra=0,outs=0;
+    for(const g of games){
+      if(!involves(g,id))continue;
+      const a=g.a===id;
+      if(winner(g)===id)w++;else l++;
+      rf+=a?g.x:g.y;ra+=a?g.y:g.x;outs+=a?g.oa:g.ob;
+    }
+    return {id,w,l,rf,ra,outs};
+  }
+  function rankings(pool,games,seed){
+    const group=games.filter(g=>g.pool===pool);
+    const rows=pools[pool].map(id=>stats(id,group));
+    // While the pool is still in play, order by winning percentage and wins.
+    const completed=group.length===10;
+    for(const entry of rows){
+      const tied=rows.filter(t=>t.w===entry.w&&t.l===entry.l).map(t=>t.id);
+      const mini=stats(entry.id,group.filter(g=>tied.includes(g.a)&&tied.includes(g.b)));
+      entry.direct=mini.w;
+      entry.rate=mini.ra/Math.max(1,mini.outs);
+      entry.lot=randomFor(seed,'lot'+entry.id)();
+      entry.tied=completed&&tied.length>1;
+    }
+    const pct=t=>t.w/Math.max(1,t.w+t.l);
+    return rows.sort((a,b)=>pct(b)-pct(a)||b.w-a.w||a.l-b.l||
+      (completed?(b.direct-a.direct||a.rate-b.rate):0)||
+      (b.rf-b.ra)-(a.rf-a.ra)||(completed?a.lot-b.lot:0));
+  }
+  function knockout(stage,pairs){
+    return pairs.map(([a,b],i)=>({id:'K'+stage+i,stage,a,b}));
+  }
+  // A season only needs the human scorecards and a seed. Derive every matchup
+  // in order, stopping before the next human game, even if a save was edited.
+  function project(season){
+    const {nation,seed,results}=season;
+    const games=[],mine=[],bracket=[];
+    let next=null,champion=null;
+    const complete=fixture=>{
+      let result;
+      if(involves(fixture,nation)){
+        const answer=results[mine.length];
+        if(!answer){next=fixture;return false;}
+        if(answer.id!==fixture.id||answer.rival!==other(fixture,nation)||
+          ![answer.x,answer.y,answer.oa,answer.ob].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=100000)||
+          answer.x===answer.y||!answer.oa||!answer.ob)throw Error('無效賽果');
+        result={...fixture,x:answer.x,y:answer.y,oa:answer.oa,ob:answer.ob};
+        mine.push(result);
+      }else result=simulate(fixture,seed);
+      games.push(result);
+      return true;
+    };
+    for(const fixture of rounds){
+      if(!complete(fixture))break;
+    }
+    const tables=Object.fromEntries(letters.map(p=>[p,rankings(p,games,seed)]));
+    if(!next){
+      const [a,b,c,d]=letters.map(k=>tables[k].map(t=>t.id));
+      let pairs=[[a[0],b[1]],[d[0],c[1]],[b[0],a[1]],[c[0],d[1]]];
+      for(let stage=1;stage<=3;stage++){
+        const group=knockout(stage,pairs);
+        bracket.push(...group);
+        if(!group.every(complete))break;
+        const wins=games.slice(-group.length).map(winner);
+        if(stage===3)champion=wins[0];
+        else pairs=stage===1?[[wins[0],wins[1]],[wins[2],wins[3]]]:[[wins[0],wins[1]]];
+      }
+    }
+    if(mine.length!==results.length)throw Error('多餘的賽果');
+    const last=mine[mine.length-1];
+    const finish=!champion?'':champion===nation?'世界冠軍':['預賽止步','八強止步','四強止步','亞軍'][last.stage];
+    return {games,mine,tables,bracket,next,champion,finish};
+  }
+  function current(){
+    const s=GameState.wbc;
+    if(!s)return null;
+    if(s.nation!==myNation||!poolOf(s.nation)||!Number.isInteger(s.seed)||s.seed<0||s.seed>=4294967296||
+      !Array.isArray(s.results)||s.results.length>7)return null;
+    try{return project(s);}catch{return null;}
+  }
+  function opponent(){
+    const view=current();
+    if(!view?.next)return null;
+    const id=other(view.next,myNation);
+    return {...teams[id],_challengeType:'wbc',rival:id,fixture:view.next.id,stage:view.next.stage,season:GameState.wbc.seed};
+  }
+  function matches(opp){
+    const expected=opponent();
+    return !!expected&&expected.season===opp.season&&expected.fixture===opp.fixture&&expected.rival===opp.rival;
+  }
+  function record(game){
+    if(!matches(game.opp)||game.scores[0]===game.scores[1])return null;
+    const s=GameState.wbc;
+    const g=current().next;
+    const [x,y]=game.scores;
+    const [oa,ob]=game.defensiveOuts.map(n=>Math.max(1,n));
+    const scores=g.a===myNation?{x,y,oa,ob}:{x:y,y:x,oa:ob,ob:oa};
+    s.results.push({id:g.id,rival:game.opp.rival,...scores});
+    return project(s);
+  }
+  const name=id=>teams[id].flag+' '+teams[id].name;
+  const nextLabel=v=>v.next.stage?stages[v.next.stage]:'預賽第 '+(v.mine.length+1)+' 場';
+  let tab='',pool='';
+  function scoreboard(v,p){
+    const table=v.tables[p];
+    const final=table.every(t=>t.w+t.l===4);
+    const rows=table.map((r,i)=>`
+      <tr class="${r.id===myNation?'me':''}"><td><span class="${final&&i<2?'qualified':''}">${i+1}</span> ${name(r.id)}</td>
+      <td>${r.w}</td><td>${r.l}</td><td>${r.rf}</td><td>${r.ra}</td></tr>`).join('');
+    const poolGames=rounds.filter(g=>g.pool===p);
+    return `<div class="wc-pools">${letters.map(k=>`<button type="button" onclick="WBC2026.select('pool','${k}')" aria-pressed="${k===p}">${k} 組</button>`).join('')}</div>
+      <div class="wc-hd"><b>${cities[p]}</b><span>${final?'前兩名晉級':'暫列名次 · 前兩名晉級'}</span></div>
+      <table><thead><tr><th>隊伍</th><th>勝</th><th>敗</th><th>得</th><th>失</th></tr></thead><tbody>${rows}</tbody></table>
+      ${table.some(r=>r.tied)?`<p>同戰績球隊的相互對戰勝場及每出局失分</p>${table.filter(r=>r.tied).map(r=>`<div class="wc-tie">${teams[r.id].name}　${r.direct} 勝 · ${r.rate.toFixed(3)}</div>`).join('')}`:''}
+      <details><summary>全組賽程與比分</summary>${poolGames.map(g=>scoreLine(g,v)).join('')}</details>`;
+  }
+  function scoreLine(g,v){
+    const result=v.games.find(t=>t.id===g.id);
+    const score=result?result.x+' : '+result.y:g.id===v.next?.id?'下一場':'VS';
+    return `<div class="wc-line ${involves(g,myNation)?'me':''}"><span>${name(g.a)}</span><b>${score}</b><span>${teams[g.b].name} ${teams[g.b].flag}</span></div>`;
+  }
+  function schedule(v){
+    const games=rounds.filter(g=>involves(g,myNation)).concat(v.bracket.filter(g=>involves(g,myNation)));
+    return games.map((g,i)=>`<div class="wc-caption">${g.stage?stages[g.stage]:'預賽 '+(i+1)}</div>${scoreLine(g,v)}`).join('');
+  }
+  function ladder(v){
+    const later=[[],['A1 對 B2','D1 對 C2','B1 對 A2','C1 對 D2'],['八強第 1、2 場勝隊','八強第 3、4 場勝隊'],['四強兩場勝隊']];
+    return [1,2,3].map(stage=>{
+      const games=v.bracket.filter(g=>g.stage===stage);
+      return `<div class="wc-caption">${stages[stage]}</div>`+(games.length?games.map(g=>scoreLine(g,v)).join(''):
+        later[stage].map(t=>`<div class="wc-pending">${t}</div>`).join(''));
+    }).join('');
+  }
+  function render(target){
+    const own=poolOf(myNation);
+    const state=current();
+    const v=state||{mine:[],games:[],bracket:[],tables:Object.fromEntries(letters.map(k=>[k,rankings(k,[],0)])),
+      next:rounds.find(g=>involves(g,myNation))};
+    const active=tab||(!v.next||v.next.stage?'ko':'pool');
+    const rival=v.next&&other(v.next,myNation);
+    const wins=v.mine.filter(g=>winner(g)===myNation).length;
+    const intro=v.next?`
+      <div class="wc-meta">${v.next.stage?'單敗淘汰':own+' 組 · '+cities[own]}　／　${nextLabel(v)}</div>
+      <div class="wc-duel"><div>${teams[myNation].flag}<strong>${teams[myNation].name}</strong></div><b>VS</b><div>${teams[rival].flag}<strong>${teams[rival].name}</strong></div></div>
+      <div class="wc-record">本屆 ${wins} 勝 ${v.mine.length-wins} 敗 · 對手戰力 ${getOpponentMatchPreviewRatings(teams[rival]).overall}${teams[rival].guest?' · 模擬陣容':''}</div>
+      <button type="button" class="wc-play" onclick="WBC2026.play()">${state?'開始'+nextLabel(v):'開始首戰'}</button>`:`
+      <div class="wc-meta">本屆 ${wins} 勝 ${v.mine.length-wins} 敗</div>
+      <div class="wc-finish">${name(myNation)} · ${v.finish}</div>
+      <div class="wc-record">${uiIcon('trophy')} 本屆冠軍　${name(v.champion)}</div>
+      <button type="button" class="wc-play" onclick="WBC2026.again()">挑戰新一屆</button>`;
+    target.innerHTML=`<section class="wc">
+      <div class="wc-top"><b>WBC 2026</b><button type="button" aria-label="關閉經典賽賽季" onclick="setMatchMode('wbc')">×</button></div>
+      <div class="wc-hero">${intro}</div>
+      <div class="wc-tabs">${[['pool','分組排名'],['mine','我的賽程'],['ko','淘汰賽']].map(([key,label])=>`<button type="button" aria-pressed="${key===active}" onclick="WBC2026.select('${key}')">${label}</button>`).join('')}</div>
+      ${active==='pool'?scoreboard(v,pool||own):active==='mine'?schedule(v):ladder(v)}
+      <details class="wc-rules"><summary>賽制與存檔</summary>
+        <p>各組 5 隊單循環，前兩名晉級。八強起單敗淘汰。每場結算自動存檔，中途離場須重打當場。出局後會模擬至冠軍出爐。</p>
+        <p>戰績相同時，依序比較同戰績隊伍間的對戰勝場、每出局失分（低者優先）、全組得失分差，再抽籤。</p>
+        <p>預賽與八強採 5 局差 15 分、7 局差 10 分提前結束。延長賽從二壘有人開始。我方固定先攻，投手沿用遊戲體力制。</p>
+        <p>可選原有 8 國，另 12 隊採模擬陣容。比賽計入任務與養成，與征途星數分開。</p>
+      </details></section>`;
+  }
+  function select(key,p){
+    tab=key;pool=p||'';
+    render(document.getElementById('match-detail'));
+  }
+  function resetView(){tab='';pool='';}
+  function begin(){
+    const previous=GameState.wbc;
+    GameState.wbc=makeSeason(myNation);
+    if(!saveToSlot(AUTO_SLOT)){
+      GameState.wbc=previous;
+      showSaveToast('無法建立賽季存檔，請稍後再試');
+      return false;
+    }
+    resetView();
+    renderMatchSetup();
+    return true;
+  }
+  function play(){
+    if(gs||selMatchMode!=='wbc')return;
+    if(!current()&&!begin())return;
+    const opp=opponent();
+    if(opp)startGame(opp);
+  }
+  function again(){
+    if(gs||selMatchMode!=='wbc'||!current()?.champion)return;
+    if(begin())document.querySelector('#sc-match .scroll').scrollTop=0;
+  }
+  function result(v){
+    resetView();
+    if(v.finish)return v.champion===myNation?name(myNation)+' · 世界冠軍':v.finish+' · 冠軍 '+name(v.champion);
+    return '下一場　'+nextLabel(v)+' · '+name(other(v.next,myNation));
+  }
+  return {render,select,play,again,resetView,result,makeSeason,project,current,record,opponent,matches,mercy,rankings};
+})();

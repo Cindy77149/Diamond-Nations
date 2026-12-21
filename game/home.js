@@ -1,40 +1,157 @@
-let dailyState={pull:0,match:0,coach:false,claimed:[false,false,false],date:''};
+// Rewards travel with the same save as the balance and collection.
+const FIRST_CLEAR_GEMS=100;
+const WEEKLY_DEF=[
+  {i:'ball',n:'完成 5 場比賽',key:'match',max:5,gems:100},
+  {i:'trophy',n:'贏得 3 場比賽',key:'win',max:3,gems:100},
+  {i:'cards',n:'累積抽卡 5 次',key:'pull',max:5,gems:100},
+];
+const STAR_CHESTS=[[3,50],[10,100],[20,150],[40,200],[60,250],[90,300],[120,500]];
+let rewardTab='daily';
 
-function loadDailyState(){
-  try{
-    const raw=localStorage.getItem('dn_daily');
-    if(raw){
-      const d=JSON.parse(raw);
-      if(d.date===new Date().toDateString()){
-        dailyState=d;
-        return;
-      }
+function rewardDates(now=new Date()){
+  const monday=new Date(now);
+  monday.setDate(now.getDate()-(now.getDay()+6)%7);
+  return {today:now.toDateString(),week:monday.toDateString()};
+}
+function rewardState(now=new Date()){
+  const {today,week}=rewardDates(now);
+  let r=GameState.rewards;
+  if(!r||typeof r!=='object'||Array.isArray(r)){
+    let legacy;
+    try{legacy=JSON.parse(localStorage.getItem('dn_daily'));}catch{}
+    if(Array.isArray(legacy?.claimed))legacy.claimed=legacy.claimed.flatMap((v,i)=>v===true?[i]:[]);
+    r=GameState.rewards={daily:legacy};
+  }
+  if(r.daily?.date!==today)r.daily={date:today};
+  if(r.weekly?.date!==week)r.weekly={date:week};
+  for(const period of [r.daily,r.weekly]){
+    if(!Array.isArray(period.claimed))period.claimed=[];
+    for(const field of ['pull','match','win']){
+      if(!Number.isSafeInteger(period[field])||period[field]<0)period[field]=0;
     }
-  }catch(e){}
-  dailyState={pull:0,match:0,coach:false,claimed:[false,false,false],date:new Date().toDateString()};
+  }
+  if(!Array.isArray(r.first))r.first=[];
+  if(!Array.isArray(r.chests))r.chests=[];
+  return r;
 }
-function saveDailyState(){
-  try{
-    localStorage.setItem('dn_daily',JSON.stringify({...dailyState,date:new Date().toDateString()}));
-  }catch(e){}
+function getJourneyKey(opp){
+  return `${opp._eraYear||opp.era||'na'}|${opp.name}`;
 }
-function getDailyProgress(idx){
-  return [Math.min(dailyState.pull,3),Math.min(dailyState.match,1),dailyState.coach?1:0][idx];
+function journeyRewards(r){
+  let stars=0;
+  const unpaid=[];
+  const flag=getNationConfig(myNation)?.flag;
+  for(const era of PLAYABLE_WBC_ERAS){
+    for(const team of era.teams){
+      if(team.flag===flag)continue;
+      const key=getJourneyKey(team);
+      const best=journeyProgress[key];
+      if(!Number.isInteger(best)||best<1||best>3)continue;
+      stars+=best;
+      if(!r.first.includes(key))unpaid.push(key);
+    }
+  }
+  return {stars,unpaid};
 }
-function claimDaily(idx){
-  if(dailyState.claimed[idx])return;
-  if(getDailyProgress(idx)<DAILY_DEF[idx].max){
-    showSaveToast('任務尚未完成！');
+function recordMatchRewards(win,journeyKey){
+  const r=rewardState();
+  r.daily.match=1;
+  r.weekly.match++;
+  if(win)r.weekly.win++;
+  if(!win||!journeyKey||r.first.includes(journeyKey))return 0;
+  r.first.push(journeyKey);
+  return FIRST_CLEAR_GEMS;
+}
+function rewardRows(r){
+  const {daily,weekly}=r;
+  const {stars,unpaid}=journeyRewards(r);
+  const progress=[daily.pull,daily.match,Number(!!daily.coach)];
+  const rows={
+    daily:DAILY_DEF.map((d,i)=>({...d,cur:progress[i],paid:daily.claimed.includes(i),
+      mark:()=>daily.claimed.push(i)})),
+    weekly:WEEKLY_DEF.map((d,i)=>({...d,cur:weekly[d.key],paid:weekly.claimed.includes(i),
+      mark:()=>weekly.claimed.push(i)})),
+    journey:STAR_CHESTS.map(([max,gems])=>({i:'gift',n:max+' 星寶箱',max,gems,cur:stars,
+      paid:r.chests.includes(max),mark:()=>r.chests.push(max)})),
+  };
+  if(unpaid.length)rows.journey.unshift({i:'trophy',n:'補領 '+unpaid.length+' 隊首勝',max:1,cur:1,
+    gems:unpaid.length*FIRST_CLEAR_GEMS,mark:()=>r.first.push(...unpaid)});
+  return {rows,stars};
+}
+function claimReward(tab,index,expected){
+  const r=rewardState();
+  const row=rewardRows(r).rows[tab]?.[index];
+  if(!row||row.n!==expected||row.paid||row.cur<row.max){renderRewards();return;}
+  const before=cloneSaveValue(r);
+  row.mark();
+  gems+=row.gems;
+  if(!saveToSlot(AUTO_SLOT)){
+    GameState.rewards=before;
+    gems-=row.gems;
+    syncToState();
+    showSaveToast('存檔失敗，請稍後再領取');
     return;
   }
-  dailyState.claimed[idx]=true;
-  saveDailyState();
-  gems+=DAILY_DEF[idx].gems;
   updateGemDisp();
-  addActivity('gift',`領取每日任務：${DAILY_DEF[idx].n}`,DAILY_DEF[idx].r);
-  showSaveToast(`已領取 ${DAILY_DEF[idx].r}！`);
-  autoSave();
+  addActivity('gift',row.n,'+'+row.gems+' 寶石');
+  showSaveToast('已領取 '+row.gems+' 寶石');
   renderHome();
+}
+function selectRewardTab(tab){
+  rewardTab=tab;
+  renderRewards();
+}
+function renderRewards(){
+  const r=rewardState();
+  const {rows,stars}=rewardRows(r);
+  const ready=row=>!row.paid&&row.cur>=row.max;
+  const list=document.getElementById('daily-list');
+  const free=!r.daily.free;
+  for(const [tab,items] of Object.entries(rows)){
+    const btn=document.getElementById('reward-'+tab);
+    btn.setAttribute('aria-pressed',String(tab===rewardTab));
+    btn.classList.toggle('available',items.some(ready)||(tab==='daily'&&free));
+  }
+  document.getElementById('reward-note').textContent={
+    daily:'每天 00:00 重置',weekly:'每週一 00:00 重置',journey:'累積 '+stars+' 星 · 各隊取最高紀錄'
+  }[rewardTab];
+  const frag=document.createDocumentFragment();
+  if(rewardTab==='daily'){
+    const ticket=document.createElement('div');
+    ticket.className='reward-ticket';
+    ticket.innerHTML=`<div class="dr-i">${uiIcon('cards')}</div><div class="dr-inf"><b>標準卡包</b><small>每日免費 1 抽 · 計入保底</small></div><button type="button" ${free?'':'disabled'}>${free?'免費抽一次':'今日已抽'}</button>`;
+    ticket.querySelector('button').onclick=drawDailyCard;
+    frag.appendChild(ticket);
+  }
+  if(rewardTab==='journey'){
+    const note=document.createElement('div');
+    note.className='reward-explainer';
+    note.textContent='每屆首次擊敗各隊，結算時加發 '+FIRST_CLEAR_GEMS+' 寶石。';
+    frag.appendChild(note);
+  }
+  rows[rewardTab].forEach((d,index)=>{
+    const cur=Math.min(d.cur,d.max);
+    const row=document.createElement('div');
+    row.className='daily-row'+(d.paid?' done':'');
+    const amount=d.gems+' 寶石';
+    const label=d.paid?'已領取':ready(d)?'領取 '+amount:amount;
+    row.innerHTML=`<div class="dr-i">${uiIconFromToken(d.i)}</div><div class="dr-inf"><div class="dr-n">${d.n} <span>${cur}/${d.max}</span></div><div class="dr-tr"><div class="dr-f" style="width:${100*cur/d.max}%"></div></div></div>`;
+    const action=document.createElement(ready(d)?'button':'span');
+    action.textContent=label;
+    action.className=ready(d)?'dr-claim':'dr-r';
+    if(ready(d)){
+      const tab=rewardTab;
+      action.type='button';
+      action.onclick=()=>claimReward(tab,index,d.n);
+    }
+    row.appendChild(action);
+    frag.appendChild(row);
+  });
+  list.innerHTML='';
+  list.appendChild(frag);
+  const recruit=document.getElementById('free-standard');
+  recruit.disabled=!free;
+  recruit.textContent=free?'標準卡包 · 免費抽一次':'標準卡包 · 今日已免費抽取';
 }
 
 const ACTS=[
@@ -53,9 +170,11 @@ function getUiTheme(){
   }catch(e){}
   return document.documentElement?.dataset?.theme==='dark'?'dark':'light';
 }
-function syncIosTopChrome(screenId){
+// iPhone 頂端（狀態列底下）的顏色必須和畫面最上方實際看到的顏色一致，
+// 否則 iOS 26 會把色差混成一條「毛玻璃」。直接取樣頂端元素的實際底色，
+// 比賽畫面、彈出視窗與遮罩都會跟著變。
+function iosTopFallbackColor(screenId){
   const root=document.documentElement;
-  if(!root)return;
   const mode=root.dataset.theme==='dark'?'dark':'light';
   const nationEl=document.getElementById('nation-screen');
   const onboarding=(
@@ -64,11 +183,65 @@ function syncIosTopChrome(screenId){
     document.getElementById('lineup-screen')?.classList.contains('show')
   );
   const activeId=screenId||(document.querySelector('.screen.show')?.id?.replace(/^sc-/,'')||'home');
-  const color=onboarding?'#101a30':(activeId==='home'?(mode==='light'?'#ffffff':'#101a30'):(mode==='light'?'#121f37':'#101a30'));
+  return onboarding?'#101a30':(activeId==='home'?(mode==='light'?'#ffffff':'#101a30'):(mode==='light'?'#121f37':'#101a30'));
+}
+function parseCssColor(value){
+  const m=String(value||'').match(/rgba?\(([^)]+)\)|#([0-9a-f]{3,8})\b/i);
+  if(!m)return null;
+  if(m[1]){
+    const [r,g,b,a=1]=m[1].split(/[\s,\/]+/).filter(Boolean).map(Number);
+    return [r,g,b,Number.isFinite(a)?a:1];
+  }
+  let h=m[2];
+  if(h.length<=4)h=[...h].map(c=>c+c).join('');
+  return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)).concat(h.length===8?parseInt(h.slice(6,8),16)/255:1);
+}
+function sampleTopColor(){
+  const shield=document.getElementById('ios-top-shield');
+  const y=Math.ceil(shield?.getBoundingClientRect().height||0)+1;
+  let el=document.elementFromPoint(Math.round(window.innerWidth/2),y);
+  const layers=[];
+  for(;el&&el!==document.documentElement;el=el.parentElement){
+    const cs=getComputedStyle(el);
+    if(cs.display==='none'||cs.visibility==='hidden')continue;
+    // 漸層取第一個色標，視為頂端顏色。
+    const color=cs.backgroundImage!=='none'&&!cs.backgroundImage.includes('url(')
+      ?parseCssColor(cs.backgroundImage):parseCssColor(cs.backgroundColor);
+    if(color&&color[3]>0){
+      layers.push(color);
+      if(color[3]>=1)break;
+    }
+  }
+  if(!layers.length||layers.at(-1)[3]<1)return null;
+  let out=layers.pop().slice(0,3);
+  while(layers.length){
+    const [r,g,b,a]=layers.pop();
+    out=[out[0]*(1-a)+r*a,out[1]*(1-a)+g*a,out[2]*(1-a)+b*a];
+  }
+  return '#'+out.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+}
+function syncIosTopChrome(screenId){
+  const root=document.documentElement;
+  if(!root)return;
+  let color=null;
+  try{color=sampleTopColor();}catch(e){}
+  color=color||iosTopFallbackColor(screenId);
+  if(root.style.getPropertyValue('--ios-top-bg')===color)return;
   root.style.setProperty('--ios-top-bg',color);
   const meta=document.querySelector('meta[name="theme-color"]');
   if(meta)meta.setAttribute('content',color);
 }
+// 任何畫面、彈窗或遮罩切換 class / hidden 時，下一個畫格重新取樣。
+(function watchIosTopChrome(){
+  if(typeof MutationObserver!=='function'||typeof document==='undefined'||!document.body?.nodeType)return;
+  let queued=false;
+  const queue=()=>{
+    if(queued)return;
+    queued=true;
+    requestAnimationFrame(()=>{queued=false;syncIosTopChrome();});
+  };
+  new MutationObserver(queue).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','hidden','style']});
+})();
 function syncUiThemeControls(theme){
   const mode=theme==='dark'?'dark':'light';
   if(document.documentElement)document.documentElement.dataset.theme=mode;
@@ -99,6 +272,7 @@ function toggleUiTheme(){
 }
 
 function renderHome(){
+  renderHomeTraining();
   syncUiThemeControls(getUiTheme());
   document.getElementById('gem-home').textContent=gems.toLocaleString();
   const nation=getNationConfig(myNation);
@@ -135,20 +309,7 @@ function renderHome(){
   if(el('hc-col-own-fill'))el('hc-col-own-fill').style.width=nationPct+'%';
   if(el('hc-col-own-pct'))el('hc-col-own-pct').textContent=nationPct+'%';
 
-  const dl=document.getElementById('daily-list');
-  const dlFrag=document.createDocumentFragment();
-  DAILY_DEF.forEach((d,idx)=>{
-    const cur=getDailyProgress(idx);
-    const pct=Math.round(cur/d.max*100);
-    const claimed=dailyState.claimed[idx];
-    const ready=cur>=d.max&&!claimed;
-    const r=document.createElement('div');
-    r.className='daily-row'+(claimed?' done':ready?' ready':'');
-    r.innerHTML=`<div class="dr-i">${uiIconFromToken(d.i)}</div><div class="dr-inf"><div class="dr-n">${d.n}</div><div class="dr-p">${cur}/${d.max}${ready?' · 可領取':''}</div>${!claimed?`<div class="dr-tr"><div class="dr-f" style="width:${pct}%"></div></div>`:''}</div>${claimed?'<div style="font-size:16px;color:#4adb6a">✓</div>':ready?`<button class="dr-claim" onclick="claimDaily(${idx})">領取 ${d.gems}</button>`:`<div class="dr-r">${d.r}</div>`}`;
-    dlFrag.appendChild(r);
-  });
-  dl.innerHTML='';
-  dl.appendChild(dlFrag);
+  renderRewards();
 
   const al=document.getElementById('act-list');
   const alFrag=document.createDocumentFragment();

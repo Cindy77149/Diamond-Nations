@@ -1,6 +1,10 @@
+function uniqueOwnedCards(){
+  return [...new Map(collection.map(p=>[getPlayerKey(p),p])).values()];
+}
+
 function autoFillBenchIfPossible(){
   const usedKeys=new Set([...lineup,...bench,...rotation,...bullpen].filter(Boolean).map(getPlayerKey));
-  const hitters=collection.filter(player=>!isPitcherPlayer(player)&&!usedKeys.has(getPlayerKey(player))).sort((a,b)=>b.ovr-a.ovr);
+  const hitters=uniqueOwnedCards().filter(player=>!isPitcherPlayer(player)&&!usedKeys.has(getPlayerKey(player))).sort((a,b)=>b.ovr-a.ovr);
   for(let i=0;i<getBenchSlotCount();i++){
     if(bench[i])continue;
     const next=hitters.shift();
@@ -13,7 +17,7 @@ function autoFillBenchIfPossible(){
 function autoFillBullpenIfPossible(){
   const usedKeys=new Set([...lineup,...bench,...rotation,...bullpen].filter(Boolean).map(getPlayerKey));
   const closerIdx=getCloserIndex();
-  const pitchers=collection.filter(player=>isPitcherPlayer(player)&&!usedKeys.has(getPlayerKey(player))).sort((a,b)=>b.ovr-a.ovr);
+  const pitchers=uniqueOwnedCards().filter(player=>isPitcherPlayer(player)&&!usedKeys.has(getPlayerKey(player))).sort((a,b)=>b.ovr-a.ovr);
   if(!bullpen[closerIdx]){
     const closerCandidate=pitchers.find(player=>hasPos(player,'CP'))||pitchers.find(player=>hasPos(player,'RP'))||pitchers[0];
     if(closerCandidate){
@@ -269,7 +273,13 @@ function handleTeamSlotDrop(e,type,idx){
   dragSlotContext=null;
 }
 
-function isInTeam(p){return lineup.includes(p)||bench.includes(p)||rotation.includes(p)||bullpen.includes(p);}
+function getOwnedPlayer(p){
+  return p&&collection.find(card=>getPlayerKey(card)===getPlayerKey(p));
+}
+function isInTeam(p){
+  return !!p&&[lineup,bench,rotation,bullpen].some(slots=>
+    slots.some(card=>card&&getPlayerKey(card)===getPlayerKey(p)));
+}
 
 function mkSlot(leftLbl,p,type,idx){
   const actualIdx=type==='bat'?battingOrder[idx]:idx;
@@ -479,7 +489,7 @@ function renderFilterTabs(){
 function renderPlayerList(){
   const pl=document.getElementById('player-list');
   if(!pl)return;
-  let list=collection.length>0?[...collection]:[...ALL_PLAYERS];
+  let list=uniqueOwnedCards();
   const ofPos=['LF','CF','RF'];
   const teamKeys=new Set([...lineup,...bench,...rotation,...bullpen].filter(Boolean).map(getPlayerKey));
   const prioritizeAvailableBench=pickMode?.type==='bench';
@@ -581,9 +591,9 @@ function renderPlayerList(){
 function clearExistingPlayerFromTeam(player,excludeType=null,excludeIdx=-1){
   const key=getPlayerKey(player);
   lineup.forEach((cur,i)=>{if(cur&&getPlayerKey(cur)===key&&!(excludeType==='lineup'&&excludeIdx===i))lineup[i]=null;});
-  bench.slice(0,getBenchSlotCount()).forEach((cur,i)=>{if(cur&&getPlayerKey(cur)===key&&!(excludeType==='bench'&&excludeIdx===i))bench[i]=null;});
+  bench.forEach((cur,i)=>{if(cur&&getPlayerKey(cur)===key&&!(excludeType==='bench'&&excludeIdx===i))bench[i]=null;});
   rotation.forEach((cur,i)=>{if(cur&&getPlayerKey(cur)===key&&!(excludeType==='rotation'&&excludeIdx===i))rotation[i]=null;});
-  bullpen.slice(0,getBullpenSlotCount()).forEach((cur,i)=>{if(cur&&getPlayerKey(cur)===key&&!(excludeType==='bullpen'&&excludeIdx===i))bullpen[i]=null;});
+  bullpen.forEach((cur,i)=>{if(cur&&getPlayerKey(cur)===key&&!(excludeType==='bullpen'&&excludeIdx===i))bullpen[i]=null;});
 }
 
 function getAbilityValue(player,index){
@@ -673,6 +683,8 @@ function confirmCompare(){
 }
 
 function addPlayer(p){
+  p=getOwnedPlayer(p);
+  if(!p){showSaveToast('尚未收藏這張卡');return;}
   if(pickMode){
     const{type,idx}=pickMode;
     const cur=type==='lineup'?lineup[idx]:type==='bench'?bench[idx]:type==='rotation'?rotation[idx]:bullpen[idx];
@@ -682,8 +694,11 @@ function addPlayer(p){
 }
 
 function doAddPlayer(p){
+  // 比較視窗確認時再次確認持有狀態。
+  p=getOwnedPlayer(p);
+  if(!p){showSaveToast('尚未收藏這張卡');return;}
   if(!pickMode){
-    clearExistingPlayerFromTeam(p);
+    if(isInTeam(p))return;
     const closerIdx=getCloserIndex();
     if(hasPos(p,'CP')&&!bullpen[closerIdx]){bullpen[closerIdx]=p;}
     else if(hasPos(p,'RP')){const i=findFirstEmptySlot(bullpen,getBullpenSlotCount(),closerIdx);if(i>=0)bullpen[i]=p;}

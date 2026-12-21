@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=90">
 <title>Diamond Nations</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=Shippori+Antique+B1&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=156">
+<link rel="stylesheet" href="style.css?v=157">
 <script>(function(){try{var t=localStorage.getItem('dn_theme');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'light';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
@@ -136,7 +136,13 @@
           </div>
         </div>
       </div>
-      <div class="sec-hd"><span>每日任務</span><span class="sec-more">全部 ›</span></div>
+      <button id="home-training" type="button">球員養成</button>
+      <div class="sec-hd"><span>任務獎勵</span><span id="reward-note"></span></div>
+      <div class="reward-switch" role="group" aria-label="任務類型">
+        <button type="button" id="reward-daily" onclick="selectRewardTab('daily')">每日</button>
+        <button type="button" id="reward-weekly" onclick="selectRewardTab('weekly')">每週</button>
+        <button type="button" id="reward-journey" onclick="selectRewardTab('journey')">征途</button>
+      </div>
       <div id="daily-list"></div>
       <div class="sec-hd" style="margin-top:16px"><span>最近活動</span></div>
       <div id="act-list"></div>
@@ -234,6 +240,7 @@
   </div>
   <div class="scroll">
     <div id="recruit-page-packs" class="recruit-page show" role="tabpanel" aria-labelledby="recruit-tab-packs">
+      <button type="button" id="free-standard" onclick="drawDailyCard()">標準卡包 · 免費抽一次</button>
       <div id="up-info-row" style="padding:12px 14px 0"></div>
       <div class="pack-grid" id="pack-grid"></div>
       <div class="pity-section">
@@ -399,6 +406,7 @@
   </div>
   <div class="scroll">
     <div class="match-setup">
+      <div id="match-effects" class="match-effects"></div>
       <div class="match-mode-grid match-mode-grid-main" id="match-mode-grid">
         <button class="match-mode-card match-mode-block" id="match-mode-journey" type="button" onclick="setMatchMode('journey')">
           <div class="mmc-k">主線模式</div>
@@ -410,10 +418,10 @@
           <div class="mmc-t">王朝挑戰</div>
           <div class="mmc-d">挑戰歷代冠軍完全體與巔峰世代。</div>
         </button>
-        <button class="match-mode-card match-mode-block" id="match-mode-special" type="button" onclick="setMatchMode('special')">
-          <div class="mmc-k">活動模式</div>
-          <div class="mmc-t">特別賽</div>
-          <div class="mmc-d">限定規則與每日任務賽事。</div>
+        <button class="match-mode-card match-mode-block" id="match-mode-wbc" type="button" onclick="setMatchMode('wbc')">
+          <div class="mmc-k">賽季模式</div>
+          <div class="mmc-t">WBC 2026</div>
+          <div class="mmc-d" id="wc-hint">20 隊分組競賽，從預賽一路打到冠軍戰。</div>
         </button>
       </div>
       <div class="match-detail" id="match-detail"></div>
@@ -475,18 +483,30 @@
       <div class="gs-log" id="gs-log"></div>
     </div>
     <div class="gs-btns">
-      <button class="gb" onclick="closeGame()">放棄</button>
-      <button class="gb primary icon-label" onclick="simNext()" id="gb-next"><span data-ui-icon="play"></span>下一球</button>
+      <button class="gb" id="gb-manage" onclick="openTactics()">戰術</button>
+      <button class="gb gb-key" id="gb-key" onclick="simAuto(true)" title="七局起分差兩分內，遇關鍵局面暫停">關鍵模擬</button>
+      <button class="gb primary icon-label" onclick="simNext()" id="gb-next" title="模擬目前打者的一個完整打席"><span data-ui-icon="play"></span>下一打席</button>
       <button class="gb icon-label" onclick="simAuto()" id="gb-auto"><span data-ui-icon="bolt"></span>快速</button>
     </div>
+    <section id="gs-tactics" class="gs-tactics" role="dialog" aria-labelledby="gs-tactic-title" hidden>
+      <div class="tactic-panel">
+        <h2 id="gs-tactic-title"></h2>
+        <div id="gs-tactic-context"></div>
+        <div id="gs-duel"></div>
+        <div id="gs-options"></div>
+        <button id="gs-tactic-close" type="button">返回比賽</button>
+      </div>
+    </section>
     <!-- 比賽結果 -->
     <div class="game-result" id="game-result">
       <div class="gr-banner" id="gr-banner">勝利！</div>
       <div class="gr-score" id="gr-score">5:3</div>
+      <div id="wc-result" hidden></div>
       <div class="gr-stats" id="gr-stats"></div>
+      <div id="gr-growth" hidden></div>
       <!-- 打線統計 -->
       <div id="gr-box" style="background:rgba(255,255,255,.04);border:.5px solid #1a4a2a;border-radius:9px;padding:10px 12px;width:100%;max-width:320px;overflow-x:auto;margin-top:-4px"></div>
-      <div class="gr-btns"><button class="gr-btn" onclick="closeGame()">返回</button><button class="gr-btn primary" onclick="resetGame()">再戰</button></div>
+      <div class="gr-btns"><button class="gr-btn" onclick="closeGame()">返回</button><button id="gr-again" class="gr-btn primary" onclick="resetGame()">再戰</button></div>
     </div>
   </div>
 </div>
@@ -570,7 +590,7 @@
         <div style="flex:1"><div style="font-size:13px;font-weight:700;color:var(--color-text-primary)" id="settings-nation-name">未選擇</div><div style="font-size:10px;color:var(--color-text-tertiary);margin-top:2px">當前代表國家</div></div>
         <button onclick="showChangeNation()" style="padding:7px 14px;border-radius:7px;border:.5px solid #8a3030;background:rgba(200,50,50,.08);color:#f06070;font-size:11px;font-weight:700;cursor:pointer;font-family:'Noto Sans TC',sans-serif">重新開始</button>
       </div>
-      <div class="icon-label" style="padding:12px 16px;font-size:10px;color:var(--color-text-tertiary);line-height:1.6"><span data-ui-icon="alert" data-icon-class="warning-icon"></span>重新開始遊戲會清空目前收藏與陣容，教練和寶石不受影響。</div>
+      <div class="icon-label" style="padding:12px 16px;font-size:10px;color:var(--color-text-tertiary);line-height:1.6"><span data-ui-icon="alert" data-icon-class="warning-icon"></span>重新開始遊戲會清空目前收藏、賽季、養成進度與陣容，教練和寶石不受影響。</div>
     </div>
     <div class="sec-hd">App 安裝</div>
     <div class="install-card">
@@ -685,7 +705,7 @@
   <div class="confirm-box">
     <div class="confirm-icon" data-ui-icon="alert" data-icon-class="warning-icon"></div>
     <div class="confirm-title">確定要重新開始遊戲嗎？</div>
-    <div class="confirm-sub">重新開始後，目前收藏的所有卡牌與陣容將會<strong>清空重置</strong>，你需要重新進行新手選擇流程。<br><br>裝備教練不受影響。</div>
+    <div class="confirm-sub">重新開始後，目前收藏的所有卡牌、賽季、養成進度與陣容將會<strong>清空重置</strong>，你需要重新進行新手選擇流程。<br><br>裝備教練不受影響。</div>
     <div class="confirm-btns">
       <button class="conf-btn" onclick="closeConfirm()">取消</button>
       <button class="conf-btn danger" onclick="doChangeNation()">確定重新開始</button>
@@ -699,7 +719,7 @@
 </div><!-- /.phone-device -->
 </div><!-- /.device-stage -->
   <script src="data-loader.js?v=127"></script>
-<script src="bootstrap.js?v=156"></script>
+<script src="bootstrap.js?v=158"></script>
 <script>
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));

@@ -280,6 +280,20 @@ function renderMainScreens(){
 }
 
 /* ═══ STEP 1: 選國家 ═══ */
+// 比賽限定加成。卡庫 OVR、存檔及原始球員資料不受影響。
+const NATION_EFFECTS={
+  tw:{home:5,label:'台灣球員 OVR +5%'},
+  jp:{suppress:3,label:'投手壓制 · 對手安打與保送權重 −3%'},
+  us:{bat:5,label:'打線 OVR +5%'},
+  do:{extra:8,label:'長打權重 +8%'},
+  ve:{relief:8,label:'牛棚 OVR +8%'},
+  kr:{defense:5,label:'守備 +5%'},
+  cu:{extra:6,label:'長打權重 +6%'},
+  pr:{relief:6,label:'牛棚 OVR +6%'},
+};
+function matchNationLabel(nation){
+  return NATION_EFFECTS[nation?.id]?.label||nation?.bonus||'';
+}
 // Team flags remain the data keys for roster and game rules. Only the visual layer uses codes.
 const teamCodes={tw:'TPE',jp:'JPN',us:'USA',do:'DOM',ve:'VEN',kr:'KOR',cu:'CUB',pr:'PUR'};
 function buildNationScreen(){
@@ -306,7 +320,7 @@ function buildNationScreen(){
     btn.disabled=!team;
   }
   NATIONS.forEach(n=>{
-    const effect=n.bonus;
+    const effect=matchNationLabel(n);
     const value=effect.match(/[+−-]\d+(?:\.\d+)?%?$/)?.[0]||'';
     const stat=effect.slice(0,effect.length-value.length).trim();
     const card=document.createElement('button');
@@ -620,7 +634,7 @@ function buildLineupScreen(){
 
 function finishSetup(){
   const unique=getNationStarterPlayers(selNation,selLegend);
-  if(unique.length!==WBC_ROSTER_TOTAL)return;
+  if(unique.length!==WBC_ROSTER_TOTAL){showSaveToast("名單不完整，請重新選擇傳奇");return;}
   collection=[...unique];
   myNation=selNation;myLegend=selLegend;
   autoSetLineup(unique);
@@ -629,12 +643,26 @@ function finishSetup(){
   enterGame();
 }
 
+// 預覽與開局共用分配結果，每張投手卡只取用一次。
+function assignPitchers(players){
+  const pool=players.filter(isPitcherPlayer);
+  const take=predicate=>{
+    const i=pool.findIndex(predicate);
+    return i<0?null:pool.splice(i,1)[0];
+  };
+  const closer=take(p=>hasPos(p,'CP'));
+  const starters=[];
+  for(let i=0;i<WBC_TARGET_SP;i++){
+    const p=take(p=>hasPos(p,'SP')&&!hasPos(p,'RP'))||take(p=>hasPos(p,'SP'))||pool.shift();
+    if(p)starters.push(p);
+  }
+  return {starters,closer:closer||pool.pop()||null,relievers:pool};
+}
+
 function autoSetLineup(players){
   lineup=Array(9).fill(null);battingOrder=[0,1,2,3,4,5,6,7,8];bench=Array(MAX_RESERVE_SLOTS).fill(null);rotation=Array(5).fill(null);bullpen=Array(MAX_RESERVE_SLOTS).fill(null);
-  const pitchers=players.filter(isPitcherPlayer);
   const batters=players.filter(p=>!isPitcherPlayer(p));
   // 野手優先依守備位置排先發，避免一開始出現重複位置的隨機打線
-  const desiredStarterSlots=['C','1B','2B','3B','SS','LF','CF','RF','DH'];
   const usedBatters=new Set();
   const getDefenseFitScore=(player,slotPos)=>{
     if(slotPos==='DH')return hasPos(player,'DH')?3:1;
@@ -673,40 +701,16 @@ function autoSetLineup(players){
     return takeBatter(p=>hasPos(p,slotPos),slotPos)
       || takeBatter(()=>true,slotPos);
   };
-  desiredStarterSlots.forEach((slotPos,i)=>{lineup[i]=fillSlot(slotPos);});
+  DEF_POS.forEach((slotPos,i)=>{lineup[i]=fillSlot(slotPos);});
   batters
     .filter(p=>!usedBatters.has(getPlayerKey(p)))
     .sort((a,b)=>b.ovr-a.ovr)
     .slice(0,getBenchSlotCount())
     .forEach((p,i)=>{bench[i]=p;});
-  // 投手分類
-  const cps=pitchers.filter(p=>hasPos(p,'CP'));
-  const rps=pitchers.filter(p=>hasPos(p,'RP'));
-  const sps=pitchers.filter(p=>hasPos(p,'SP')||(!hasPos(p,'CP')&&!hasPos(p,'RP')&&p.pit));
-  const otherPitchers=pitchers.filter(p=>!hasPos(p,'SP')&&!hasPos(p,'RP')&&!hasPos(p,'CP'));
-  const closerIdx=getCloserIndex();
-  const middleBullpenSlots=Math.max(0,getBullpenSlotCount()-1);
-  if(cps[0])bullpen[closerIdx]=cps[0];
-  rps.slice(0,middleBullpenSlots).forEach((p,i)=>{bullpen[i]=p;});
-  sps.slice(0,5).forEach((p,i)=>rotation[i]=p);
-  otherPitchers.forEach(p=>{
-    const rotIdx=rotation.indexOf(null);
-    if(rotIdx>=0){rotation[rotIdx]=p;return;}
-    const bullIdx=findFirstEmptySlot(bullpen,getBullpenSlotCount(),closerIdx);
-    if(bullIdx>=0)bullpen[bullIdx]=p;
-  });
-  sps.slice(5).forEach(p=>{
-    const bullIdx=findFirstEmptySlot(bullpen,getBullpenSlotCount(),closerIdx);
-    if(bullIdx>=0)bullpen[bullIdx]=p;
-  });
-  rps.slice(middleBullpenSlots).forEach(p=>{
-    const bullIdx=findFirstEmptySlot(bullpen,getBullpenSlotCount(),closerIdx);
-    if(bullIdx>=0)bullpen[bullIdx]=p;
-  });
-  if(!bullpen[closerIdx]){
-    const fallbackCloser=bullpen.find(Boolean)||rotation.find(Boolean)||pitchers[0]||null;
-    if(fallbackCloser)bullpen[closerIdx]=fallbackCloser;
-  }
+  const {starters,relievers,closer}=assignPitchers(players);
+  starters.forEach((p,i)=>{rotation[i]=p;});
+  bullpen[getCloserIndex()]=closer;
+  relievers.slice(0,getCloserIndex()).forEach((p,i)=>{bullpen[i]=p;});
 }
 
 function showUnpackAnim(cards,nation){
@@ -822,6 +826,7 @@ function goScreen(id){
   if(id==='collection')renderCollection();
   if(id==='coach')renderCoach();
   if(id==='gacha'){
+    renderRewards();
     applyRecruitTab();
     if(recruitTab==='scout')renderScoutScreen();
     else {buildPacks();renderPullHistory();}
@@ -972,7 +977,7 @@ function refreshSeasonBannerSub(){
 }
 
 const BANNERS=[
-  {kind:'wbc',panelBg:'#13223d',kicker:'世界棒球經典賽',title:'WBC 2026',sub:null,cta:'前往賽季 →',page:'match'},
+  {kind:'wbc',panelBg:'#13223d',kicker:'世界棒球經典賽',title:'WBC 2026',sub:null,cta:'前往賽季 →',page:'match',mode:'wbc'},
   {kind:'gacha',panelBg:'#15233f',kicker:'球員招募中心',title:'招募球員',sub:'抽卡與球探 · 網羅世界巨星',cta:'前往招募 →',page:'gacha'},
   {kind:'coach',panelBg:'#17273b',kicker:'球隊教練團',title:'招募教練',sub:'強化投打守備 · 打造冠軍體系',cta:'前往教練 →',page:'coach'},
 ];
@@ -999,7 +1004,7 @@ function buildBanner(){
           <span class="bs-cta">${b.cta}</span>
         </div>
       </div>`;
-    s.onclick=()=>goScreen(b.page);sl.appendChild(s);
+    s.onclick=()=>{goScreen(b.page);if(b.mode)setMatchMode(b.mode);};sl.appendChild(s);
     const d=document.createElement('div');d.className='bdot'+(i===0?' active':'');d.onclick=(e)=>{e.stopPropagation();goBanner(i);};dots.appendChild(d);
   });
   goBanner(curBanner%BANNERS.length);
@@ -1129,7 +1134,7 @@ function renderCollection(){
   const myFlag=nation?.flag||null;
   const allUnique=Array.from(new Map(ALL_PLAYERS.filter(Boolean).map(p=>[getPlayerKey(p),p])).values());
   const ownedUnique=Array.from(new Map(collection.filter(Boolean).map(p=>[getPlayerKey(p),p])).values());
-  const ownedKeys=new Set(ownedUnique.map(p=>getPlayerKey(p)));
+  const ownedById=new Map(ownedUnique.map(p=>[getPlayerKey(p),p]));
   const hitters=ownedUnique.filter(p=>!isPitcherPlayer(p));
   const pitchers=ownedUnique.filter(p=>isPitcherPlayer(p));
   const ownNation=myFlag?ownedUnique.filter(p=>p.nat===myFlag):[];
@@ -1205,10 +1210,10 @@ function renderCollection(){
     children:o.children?.map(c=>({...c,active:collectionTypeFilter===c.id,onPick:()=>setCollectionTypeFilter(c.id)})),
   }));
   collectionDropdownOptions.rarity=rarityOptions.map(o=>({...o,active:collectionRarityFilter===o.id,onPick:()=>setCollectionRarityFilter(o.id)}));
-  let list=[...allUnique];
+  let list=allUnique.map(p=>ownedById.get(getPlayerKey(p))||p);
   if(collectionNationFilter!=='all')list=list.filter(p=>p.nat===collectionNationFilter);
-  if(collectionStatusFilter==='owned')list=list.filter(p=>ownedKeys.has(getPlayerKey(p)));
-  if(collectionStatusFilter==='unowned')list=list.filter(p=>!ownedKeys.has(getPlayerKey(p)));
+  if(collectionStatusFilter==='owned')list=list.filter(p=>ownedById.has(getPlayerKey(p)));
+  if(collectionStatusFilter==='unowned')list=list.filter(p=>!ownedById.has(getPlayerKey(p)));
   if(collectionTypeFilter==='hitters')list=list.filter(p=>!isPitcherPlayer(p));
   else if(collectionTypeFilter==='DH')list=list.filter(p=>hasPos(p,'DH'));
   else if(['C','1B','2B','3B','SS','LF','CF','RF','OF'].includes(collectionTypeFilter))
@@ -1219,7 +1224,7 @@ function renderCollection(){
   else if(collectionTypeFilter==='CP')list=list.filter(p=>hasPos(p,'CP'));
   if(collectionRarityFilter!=='all')list=list.filter(p=>p.rar===collectionRarityFilter);
   list.sort((a,b)=>
-    (ownedKeys.has(getPlayerKey(b))?1:0)-(ownedKeys.has(getPlayerKey(a))?1:0)||
+    (ownedById.has(getPlayerKey(b))?1:0)-(ownedById.has(getPlayerKey(a))?1:0)||
     b.ovr-a.ovr||cleanName(a.name).localeCompare(cleanName(b.name),'zh-Hant')
   );
   const grid=document.getElementById('collection-grid');
@@ -1231,7 +1236,7 @@ function renderCollection(){
   const frag=document.createDocumentFragment();
   list.forEach(p=>{
     const rs=RAR[p.rar]||RAR.c;
-    const isOwned=ownedKeys.has(getPlayerKey(p));
+    const isOwned=ownedById.has(getPlayerKey(p));
     const card=document.createElement('div');
     card.className=`collection-card rar-${p.rar||'c'}`+(isOwned?'':' unowned');
     card.style.cssText=`--card-bd:${rs.bd};--card-stage:${rs.stage};--card-accent:${rs.dk||rs.c};--card-pill-bg:${rs.pillBg||rs.bg};--card-pill-c:${rs.pillC||rs.c};border:2px solid ${rs.bd}`;
@@ -1255,7 +1260,7 @@ function renderCollection(){
           <span class="cc-en-last">${lastName}</span>
         </div>
       </div>`;
-    card.onclick=()=>{const dp=isOwned?(ownedUnique.find(op=>getPlayerKey(op)===getPlayerKey(p))||p):p;showDetail(dp);};
+    card.onclick=()=>showDetail(p);
     frag.appendChild(card);
   });
   grid.innerHTML='';
@@ -1313,8 +1318,8 @@ function buildPacks(){
     const c=document.createElement('button');c.type='button';c.className='pack-card'+(selected?' selected':'');c.dataset.packId=p.id;
     c.setAttribute('aria-label',`選擇${p.name}卡包`);c.setAttribute('aria-pressed',String(selected));
     const upHtml=p.up?`<div style="display:flex;align-items:center;gap:4px;margin-top:5px"><span class="up-badge">UP</span><span style="font-size:8px;color:var(--color-text-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${p.up.name}</span></div>`:'';
-    const rarHtml=p.rates.x?`<span class="rate-tag" style="background:rgba(139,69,19,.15);color:#8b4513">RETRO ${p.rates.x}%</span>`:'';
-    c.innerHTML=`<div class="pack-top" style="background:${p.bg}">${uiIconFromToken(p.emoji)}</div><div class="pack-info"><div class="pack-name">${p.name}</div><div class="pack-desc">${p.desc}</div><div class="pack-rates"><span class="rate-tag" style="background:rgba(212,160,23,.12);color:#f8d050">HERO ${p.rates.h}%</span><span class="rate-tag" style="background:rgba(154,96,232,.12);color:#cc88ff">LEG ${p.rates.l}%</span>${rarHtml}</div>${upHtml}<div style="font-size:8px;color:var(--color-text-tertiary);margin-top:4px">天井 ${p.pity}抽 · 軟保底 ${p.softPity}抽</div></div>`;
+    const rarHtml=p.rates.x?`<span class="rate-tag rate-retro">RETRO ${p.rates.x}%</span>`:'';
+    c.innerHTML=`<div class="pack-top" style="background:${p.bg}">${uiIconFromToken(p.emoji)}</div><div class="pack-info"><div class="pack-name">${p.name}</div><div class="pack-desc">${p.desc}</div><div class="pack-rates"><span class="rate-tag rate-hero">HERO ${p.rates.h}%</span><span class="rate-tag rate-leg">LEG ${p.rates.l}%</span>${rarHtml}</div>${upHtml}<div style="font-size:8px;color:var(--color-text-tertiary);margin-top:4px">天井 ${p.pity}抽 · 軟保底 ${p.softPity}抽</div></div>`;
     c.onclick=()=>{openPullChoice(p.id);};frag.appendChild(c);
   });
   g.appendChild(frag);
@@ -1356,7 +1361,7 @@ function updatePityUI(){
   const pityLabel=pack.id==='retro'?'RETRO':'HERO';
   const fi=document.getElementById('pity-fi');
   if(fi){fi.style.width=pct+'%';fi.style.background=inSoft?'linear-gradient(90deg,#f06070,#f8d050)':'linear-gradient(90deg,#d4a017,#f8d050)';}
-  const ct=document.getElementById('pity-count-txt');if(ct){ct.textContent=cur;ct.style.color=inSoft?'#f06070':'#d4a017';}
+  const ct=document.getElementById('pity-count-txt');if(ct){ct.textContent=cur;ct.style.color=inSoft?'var(--ink-up)':'var(--ink-gold)';}
   const mx=document.getElementById('pity-max-txt');if(mx)mx.textContent='/ '+pack.pity;
   const rm=document.getElementById('pity-remaining-txt');
   if(rm)rm.innerHTML=inSoft?`${uiIcon('alert',{className:'warning-icon'})} 軟保底中！每抽+${pack.softStep}% ${pityLabel}（距天井 ${remaining} 抽）`:`距天井 ${remaining} 抽・${pack.softPity-cur>0?pack.softPity-cur+'抽後軟保底':'已在軟保底'}`;
@@ -1403,22 +1408,47 @@ function renderPullHistory(){
   });
   if(list){list.innerHTML='';list.appendChild(frag);}
 }
-function doPull(n){
-  const cost=n===1?300:2700;if(gems<cost){showSaveToast('寶石不足！');return;}
-  const pack=PACKS.find(p=>p.id===selPack);if(!pack)return;
-  gems-=cost;updateGemDisp();
-  const drawResult=GachaEngine.draw({pack,players:ALL_PLAYERS,count:n,pity:packPity[selPack]||0,rng:Math.random});
-  packPity[selPack]=drawResult.pity;
+function drawDailyCard(){
+  doPull(1,true);
+}
+function doPull(n,free=false){
+  if(!myNation||![1,10].includes(n)||_pullOverlay.classList.contains('show'))return;
+  const rewards=rewardState();
+  if(free&&(n!==1||rewards.daily.free)){renderRewards();return;}
+  const cost=free?0:n===1?300:2700;
+  if(gems<cost){showSaveToast('寶石不足！');return;}
+  const id=free?'std':selPack;
+  const pack=PACKS.find(p=>p.id===id);if(!pack)return;
+  const drawResult=GachaEngine.draw({pack,players:ALL_PLAYERS,count:n,pity:packPity[id]||0,rng:Math.random});
+  const before={gems,pity:packPity[id],size:collection.length,history:pullHistory.slice(),rewards:cloneSaveValue(rewards)};
+  packPity[id]=drawResult.pity;
   const results=addFinalPullsToCollection(drawResult.cards);
-  let dupComp=0;
-  results.forEach(r=>{if(r._isDup){const tbl={h:150,l:100,r:50,x:100,c:20};dupComp+=(tbl[r.rar]||20);}});
-  if(dupComp>0){gems+=dupComp;updateGemDisp();setTimeout(()=>showSaveToast(`重複補償 +${dupComp} 寶石`),400);}
-  // 每日任務：抽卡進度
-  dailyState.pull=Math.min(3,dailyState.pull+n);saveDailyState();
-  addToHistory(results);updatePityUI();renderPullHistory();
+  const compensation={h:150,l:100,r:50,x:100,c:20};
+  const dupComp=results.reduce((sum,r)=>sum+(r._isDup?compensation[r.rar]||20:0),0);
+  gems+=dupComp-cost;
+  if(free)rewards.daily.free=true;
+  rewards.daily.pull=Math.min(3,rewards.daily.pull+n);
+  rewards.weekly.pull+=n;
+  addToHistory(results);
+  if(!saveToSlot(AUTO_SLOT)){
+    gems=before.gems;
+    packPity[id]=before.pity;
+    collection.length=before.size;
+    pullHistory=before.history;
+    GameState.rewards=before.rewards;
+    syncToState();
+    showSaveToast('存檔失敗，本次抽卡已取消');
+    return;
+  }
+  if(dupComp>0)setTimeout(()=>showSaveToast(`重複補償 +${dupComp} 寶石`),400);
+  if(free){
+    addActivity('cards','每日免費抽',cleanName(results[0].name));
+    renderHome();
+  }else renderRewards();
+  updatePityUI();
+  renderPullHistory();
   if(n===1)showSinglePullAnim(results[0]);
   else showTenPullAnim(results);
-  autoSave();
 }
 function buildCardElement(card,large=false){
   const rs=RAR[card.rar]||RAR.r;
@@ -1499,7 +1529,6 @@ function closePullAnim(){
 /* ═══ TEAM ═══ */
 const BAT=['1','2','3','4','5','6','7','8','9'];
 const ROT=['SP 1','SP 2','SP 3','SP 4','SP 5'];
-const DEF_POS=['C','1B','2B','3B','SS','LF','CF','RF','DH'];
 const MAX_RESERVE_SLOTS=16;
 function getBenchSlotCount(){return Math.max(1,Math.min(16,benchSlots||7));}
 function getBullpenSlotCount(){return Math.max(1,Math.min(16,bullpenSlots||9));}
@@ -1550,7 +1579,7 @@ function getPositionPenalty(player,type,idx){
     return player.pit?5:0;
   }
   if(type==='bullpen'){
-    if(idx===4){
+    if(idx===getCloserIndex()){
       if(hasPos(player,'CP'))return 0;
       if(hasPos(player,'RP'))return 3;
       if(hasPos(player,'SP'))return 7;
@@ -1720,7 +1749,7 @@ function renderCoach(){
     const desc=card.querySelector('.cc-desc');
     if(desc&&isEquipped)desc.insertAdjacentHTML('beforeend',' <span style="color:#4adb6a;font-weight:700">· 目前裝備中</span>');
     card.querySelector('.cb.equip, .cb.unequip')?.addEventListener('click',()=>{
-      if(isEquipped){delete equippedCoaches[c.type];}else{equippedCoaches[c.type]=c.id;if(!dailyState.coach){dailyState.coach=true;saveDailyState();}}
+      if(isEquipped){delete equippedCoaches[c.type];}else{equippedCoaches[c.type]=c.id;rewardState().daily.coach=true;}
       renderCoach();autoSave();
     });
     card.querySelector('.cb.upgrade')?.addEventListener('click',()=>{
@@ -1893,7 +1922,7 @@ function doChangeNation(){
   // 清除國家與選擇狀態
   myNation=null;myLegend=null;selNation=null;selLegend=null;lineupSel=[];
   // 清除比賽與進度
-  matchCount=0;clearedDynasties=[];journeyProgress={};playerLooks={};
+  matchCount=0;clearedDynasties=[];journeyProgress={};playerLooks={};GameState.focusId=null;GameState.wbc=null;
   // 清除抽卡保底
   pity=0;Object.keys(packPity).forEach(k=>packPity[k]=0);pullHistory=[];
   // 清除球探狀態
@@ -2200,7 +2229,61 @@ function _getPoseSVG_unused(p,size=44){
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">${HEAD}${BODY}</svg>`;
 }
 
+function renderHomeTraining(){
+  const button=document.getElementById('home-training');
+  const p=trainingFocus();
+  const status=p?cardLabel(p)+' · Lv.'+cardGrowth(p).level:'選擇重點球員';
+  button.innerHTML=`<span class="icon-label">${uiIcon('target')}球員養成</span><b></b><span aria-hidden="true">›</span>`;
+  button.querySelector('b').textContent=status;
+  button.onclick=()=>{
+    if(p){showDetail(p);return;}
+    collectionStatusFilter='owned';
+    collectionNationFilter=collectionTypeFilter=collectionRarityFilter='all';
+    goScreen('collection');
+    showSaveToast('點選球員，設定重點培養');
+  };
+}
+function renderCardTraining(card){
+  const panel=document.getElementById('ds-growth');
+  if(!panel||!card)return;
+  const {xp,level,start,next,percent,max}=cardGrowth(card);
+  const focus=trainingFocus();
+  const active=focus===card;
+  const bonus=card.ovr-(PLAYER_ID_MAP.get(getPlayerKey(card))?.ovr??card.ovr);
+  const action=active?'取消重點培養':focus?'改為重點培養':'設為重點培養';
+  panel.innerHTML=`
+    <div class="xp-line"><b>Lv.${level}　${max?'已滿級':active?'重點培養中':'球員養成'}</b>
+      <span>${max?xp+' XP':(xp-start)+' / '+(next-start)+' XP'}</span></div>
+    <div class="xp-track"><div style="width:${percent}%"></div></div>
+    <div class="xp-line"><span>${bonus?'OVR +'+bonus+' · ':''}${max?'已滿級':'再 '+(next-xp)+' XP 升級'}</span>
+      ${max?'':`<button type="button" aria-pressed="${active}">${action}</button>`}</div>
+    ${max?'':`<details><summary>如何獲得經驗？</summary><p>累計 ${xp} XP。完成比賽後，完成打席的打者及面對過打者的投手可得 ${TRAINING.appearance} XP，勝場再加 ${TRAINING.win} XP。可指定 1 人重點培養，每場另得 ${TRAINING.focus} XP，沒上場也能拿。每級 OVR 與各項能力 +1，最高 99，滿級為 Lv.${TRAINING.thresholds.length}。</p></details>`}
+  `;
+  if(max)return;
+  const button=panel.querySelector('button');
+  if(focus&&!active){
+    const note=document.createElement('small');
+    note.textContent='目前重點培養 · '+cardLabel(focus)+' '+(focus.year||'');
+    panel.appendChild(note);
+  }
+  button.onclick=()=>{
+    if(getOwnedPlayer(card)!==card||trainingFocus()!==focus)return;
+    const previous=GameState.focusId;
+    GameState.focusId=active?null:getPlayerKey(card);
+    if(!saveToSlot(AUTO_SLOT)){
+      GameState.focusId=previous;
+      showSaveToast('存檔失敗，未變更培養對象');
+      return;
+    }
+    renderCardTraining(card);
+    renderHomeTraining();
+    showSaveToast(active?'已取消重點培養':cardLabel(card)+' 每場額外 +'+TRAINING.focus+' XP');
+  };
+}
+
 function showDetail(p,context=null){
+  const owned=getOwnedPlayer(p);
+  p=owned||p;
   detailContext=context;
   const rs=RAR[p.rar]||RAR.h;const defs=p.pit?P_STATS:B_STATS;
   // 更新 detail-sheet 等級邊框
@@ -2238,7 +2321,7 @@ function showDetail(p,context=null){
   }).join('');
   const skillCount=(p.skills&&p.skills.length)||0;
   const skills=skillCount
-    ?p.skills.map(s=>`<div class="ds-sk"><div class="ds-sk-i">${uiIconFromToken(s.i)}</div><div class="ds-sk-n">${s.n}</div><div class="ds-sk-d">${s.d}</div></div>`).join('')
+    ?p.skills.map(s=>`<div class="ds-sk"><div class="ds-sk-i">${uiIconFromToken(s.i)}</div><div class="ds-sk-n">${s.n}</div><div class="ds-sk-d">${matchSkillText(s)}</div></div>`).join('')
     :`<div class="ds-sk empty"><div class="ds-sk-n">尚無技能資料</div><div class="ds-sk-d">這張卡目前沒有額外技能描述。</div></div>`;
   const inTeam=isInTeam(p);
   const isReplaceContext=['defense','lineup','bench','rotation','bullpen'].includes(detailContext?.type);
@@ -2247,11 +2330,13 @@ function showDetail(p,context=null){
     :detailContext?.type==='bullpen'
       ?'更換牛棚'
       :'更換球員';
-  const detailActionBtn=isReplaceContext&&inTeam
+  const detailActionBtn=!owned
+    ?'<button class="ds-btn" disabled>尚未收藏</button>'
+    :isReplaceContext&&inTeam
     ?`<button class="ds-btn add" onclick="window._changeTeamFromDetail()">${replaceLabel}</button>`
     :inTeam
-      ?`<button class="ds-btn remove" onclick="window._removeFromTeam('${p.name}',${p.year??'null'})">從陣容移除</button>`
-      :`<button class="ds-btn add" onclick="window._addFromDetail('${p.name}',${p.year??'null'})">加入陣容 ＋</button>`;
+      ?`<button class="ds-btn remove" id="ds-team-action">從陣容移除</button>`
+      :`<button class="ds-btn add" id="ds-team-action">加入陣容 ＋</button>`;
   const displayName=cardLabel(p);
   const adv=calcAdvanced(p);
   const advHTML=buildAdvHTML(p,adv);
@@ -2286,6 +2371,7 @@ function showDetail(p,context=null){
       </div>
     </div>
     <div class="ds-hero-strip" style="background:${rs.bd}"></div>
+    ${owned?'<div id="ds-growth"></div>':''}
     <div class="ds-tabs">
       <div class="ds-tab active icon-label" data-tab="tab-base" onclick="switchDetailTab(this,'tab-base')">${uiIcon('bolt')}能力值</div>
       <div class="ds-tab icon-label" data-tab="tab-adv" onclick="switchDetailTab(this,'tab-adv')">${uiIcon('chart')}進階</div>
@@ -2313,6 +2399,10 @@ function showDetail(p,context=null){
       <button class="ds-btn" onclick="window._closeDetail()">關閉</button>
       ${detailActionBtn}
     </div>`;
+  if(sheet)sheet.scrollTop=0;
+  renderCardTraining(owned);
+  const action=document.getElementById('ds-team-action');
+  if(action&&owned)action.onclick=()=>inTeam?removeFromTeam(owned):addFromDetail(owned);
   document.getElementById('detail-overlay').classList.add('show');
   setTimeout(()=>document.querySelectorAll('.ds-fill').forEach(el=>el.style.width=el.style.getPropertyValue('--w')),80);
 }
@@ -2486,19 +2576,17 @@ window._changeTeamFromDetail=()=>{
     startPick('bullpen',idx,{filter,lockFilter:true});
   }
 };
-window._addFromDetail=(name,year)=>{const p=findPlayer(name,year);if(p){window._closeDetail();addPlayer(p);}};
-window._removeFromTeam=(name,year)=>{
-  const p=findPlayer(name,year);
-  if(!p)return;
-  [lineup,bench,rotation,bullpen].forEach(arr=>{
-    const i=arr.findIndex(x=>x&&x.name===p.name&&x.year===p.year);
-    if(i>=0)arr[i]=null;
-  });
+function addFromDetail(p){
+  window._closeDetail();
+  addPlayer(p);
+}
+function removeFromTeam(p){
+  clearExistingPlayerFromTeam(p);
   autoFillBenchIfPossible();
   autoFillBullpenIfPossible();
   window._closeDetail();
   refreshTeamUI({save:true});
-};
+}
 
 /* ═══ SCOUT SYSTEM ═══ */
 const MAX_SCOUTS=3;
@@ -2679,7 +2767,7 @@ function renderScoutSlots(){
 function renderScoutList(){
   const sec=document.getElementById('stab-scouts');sec.innerHTML='';
   myScouts.forEach(scout=>{
-    const qualColor={1:'#6adb6a',2:'#7aaaff',3:'#d4a017'}[Math.min(3,scout.lv)]||'#6adb6a';
+    const qualColor={1:'var(--ink-good)',2:'var(--ink-gem)',3:'var(--ink-gold)'}[Math.min(3,scout.lv)]||'var(--ink-good)';
     const card=document.createElement('div');card.className='scout-card';
     card.innerHTML=`
       <div class="sc-top">
@@ -2688,12 +2776,12 @@ function renderScoutList(){
           <div class="sc-name">${scout.name}</div>
           <div class="sc-role">${scout.en} · ${scout.desc}</div>
         </div>
-        <div class="sc-lv"><div class="sc-lv-num" style="color:#5ac8fa">Lv.${scout.lv}</div><div class="sc-lv-lbl">/${scout.maxLv}</div></div>
+        <div class="sc-lv"><div class="sc-lv-num" style="color:var(--ink-info)">Lv.${scout.lv}</div><div class="sc-lv-lbl">/${scout.maxLv}</div></div>
       </div>
       <div class="sc-tags">
-        <span class="sc-tag" style="background:rgba(90,200,250,.1);color:#5ac8fa">免費 ${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘回報</span>
-        <span class="sc-tag" style="background:${qualColor}20;color:${qualColor}">${scout.quality}</span>
-        <span class="sc-tag icon-label" style="background:rgba(212,160,23,.1);color:#d4a017">快速完成 ${uiIcon('gem')} ${scout.cost}</span>
+        <span class="sc-tag" style="background:rgba(90,200,250,.1);color:var(--ink-info)">免費 ${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘回報</span>
+        <span class="sc-tag" style="background:rgba(106,219,106,.12);color:${qualColor}">${scout.quality}</span>
+        <span class="sc-tag icon-label" style="background:rgba(212,160,23,.1);color:var(--ink-gold)">快速完成 ${uiIcon('gem')} ${scout.cost}</span>
       </div>
       <div class="sc-actions">
         <button class="sc-btn dispatch" ${scout.dispatched?'disabled':''} onclick="openDispatch('${scout.id}')">${scout.dispatched&&scout.candidate?`${uiIcon('check')} 已有回報`:scout.dispatched?`${uiIcon('scout')} 搜尋中...`:`${uiIcon('scout')} 開始搜尋`}</button>
@@ -2717,7 +2805,7 @@ function openDispatch(scoutId){
     selRegionId=reg.id;
     grid.querySelectorAll('.region-btn').forEach(b=>b.classList.remove('selected'));
     btn.classList.add('selected');
-    infoEl.innerHTML=`<b style="color:#5ac8fa">${reg.flag==='globe'?uiIcon('globe'):reg.flag} ${reg.name}</b><br>免費搜尋：${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘後回報<br>快速完成：${uiIcon('gem')} ${scout.cost}<br>搜尋區域：${reg.name}<br>搜尋國籍：${reg.nations.join(' ')}`;
+    infoEl.innerHTML=`<b style="color:var(--ink-info)">${reg.flag==='globe'?uiIcon('globe'):reg.flag} ${reg.name}</b><br>免費搜尋：${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘後回報<br>快速完成：${uiIcon('gem')} ${scout.cost}<br>搜尋區域：${reg.name}<br>搜尋國籍：${reg.nations.join(' ')}`;
     document.getElementById('dispatch-confirm-btn').disabled=false;
     document.getElementById('dispatch-free-btn').disabled=false;
     document.getElementById('dispatch-confirm-btn').innerHTML=`快速完成 ${uiIcon('gem')} ${scout.cost}`;
@@ -2725,7 +2813,7 @@ function openDispatch(scoutId){
   let firstBtn=null,firstRegion=null;
   SCOUT_REGIONS.forEach(reg=>{
     const btn=document.createElement('div');btn.className='region-btn';
-    btn.innerHTML=`<div class="rb-flag">${reg.flag==='globe'?uiIcon('globe'):reg.flag}</div><div class="rb-name">${reg.name}</div><div class="rb-qual">${reg.desc}</div><div style="font-size:9px;color:#5ac8fa;margin-top:3px">搜尋區域</div>`;
+    btn.innerHTML=`<div class="rb-flag">${reg.flag==='globe'?uiIcon('globe'):reg.flag}</div><div class="rb-name">${reg.name}</div><div class="rb-qual">${reg.desc}</div><div style="font-size:9px;color:var(--ink-info);margin-top:3px">搜尋區域</div>`;
     btn.onclick=()=>selectRegion(reg,btn);
     if(!firstBtn){firstBtn=btn;firstRegion=reg;}
     grid.appendChild(btn);
@@ -2806,7 +2894,7 @@ function renderCandidates(){
           <div class="cand-sub">${posStr(p)} · 由 ${p._scoutName||'球探'} 發現 · ${SCOUT_REGIONS.find(r=>r.id===p._region)?.name||''}</div>
           <div style="display:flex;gap:4px;margin-top:4px">
             <span style="font-size:8px;padding:1px 5px;border-radius:4px;font-weight:700;background:${rs.bg};color:${rs.c}">${rs.lbl}</span>
-            <span class="icon-label" style="font-size:8px;padding:1px 5px;border-radius:4px;font-weight:700;background:rgba(90,200,250,.1);color:#5ac8fa">${uiIcon('scout')}搜尋回報</span>
+            <span class="icon-label" style="font-size:8px;padding:1px 5px;border-radius:4px;font-weight:700;background:rgba(90,200,250,.1);color:var(--ink-info)">${uiIcon('scout')}搜尋回報</span>
           </div>
         </div>
         <div>
@@ -2827,7 +2915,7 @@ function renderCandidates(){
 
 function claimScoutCandidate(idx){
   const p=scoutCandidates[idx];if(!p)return;
-  collection.push({...p});
+  if(!getOwnedPlayer(p))collection.push({...p});
   scoutCandidates.splice(idx,1);
   const scout=myScouts.find(s=>s.id===p._fromScout);
   if(scout){scout.dispatched=false;scout.candidate=null;scout.region=null;scout.doneIn=0;}
@@ -2836,7 +2924,12 @@ function claimScoutCandidate(idx){
 }
 
 /* ═══ INIT ═══ */
-loadDailyState();
+// Refresh a tab kept open across midnight, including after device sleep.
+function refreshRewardDay(){
+  if(myNation&&GameState.rewards?.daily?.date!==rewardDates().today)renderRewards();
+}
+document.addEventListener('visibilitychange',refreshRewardDay);
+setInterval(refreshRewardDay,30000);
 // Load save on startup
 const hasSave=loadGame();
 if(hasSave&&myNation){
