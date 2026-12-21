@@ -274,6 +274,8 @@ test('runner conservation on ground outs and no run on a force third out',()=>{
 
 test('all national effects apply to their roles and preview matches the first pitch',()=>{
   matchCase(`
+    // 只驗國家加成：關掉組合加成，組合另有測試。
+    comboEffects=()=>({bat:0,all:0,def:0,clutch:0,total:0,raw:0});
     const fielder={...lineup[0],ovr:80},pitcher={...rotation[0],ovr:80};
     for(const nation of NATIONS){
       myNation=nation.id;
@@ -778,7 +780,8 @@ test('full games keep pitching changes realistic for both teams',()=>{
     const avg=a=>a.reduce((s,v)=>s+v,0)/a.length;
     for(const side of ['my','opp']){
       assert(avg(changes[side])>=1&&avg(changes[side])<=5,side+' avg '+avg(changes[side]));
-      assert(Math.max(...regulation[side])<=6,side+' regulation max '+Math.max(...regulation[side]));
+      // 實際 WBC 大比分比賽也可能用到 7–8 位投手；修正前的錯誤是 12 次。
+      assert(Math.max(...regulation[side])<=8,side+' regulation max '+Math.max(...regulation[side]));
     }
   `);
 });
@@ -913,5 +916,108 @@ test('new game clears stars and shards along with the collection',()=>{
     assert.equal(JSON.stringify(GameState.shards),'{}');
     startTaiwan();
     assert(collection.every(c=>cardStars(c)===0));
+  `);
+});
+
+test('combo tiers count only the active roster and take the best group',()=>{
+  matchCase(`
+    const pick=(nat,year,n)=>ALL_PLAYERS.filter(p=>p.nat===nat&&p.year===year).slice(0,n);
+    const byId=id=>teamCombos(roster).find(c=>c.id===id);
+    let roster=[...pick('🇹🇼',2023,8),...pick('🇹🇼',2026,3)];
+    assert.equal(byId('year-team').count,8);assert(!byId('year-team').active);
+    assert.equal(byId('year-team').need,9);
+    roster=[...pick('🇹🇼',2023,9),...pick('🇹🇼',2026,8)];
+    assert.equal(byId('year-team').label,'2023 台灣隊');
+    assert.equal(JSON.stringify(byId('year-team').effect),JSON.stringify({bat:2}));
+    roster=pick('🇹🇼',2023,20);
+    assert.equal(JSON.stringify(byId('year-team').effect),JSON.stringify({bat:5}));
+    assert(byId('year-team').max);
+    roster=[...pick('🇯🇵',2023,6),...pick('🇺🇸',2023,6)];
+    assert.equal(byId('same-wbc').count,12);assert(byId('same-wbc').active);
+    assert.equal(byId('champions').count,6,'only the 2023 champion Japan counts');
+    roster=pick('🇯🇵',2023,14);
+    assert(!byId('same-wbc').active,'one nation alone is not cross-nation chemistry');
+    roster=[...pick('🇯🇵',2023,14),...pick('🇺🇸',2023,3)];
+    assert(!byId('same-wbc').active,'three foreign cards are not enough');
+    roster=[...pick('🇯🇵',2023,8),...pick('🇺🇸',2023,4)];
+    assert(byId('same-wbc').active,'four from another nation qualify');
+    // 板凳、牛棚未啟用的格子不算
+    const extra=ALL_PLAYERS.find(p=>p.nat!==getNationConfig(myNation).flag&&!p.pit);
+    bench[benchSlots]=extra;
+    assert(!activeRoster().includes(extra));
+    bench[benchSlots]=null;
+  `);
+});
+
+test('golden keystone needs the starting 2B and SS from the same nation and year',()=>{
+  matchCase(`
+    const at=pos=>DEF_POS.indexOf(pos);
+    const pair=ALL_PLAYERS.filter(p=>p.nat==='🇯🇵'&&p.year===2023);
+    const second=pair.find(p=>hasPos(p,'2B')),short=pair.find(p=>hasPos(p,'SS')&&p!==second);
+    lineup[at('2B')]=second;lineup[at('SS')]=short;
+    let c=teamCombos().find(c=>c.id==='keystone');
+    assert(c.active);assert.equal(JSON.stringify(c.effect),JSON.stringify({def:3}));
+    lineup[at('SS')]=ALL_PLAYERS.find(p=>hasPos(p,'SS')&&p.year===2017);
+    c=teamCombos().find(c=>c.id==='keystone');
+    assert(!c.active);
+  `);
+});
+
+test('combo total is capped at eight percent and scaled across effects',()=>{
+  matchCase(`
+    const fx=comboEffects([
+      {effect:{bat:5}},{effect:{all:3}},{effect:{all:3}},{effect:{def:5}},{effect:{clutch:3}},
+    ]);
+    assert.equal(fx.raw,19);assert.equal(fx.total,8);
+    assert(Math.abs(fx.bat+fx.all+fx.def+fx.clutch-8)<0.3);
+    assert(fx.bat>0&&fx.def>0&&fx.clutch>0);
+    const small=comboEffects([{effect:{bat:2}},{effect:{all:3}}]);
+    assert.equal(small.total,5);assert.equal(small.bat,2);assert.equal(small.all,3);
+  `);
+});
+
+test('combos raise my ratings, defense and clutch odds but never the opponent',()=>{
+  matchCase(`
+    const real=comboEffects;
+    comboEffects=()=>({bat:0,all:0,def:0,clutch:0,total:0,raw:0});
+    const plainBat=matchPlayerOvr(lineup[0],'lineup',0),plainSp=matchPlayerOvr(rotation[0],'rotation',0);
+    startGame(opp);const oppPlain=gs.oppPitchers[0].ovr;closeGame();
+    comboEffects=()=>({bat:4,all:2,def:2,clutch:3,total:8,raw:8});
+    assert(matchPlayerOvr(lineup[0],'lineup',0)>plainBat,'batters get bat and all');
+    assert(matchPlayerOvr(rotation[0],'rotation',0)>plainSp,'pitchers get all');
+    assert.equal(matchPlayerOvr(rotation[0],'rotation',0),applyCoachRating(getEffectiveOvr(rotation[0],'rotation',0),(NATION_EFFECTS[myNation].home||0)+2));
+    startGame(opp);
+    assert.equal(gs.oppPitchers[0].ovr,oppPlain,'opponent unchanged');
+    gs.inning=8;gs.scores=[1,1];gs.half='top';
+    const withClutch=playProbabilities();
+    gs.comboFx={...gs.comboFx,clutch:0};
+    const noClutch=playProbabilities();
+    assert(withClutch.h1>noClutch.h1,'late close game: more hits for my offense');
+    gs.half='bottom';
+    gs.comboFx={...gs.comboFx,def:0};const noDef=calcMatchSig().sig;
+    gs.comboFx={...gs.comboFx,def:5};
+    assert(calcMatchSig().sig<noDef,'my defense lowers the opponent batter edge');
+    closeGame();
+    comboEffects=real;
+    // 組合開啟時，預覽數字仍與開打第一球一致。
+    comboEffects=()=>({bat:3,all:2,def:1,clutch:1,total:7,raw:7});
+    const preview=getMyMatchPreviewRatings();
+    startGame(opp);
+    assert.equal(gs.myStr,preview.batOvr);
+    assert.equal(gs.myPitStr,preview.pitOvr);
+    assert.equal(gs.myTeamOvr,preview.overall);
+    closeGame();
+    comboEffects=real;
+  `);
+});
+
+test('every starter roster gets at most a modest combo bonus to grow from',()=>{
+  game()(`
+    for(const n of NATIONS){
+      selNation=n.id;selLegend=n.legends[0];finishSetup();
+      const fx=comboEffects();
+      assert(fx.total>=3&&fx.total<=6,n.id+' starter combo '+fx.total);
+      assert(teamCombos().some(c=>!c.max),'there is always a next tier to collect');
+    }
   `);
 });

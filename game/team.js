@@ -418,6 +418,7 @@ function renderDefenseField(container){
 
 function renderTeam(){
   updateTeamHeader();
+  renderTeamCombos();
   const batFrag=document.createDocumentFragment();
   battingOrder.forEach((lineupIdx,i)=>batFrag.appendChild(mkSlot(BAT[i],lineup[lineupIdx],'bat',i)));
   const benchFrag=document.createDocumentFragment();
@@ -739,4 +740,109 @@ function doAddPlayer(p){
     return;
   }
   refreshTeamUI({save:true,switchTab:'bat'});
+}
+
+/* ══ 組合加成（第三階段 3C）══
+ * 只看正式出賽名單（先發 9、輪值 5、啟用中的板凳與牛棚）。
+ * 效果：bat 打者 OVR %、all 全隊 OVR %、def 守備 %、clutch 七局起分差兩分內的安打與壓制權重 %。
+ * 對手不套用。新增組合只要在 COMBO_RULES 加一筆。
+ */
+const COMBO_CAP=8;
+const COMBO_RULES=[
+  {id:'year-team',kind:'natYear',name:'年度代表隊',tiers:[[9,{bat:2}],[15,{bat:3}],[20,{bat:5}]]},
+  {id:'nation',kind:'nation',name:'國家隊',tiers:[[20,{all:2}],[30,{all:3}]]},
+  {id:'same-wbc',kind:'year',name:'同屆默契',tiers:[[12,{all:3}]]}, // 其中至少 4 人來自其他國家
+  {id:'keystone',kind:'keystone',name:'黃金二遊',tiers:[[2,{def:3}]]},
+  {id:'champions',kind:'champion',name:'冠軍隊',tiers:[[15,{clutch:3}]]},
+];
+const COMBO_EFFECT_LABELS={bat:'打擊',all:'全隊',def:'守備',clutch:'關鍵時刻'};
+function activeRoster(){
+  return [...lineup,...rotation,...getActiveBench(),...getActiveBullpen()].filter(Boolean);
+}
+function comboNationName(flag){
+  return NATIONS.find(n=>n.flag===flag)?.name||flag;
+}
+// 每種組合只取最好的一組，例如同時有 2023 與 2026 台灣隊時取人數多的。
+function comboGroups(rule,roster){
+  const count=(keyFn,labelFn)=>{
+    const groups=new Map();
+    for(const p of roster){
+      const key=keyFn(p);
+      if(key==null)continue;
+      const g=groups.get(key)||{key,count:0,label:labelFn(p)};
+      g.count++;groups.set(key,g);
+    }
+    return [...groups.values()];
+  };
+  if(rule.kind==='natYear')return count(p=>p.nat+'|'+p.year,p=>p.year+' '+comboNationName(p.nat)+'隊');
+  if(rule.kind==='nation')return count(p=>p.nat,p=>comboNationName(p.nat));
+  if(rule.kind==='year'){
+    // 同屆默契是跨國組合：同一屆只有一個國家時不成立。
+    return count(p=>p.year,p=>p.year+' WBC').map(g=>{
+      // 至少 4 人來自人數最多的國家以外，避免只放 1 張外國卡就成立。
+      const byNat=new Map();
+      for(const p of roster)if(String(p.year)===String(g.key))byNat.set(p.nat,(byNat.get(p.nat)||0)+1);
+      const others=g.count-Math.max(...byNat.values());
+      return others>=4?g:{...g,count:0,raw:g.count,label:g.label+' 跨國 '+others+'/4'};
+    });
+  }
+  if(rule.kind==='champion'){
+    const champs=new Set((typeof WBC_ERAS!=='undefined'?WBC_ERAS:[]).map(e=>e.champion+'|'+e.year));
+    return count(p=>champs.has(p.nat+'|'+p.year)?p.nat+'|'+p.year:null,p=>p.year+' 冠軍 '+comboNationName(p.nat));
+  }
+  if(rule.kind==='keystone'){
+    const second=lineup[DEF_POS.indexOf('2B')],short=lineup[DEF_POS.indexOf('SS')];
+    if(!second||!short)return [];
+    const same=second.nat===short.nat&&second.year===short.year;
+    return [{key:'keystone',count:same?2:1,
+      label:same?second.year+' '+comboNationName(second.nat)+'二遊':'二壘與游擊需同國同屆'}];
+  }
+  return [];
+}
+function teamCombos(roster=activeRoster()){
+  return COMBO_RULES.map(rule=>{
+    const best=comboGroups(rule,roster).sort((a,b)=>b.count-a.count||(b.raw||0)-(a.raw||0))[0]||{count:0,label:rule.name};
+    const reached=rule.tiers.filter(([need])=>best.count>=need);
+    const tier=reached.at(-1)||null;
+    const next=rule.tiers.find(([need])=>best.count<need)||null;
+    return {id:rule.id,name:rule.name,label:best.label,count:best.count,
+      effect:tier?tier[1]:null,need:next?next[0]:null,nextEffect:next?next[1]:null,
+      active:!!tier,max:!next};
+  });
+}
+// 全部組合效果加總後超過 COMBO_CAP 時，等比例縮小。
+function comboEffects(combos=teamCombos()){
+  const sum={bat:0,all:0,def:0,clutch:0};
+  for(const c of combos)if(c.effect)for(const [k,v] of Object.entries(c.effect))sum[k]+=v;
+  const total=Object.values(sum).reduce((a,b)=>a+b,0);
+  const scale=total>COMBO_CAP?COMBO_CAP/total:1;
+  for(const k in sum)sum[k]=Math.round(sum[k]*scale*10)/10;
+  return {...sum,total:Math.min(total,COMBO_CAP),raw:total};
+}
+function comboEffectText(effect){
+  return Object.entries(effect||{}).map(([k,v])=>COMBO_EFFECT_LABELS[k]+' +'+v+'%').join('、');
+}
+function renderTeamCombos(){
+  const box=document.getElementById('team-combos');
+  if(!box)return;
+  const combos=teamCombos();
+  const fx=comboEffects(combos);
+  const activeCount=combos.filter(c=>c.active).length;
+  const summary=box.querySelector('summary');
+  summary.textContent='組合加成 '+activeCount+'/'+combos.length+(fx.total?' · 合計 +'+fx.total+'%':'')+(fx.raw>COMBO_CAP?'（已達上限）':'');
+  const list=box.querySelector('.combo-list');
+  list.replaceChildren();
+  for(const c of combos){
+    const row=document.createElement('div');
+    row.className='combo-row'+(c.active?' on':'');
+    const name=document.createElement('b');name.textContent=c.name;
+    const info=document.createElement('span');
+    info.textContent=c.label+(c.need?' · '+c.count+'/'+c.need:' · 已滿');
+    const fxEl=document.createElement('em');
+    fxEl.textContent=c.active?comboEffectText(c.effect):'下一階 '+comboEffectText(c.nextEffect);
+    row.append(name,info,fxEl);
+    list.appendChild(row);
+  }
+  const note=box.querySelector('.combo-note');
+  if(note)note.textContent='只計算正式出賽名單，對手不套用。所有組合合計最多 +'+COMBO_CAP+'%。';
 }

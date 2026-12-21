@@ -54,8 +54,10 @@ function setMatchMode(mode){
 function matchPlayerOvr(player,type,index,coachPercent=0){
   const team=NATION_EFFECTS[myNation]||{};
   const local=player.nat===getNationConfig(myNation)?.flag;
+  const combo=comboEffects();
   const bonus=(local?team.home||0:0)+
-    (type==='bullpen'?team.relief||0:!isPitcherPlayer(player)?team.bat||0:0);
+    (type==='bullpen'?team.relief||0:!isPitcherPlayer(player)?team.bat||0:0)+
+    combo.all+(!isPitcherPlayer(player)||type==='lineup'||type==='bench'?combo.bat:0);
   return applyCoachRating(getEffectiveOvr(player,type,index),coachPercent+bonus);
 }
 
@@ -145,10 +147,10 @@ function adjustedWeights(weights,batter,pitcher,action){
   const team=NATION_EFFECTS[myNation]||{};
   const hit=(b.hit||0)+(b.twoWay||0)+(trailing?b.behind||0:0)+
     (gs.bases[1]||gs.bases[2]?b.risp||0:0)+(historical(batter.year)?b.retro||0:0)+
-    (isLate?(b.lateBat||0)+(offense.spirit||0):0)+(offense.captain||0);
+    (isLate?(b.lateBat||0)+(offense.spirit||0)+(top?gs.comboFx?.clutch||0:0):0)+(offense.captain||0);
   const pressure=(p.suppress||0)+(defense.catch||0)+(top?0:team.suppress||0);
   const extra=(top?team.extra||0:0)+(b.extra||0)+(b.powerSpeed||0);
-  const pitching=(isLate?p.latePitch||0:0)+(saveSituation?p.save||0:0);
+  const pitching=(isLate?(p.latePitch||0)+(top?0:gs.comboFx?.clutch||0):0)+(saveSituation?p.save||0:0);
   const boost=n=>1+Math.min(n,100)/100;
   const suppress=n=>1-Math.min(n,60)/100;
   const onBase=boost(b.reach||0)*suppress(pressure);
@@ -205,7 +207,8 @@ function renderMatchSetup(){
   const myPreview=getMyMatchPreviewRatings();
   const n=getNationConfig(myNation);
   const summary=document.getElementById('match-effects');
-  if(summary)summary.textContent=n?n.name+' · '+matchNationLabel(n)+'　打線 '+myPreview.batOvr+' ／ 先發 '+myPreview.pitOvr:'';
+  const comboTotal=comboEffects().total;
+  if(summary)summary.textContent=n?n.name+' · '+matchNationLabel(n)+(comboTotal?' · 組合 +'+comboTotal+'%':'')+'　打線 '+myPreview.batOvr+' ／ 先發 '+myPreview.pitOvr:'';
   document.getElementById('match-mode-grid')?.classList.toggle('collapsed',!!selMatchMode);
   const season=WBC2026.current();
   const hint=document.getElementById('wc-hint');
@@ -497,6 +500,7 @@ function startGame(opp){
     myStr:Math.min(99,myBatOvr),
     myPitStr:Math.min(99,displayMyPitOvr),
     coachBonuses,
+    comboFx:comboEffects(),
     myTeamOvr,
     oppBatOvr,
     oppPitOvr:Math.min(99,displayOppPitOvr),
@@ -518,6 +522,8 @@ function startGame(opp){
   hideTactics();
   setGameControls(false);
   addGameLog(matchNationLabel(n),'sys');
+  const comboText=teamCombos().filter(c=>c.active).map(c=>c.name+' '+comboEffectText(c.effect)).join(' · ');
+  if(comboText)addGameLog('組合加成：'+comboText+(gs.comboFx.raw>COMBO_CAP?'（合計上限 +'+COMBO_CAP+'%）':''),'sys');
   addGameLog(`比賽開始！我方打線${myBatOvr} / 先發投手${displayMyPitOvr}  vs  對手打線${oppBatOvr} / 先發投手${displayOppPitOvr}`,'sys');
   updateGameUI();
 }
@@ -735,7 +741,7 @@ function calcMatchSig(){
   const offenseTeamOvr=isTop?(gs.myTeamOvr??gs.myStr):(gs.oppTeamOvr??gs.oppBatOvr);
   const baseDefenseTeamOvr=isTop?(gs.oppTeamOvr??gs.oppPitOvr):(gs.myTeamOvr??gs.myPitStr);
   const field=isTop?gs.oppField:gs.myField;
-  const defBonus=(isTop?0:(gs.coachBonuses?.defBonus||0)+(NATION_EFFECTS[myNation]?.defense||0))+(field.defense||0);
+  const defBonus=(isTop?0:(gs.coachBonuses?.defBonus||0)+(NATION_EFFECTS[myNation]?.defense||0)+(gs.comboFx?.def||0))+(field.defense||0);
   const defenseTeamOvr=applyCoachRating(baseDefenseTeamOvr,defBonus,130);
   const closeGame=Math.abs(getOffenseScore(isTop)-getDefenseScore(isTop))<=2;
   const clutchBonus=(gs.inning>=7&&closeGame)?(gs.coachBonuses?.psyBonus||0):0;
