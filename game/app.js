@@ -789,6 +789,7 @@ function enterGame(){
   document.querySelectorAll('.nav-item').forEach(el=>{
     el.classList.toggle('active',el.getAttribute('onclick')==="goScreen('home')");
   });
+  if(typeof syncIosTopChrome==='function')syncIosTopChrome('home');
 }
 
 /* ═══ SCREEN NAV ═══ */
@@ -811,6 +812,7 @@ function goScreen(id){
   }
   hideAllScreens();
   document.getElementById('sc-'+id)?.classList.add('show');
+  if(typeof syncIosTopChrome==='function')syncIosTopChrome(id);
   if(id==='team')refreshTeamUI({switchTab:'bat'});
   if(id==='match'){
     resetMatchSetupView();

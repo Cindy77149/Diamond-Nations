@@ -7,17 +7,18 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Diamond Nations">
-<link rel="manifest" href="manifest.json?v=90">
+<link rel="manifest" href="manifest.json?v=156">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=127">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=90">
 <title>Diamond Nations</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=Shippori+Antique+B1&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=155">
+<link rel="stylesheet" href="style.css?v=156">
 <script>(function(){try{var t=localStorage.getItem('dn_theme');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'light';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
+<div class="ios-top-shield" id="ios-top-shield" aria-hidden="true"></div>
 <div class="device-stage">
 <div class="stage-glow glow-left"></div>
 <div class="stage-glow glow-right"></div>
@@ -698,7 +699,7 @@
 </div><!-- /.phone-device -->
 </div><!-- /.device-stage -->
   <script src="data-loader.js?v=127"></script>
-<script src="bootstrap.js?v=155"></script>
+<script src="bootstrap.js?v=156"></script>
 <script>
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
