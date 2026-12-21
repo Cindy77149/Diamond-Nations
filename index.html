@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="description" content="Diamond Nations — WBC 棒球卡牌遊戲，收集球員、組建陣容、挑戰世界各國">
-<meta name="theme-color" content="#0f4a28">
+<meta name="theme-color" content="#ffffff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,7 +14,8 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=90">
 <title>Diamond Nations</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=Shippori+Antique+B1&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=153">
+<link rel="stylesheet" href="style.css?v=155">
+<script>(function(){try{var t=localStorage.getItem('dn_theme');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'light';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
 <div class="device-stage">
@@ -80,14 +81,15 @@
   <div class="home-header">
     <div class="home-header-left">
       <span id="home-flag" class="home-flag" data-ui-icon="ball"></span>
-      <div>
-        <div class="home-title">Diamond Nations</div>
+      <div class="home-brand">
+        <div class="home-title">DIAMOND <b>NATIONS</b></div>
         <div class="home-sub" id="home-nation-sub">選擇你的國家</div>
       </div>
     </div>
     <div class="home-header-actions">
       <div class="home-gem-chip icon-label"><span data-ui-icon="gem" data-icon-class="currency-icon"></span><span id="gem-home">3000</span></div>
-      <button class="home-settings-btn" onclick="goScreen('settings')" aria-label="設定"><span data-ui-icon="settings"></span></button>
+      <button class="home-theme-btn" id="home-theme-btn" type="button" onclick="toggleUiTheme()" aria-label="切換深色競技模式"><span data-ui-icon="moon"></span></button>
+      <button class="home-settings-btn" type="button" onclick="goScreen('settings')" aria-label="設定"><span data-ui-icon="settings"></span></button>
     </div>
   </div>
   <div class="scroll">
@@ -95,11 +97,9 @@
     <div class="home-pad">
       <!-- 狀態卡列 -->
       <div class="home-cards-row">
-  <div class="home-card team-home-card" onclick="goScreen('team')">
-    <div class="team-home-top">
-      <div class="hc-label">我的球隊</div>
-    </div>
-          <div class="team-home-main">
+        <div class="home-card team-home-card" onclick="goScreen('team')">
+          <div class="team-home-head">
+            <div class="hc-label">我的球隊</div>
             <div class="team-home-ovr-line">
               <div class="hc-ovr" id="hc-ovr">--</div>
             </div>
@@ -114,7 +114,7 @@
         <div class="home-card collection-home-card" onclick="goScreen('collection')">
           <div class="collection-home-head">
             <div class="hc-label">球員收藏</div>
-            <div class="hc-ovr" id="hc-col-count" style="color:#d4a017">0</div>
+            <div class="hc-ovr" id="hc-col-count">0</div>
             <div class="hc-sub">收藏進度</div>
           </div>
           <div class="hc-progress-stack">
@@ -549,6 +549,19 @@
     <div style="display:flex;align-items:center;gap:10px"><button class="back-btn" onclick="goScreen('home')" aria-label="返回主頁">‹</button><div class="tb-title icon-label"><span data-ui-icon="settings"></span>設定</div></div>
   </div>
   <div class="scroll" style="padding:14px 16px">
+    <div class="sec-hd">外觀主題</div>
+    <div class="install-card theme-switch-card">
+      <div class="install-card-row">
+        <div>
+          <div class="install-card-title">介面配色</div>
+          <div class="install-card-sub" id="theme-switch-sub">目前使用白色清爽風，可隨時切回深色競技介面。</div>
+        </div>
+      </div>
+      <div class="theme-seg" role="group" aria-label="切換深色或白色介面">
+        <button class="theme-seg-btn icon-label" id="theme-opt-light" type="button" onclick="setUiTheme('light')" aria-pressed="true"><span data-ui-icon="sun"></span>白色清爽</button>
+        <button class="theme-seg-btn icon-label" id="theme-opt-dark" type="button" onclick="setUiTheme('dark')" aria-pressed="false"><span data-ui-icon="moon"></span>深色競技</button>
+      </div>
+    </div>
     <div class="sec-hd">帳號設定</div>
     <div style="background:var(--color-background-primary);border:.5px solid var(--color-border-tertiary);border-radius:12px;overflow:hidden;margin-bottom:14px">
       <div style="padding:14px 16px;display:flex;align-items:center;gap:12px;border-bottom:.5px solid var(--color-border-tertiary)">
@@ -685,7 +698,7 @@
 </div><!-- /.phone-device -->
 </div><!-- /.device-stage -->
   <script src="data-loader.js?v=127"></script>
-<script src="bootstrap.js?v=154"></script>
+<script src="bootstrap.js?v=155"></script>
 <script>
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));

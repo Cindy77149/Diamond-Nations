@@ -45,7 +45,46 @@ function addActivity(i,t,s){
   ACTS.unshift({i,t,s,tm:'剛才'});
   if(ACTS.length>20)ACTS.pop();
 }
+const UI_THEME_KEY='dn_theme';
+function getUiTheme(){
+  try{
+    const saved=localStorage.getItem(UI_THEME_KEY);
+    if(saved==='light'||saved==='dark')return saved;
+  }catch(e){}
+  return document.documentElement?.dataset?.theme==='dark'?'dark':'light';
+}
+function syncUiThemeControls(theme){
+  const mode=theme==='dark'?'dark':'light';
+  if(document.documentElement)document.documentElement.dataset.theme=mode;
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.setAttribute('content',mode==='light'?'#ffffff':'#101a30');
+  const btn=document.getElementById('home-theme-btn');
+  if(btn){
+    const nextIcon=mode==='dark'?'sun':'moon';
+    btn.setAttribute('aria-label',mode==='dark'?'切換白色清爽模式':'切換深色競技模式');
+    btn.setAttribute('title',mode==='dark'?'切換白色介面':'切換深色介面');
+    if(typeof uiIcon==='function')btn.innerHTML=uiIcon(nextIcon);
+  }
+  const darkBtn=document.getElementById('theme-opt-dark');
+  const lightBtn=document.getElementById('theme-opt-light');
+  if(darkBtn)darkBtn.setAttribute('aria-pressed',mode==='dark'?'true':'false');
+  if(lightBtn)lightBtn.setAttribute('aria-pressed',mode==='light'?'true':'false');
+  const sub=document.getElementById('theme-switch-sub');
+  if(sub)sub.textContent=mode==='dark'
+    ?'目前使用深色競技風，可隨時切換白色清爽介面。'
+    :'目前使用白色清爽風，可隨時切回深色競技介面。';
+}
+function setUiTheme(theme){
+  const mode=theme==='dark'?'dark':'light';
+  try{localStorage.setItem(UI_THEME_KEY,mode);}catch(e){}
+  syncUiThemeControls(mode);
+}
+function toggleUiTheme(){
+  setUiTheme(getUiTheme()==='dark'?'light':'dark');
+}
+
 function renderHome(){
+  syncUiThemeControls(getUiTheme());
   document.getElementById('gem-home').textContent=gems.toLocaleString();
   const nation=getNationConfig(myNation);
   const subEl=document.getElementById('home-nation-sub');
@@ -89,8 +128,8 @@ function renderHome(){
     const claimed=dailyState.claimed[idx];
     const ready=cur>=d.max&&!claimed;
     const r=document.createElement('div');
-    r.className='daily-row'+(claimed?' done':'');
-    r.innerHTML=`<div class="dr-i">${uiIconFromToken(d.i)}</div><div class="dr-inf"><div class="dr-n">${d.n}</div><div class="dr-p">${cur}/${d.max}</div>${!claimed?`<div class="dr-tr"><div class="dr-f" style="width:${pct}%"></div></div>`:''}</div>${claimed?'<div style="font-size:16px;color:#4adb6a">✓</div>':ready?`<button class="dr-claim" onclick="claimDaily(${idx})">${d.r}</button>`:`<div class="dr-r">${d.r}</div>`}`;
+    r.className='daily-row'+(claimed?' done':ready?' ready':'');
+    r.innerHTML=`<div class="dr-i">${uiIconFromToken(d.i)}</div><div class="dr-inf"><div class="dr-n">${d.n}</div><div class="dr-p">${cur}/${d.max}${ready?' · 可領取':''}</div>${!claimed?`<div class="dr-tr"><div class="dr-f" style="width:${pct}%"></div></div>`:''}</div>${claimed?'<div style="font-size:16px;color:#4adb6a">✓</div>':ready?`<button class="dr-claim" onclick="claimDaily(${idx})">領取 ${d.gems}</button>`:`<div class="dr-r">${d.r}</div>`}`;
     dlFrag.appendChild(r);
   });
   dl.innerHTML='';
@@ -107,3 +146,4 @@ function renderHome(){
   al.innerHTML='';
   al.appendChild(alFrag);
 }
+if(typeof document!=='undefined'){syncUiThemeControls(getUiTheme());}

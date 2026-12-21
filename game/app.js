@@ -786,6 +786,9 @@ function enterGame(){
   // 顯示主畫面
   hideAllScreens();
   document.getElementById('sc-home').classList.add('show');
+  document.querySelectorAll('.nav-item').forEach(el=>{
+    el.classList.toggle('active',el.getAttribute('onclick')==="goScreen('home')");
+  });
 }
 
 /* ═══ SCREEN NAV ═══ */
@@ -822,6 +825,7 @@ function goScreen(id){
     else {buildPacks();renderPullHistory();}
   }
   if(id==='settings'){
+    if(typeof syncUiThemeControls==='function')syncUiThemeControls(typeof getUiTheme==='function'?getUiTheme():'light');
     updateSettingsStats();
     if(typeof refreshBackendStatus==='function')refreshBackendStatus(false);
   }
@@ -846,7 +850,7 @@ function buildBannerCrowdDots(startX,endX,baseY,arcDrop,rows,palette){
       const curve=Math.sin(t*Math.PI)*arcDrop;
       const y=baseY+curve+r*5.2;
       const fill=palette[(c*7+r*3)%palette.length];
-      out.push(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="3.2" height="2.6" rx="0.8" fill="${fill}" opacity="0.9"/>`);
+      out.push(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="3.2" height="2.6" rx="0.8" fill="${fill}" opacity="0.82"/>`);
     }
   }
   return out.join('');
@@ -854,14 +858,14 @@ function buildBannerCrowdDots(startX,endX,baseY,arcDrop,rows,palette){
 
 function buildBannerArtSVG(kind){
   if(kind==='wbc'){
-    const dots=buildBannerCrowdDots(14,254,84,15,4,['#f4d586','#8fc4b7','#fff4d6','#4e8d80','#e9b95a']);
+    const dots=buildBannerCrowdDots(14,254,84,15,4,['#bdf469','#93c5fd','#e2e8f0','#4b719e']);
     return `<svg class="bs-art-svg" viewBox="0 0 260 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <rect width="260" height="176" fill="#88c4b8"/>
-      <polygon points="0,34 42,34 52,22 72,22 78,34 110,34 110,50 0,50" fill="#fff4d2" opacity="0.92"/>
-      <circle cx="154" cy="70" r="56" fill="#ffdf86"/>
-      <polygon points="154,66 172,54 192,66" fill="#fff4d2" opacity="0.88"/>
-      <polygon points="186,38 208,22 260,22 260,40" fill="#fff4d2" opacity="0.9"/>
-      <g fill="#47847a">
+      <rect width="260" height="176" fill="#192c4d"/>
+      <polygon points="78,36 196,176 106,176" fill="#bdf469" opacity="0.09"/>
+      <polygon points="228,28 118,176 202,176" fill="#93c5fd" opacity="0.09"/>
+      <circle cx="160" cy="64" r="46" fill="#bdf469" opacity="0.22"/>
+      <circle cx="160" cy="64" r="24" fill="#bdf469" opacity="0.32"/>
+      <g fill="#13223d">
         <rect x="4" y="64" width="24" height="44"/><rect x="30" y="72" width="16" height="36"/>
         <rect x="48" y="60" width="26" height="48"/><rect x="76" y="76" width="18" height="32"/>
         <rect x="96" y="54" width="22" height="54"/><rect x="120" y="68" width="24" height="40"/>
@@ -870,84 +874,83 @@ function buildBannerArtSVG(kind){
         <rect x="246" y="68" width="16" height="40"/>
       </g>
       <g>
-        <line x1="88" y1="54" x2="96" y2="100" stroke="#1e4941" stroke-width="4.2"/>
+        <line x1="88" y1="54" x2="96" y2="100" stroke="#0d1729" stroke-width="4.2"/>
         <g transform="rotate(-7 86 45)">
-          <rect x="67" y="34" width="38" height="20" rx="3" fill="#1e4941"/>
-          <circle cx="74" cy="40" r="2.1" fill="#fff5cc"/><circle cx="80" cy="40" r="2.1" fill="#fff5cc"/><circle cx="86" cy="40" r="2.1" fill="#fff5cc"/><circle cx="92" cy="40" r="2.1" fill="#fff5cc"/><circle cx="98" cy="40" r="2.1" fill="#fff5cc"/>
-          <circle cx="74" cy="47" r="2.1" fill="#fff5cc"/><circle cx="80" cy="47" r="2.1" fill="#fff5cc"/><circle cx="86" cy="47" r="2.1" fill="#fff5cc"/><circle cx="92" cy="47" r="2.1" fill="#fff5cc"/><circle cx="98" cy="47" r="2.1" fill="#fff5cc"/>
+          <rect x="67" y="34" width="38" height="20" rx="3" fill="#0d1729" stroke="#354b6b" stroke-width="1"/>
+          <circle cx="74" cy="40" r="2.1" fill="#bdf469"/><circle cx="80" cy="40" r="2.1" fill="#f4f8ff"/><circle cx="86" cy="40" r="2.1" fill="#bdf469"/><circle cx="92" cy="40" r="2.1" fill="#f4f8ff"/><circle cx="98" cy="40" r="2.1" fill="#bdf469"/>
+          <circle cx="74" cy="47" r="2.1" fill="#f4f8ff"/><circle cx="80" cy="47" r="2.1" fill="#bdf469"/><circle cx="86" cy="47" r="2.1" fill="#f4f8ff"/><circle cx="92" cy="47" r="2.1" fill="#bdf469"/><circle cx="98" cy="47" r="2.1" fill="#f4f8ff"/>
         </g>
-        <line x1="230" y1="48" x2="218" y2="96" stroke="#1e4941" stroke-width="4.5"/>
+        <line x1="230" y1="48" x2="218" y2="96" stroke="#0d1729" stroke-width="4.5"/>
         <g transform="rotate(8 232 38)">
-          <rect x="208" y="25" width="46" height="24" rx="3.5" fill="#1e4941"/>
-          <circle cx="216" cy="32" r="2.4" fill="#fff5cc"/><circle cx="223" cy="32" r="2.4" fill="#fff5cc"/><circle cx="230" cy="32" r="2.4" fill="#fff5cc"/><circle cx="237" cy="32" r="2.4" fill="#fff5cc"/><circle cx="244" cy="32" r="2.4" fill="#fff5cc"/>
-          <circle cx="216" cy="41" r="2.4" fill="#fff5cc"/><circle cx="223" cy="41" r="2.4" fill="#fff5cc"/><circle cx="230" cy="41" r="2.4" fill="#fff5cc"/><circle cx="237" cy="41" r="2.4" fill="#fff5cc"/><circle cx="244" cy="41" r="2.4" fill="#fff5cc"/>
+          <rect x="208" y="25" width="46" height="24" rx="3.5" fill="#0d1729" stroke="#354b6b" stroke-width="1"/>
+          <circle cx="216" cy="32" r="2.4" fill="#f4f8ff"/><circle cx="223" cy="32" r="2.4" fill="#bdf469"/><circle cx="230" cy="32" r="2.4" fill="#f4f8ff"/><circle cx="237" cy="32" r="2.4" fill="#bdf469"/><circle cx="244" cy="32" r="2.4" fill="#f4f8ff"/>
+          <circle cx="216" cy="41" r="2.4" fill="#bdf469"/><circle cx="223" cy="41" r="2.4" fill="#f4f8ff"/><circle cx="230" cy="41" r="2.4" fill="#bdf469"/><circle cx="237" cy="41" r="2.4" fill="#f4f8ff"/><circle cx="244" cy="41" r="2.4" fill="#bdf469"/>
         </g>
       </g>
-      <path d="M0 72 Q132 108 260 68 L260 124 Q132 152 0 118 Z" fill="#163c34"/>
-      <path d="M0 74 Q132 110 260 70" fill="none" stroke="#ebd188" stroke-width="3"/>
+      <path d="M0 72 Q132 108 260 68 L260 124 Q132 152 0 118 Z" fill="#0e1b33"/>
+      <path d="M0 74 Q132 110 260 70" fill="none" stroke="#bdf469" stroke-width="2.4" opacity="0.82"/>
       <g>${dots}</g>
-      <path d="M0 112 Q132 146 260 108" fill="none" stroke="#ebd188" stroke-width="3"/>
-      <path d="M0 120 Q132 154 260 116 L260 176 L0 176 Z" fill="#529158"/>
-      <path d="M0 132 Q132 162 260 128 L260 152 Q132 178 0 154 Z" fill="#63a467"/>
-      <ellipse cx="144" cy="182" rx="122" ry="38" fill="#d99b62"/>
-      <line x1="48" y1="176" x2="216" y2="128" stroke="#f8f2dd" stroke-width="3" stroke-linecap="round"/>
+      <path d="M0 112 Q132 146 260 108" fill="none" stroke="#bdf469" stroke-width="2.2" opacity="0.6"/>
+      <path d="M0 120 Q132 154 260 116 L260 176 L0 176 Z" fill="#1c4a46"/>
+      <path d="M0 132 Q132 162 260 128 L260 152 Q132 178 0 154 Z" fill="#235c54"/>
+      <ellipse cx="144" cy="182" rx="122" ry="38" fill="#78593f"/>
+      <line x1="48" y1="176" x2="216" y2="128" stroke="rgba(244,248,255,0.78)" stroke-width="2.6" stroke-linecap="round"/>
     </svg>`;
   }
   if(kind==='gacha'){
-    const dots=buildBannerCrowdDots(20,252,96,12,3,['#fde68a','#93c5fd','#ffffff','#60a5fa']);
+    const dots=buildBannerCrowdDots(20,252,96,12,3,['#bdf469','#93c5fd','#ffffff','#60a5fa']);
     return `<svg class="bs-art-svg" viewBox="0 0 260 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <rect width="260" height="176" fill="#213d6c"/>
-      <polygon points="56,36 184,176 90,176" fill="#fde68a" opacity="0.11"/>
-      <polygon points="222,30 102,176 188,176" fill="#93c5fd" opacity="0.12"/>
-      <circle cx="152" cy="72" r="54" fill="#315794"/>
-      <g fill="#162a4d">
+      <rect width="260" height="176" fill="#182a4a"/>
+      <polygon points="56,36 184,176 90,176" fill="#bdf469" opacity="0.1"/>
+      <polygon points="222,30 102,176 188,176" fill="#93c5fd" opacity="0.11"/>
+      <circle cx="152" cy="72" r="54" fill="#24406e"/>
+      <g fill="#11203a">
         <rect x="10" y="72" width="26" height="36"/><rect x="40" y="64" width="22" height="44"/>
         <rect x="184" y="66" width="28" height="42"/><rect x="216" y="56" width="32" height="52"/>
       </g>
-      <path d="M0 88 Q134 118 260 84 L260 132 Q134 156 0 124 Z" fill="#132544"/>
-      <path d="M0 90 Q134 120 260 86" fill="none" stroke="#93c5fd" stroke-width="2.4" opacity="0.7"/>
+      <path d="M0 88 Q134 118 260 84 L260 132 Q134 156 0 124 Z" fill="#0e1b33"/>
+      <path d="M0 90 Q134 120 260 86" fill="none" stroke="#93c5fd" stroke-width="2.2" opacity="0.72"/>
       <g>${dots}</g>
-      <path d="M0 126 Q134 156 260 122 L260 176 L0 176 Z" fill="#1b4d3e"/>
-      <ellipse cx="152" cy="184" rx="116" ry="34" fill="#c78b54"/>
+      <path d="M0 126 Q134 156 260 122 L260 176 L0 176 Z" fill="#1c4a46"/>
+      <ellipse cx="152" cy="184" rx="116" ry="34" fill="#70543d"/>
       <g transform="translate(152 78)">
         <g transform="rotate(-18) translate(-34 -24)">
           <rect x="0" y="0" width="42" height="58" rx="6" fill="#2563eb" stroke="#bfdbfe" stroke-width="2.5"/>
           <rect x="5" y="38" width="32" height="14" rx="3" fill="#eff6ff"/>
         </g>
         <g transform="rotate(18) translate(-6 -24)">
-          <rect x="0" y="0" width="42" height="58" rx="6" fill="#7c3aed" stroke="#e9d5ff" stroke-width="2.5"/>
+          <rect x="0" y="0" width="42" height="58" rx="6" fill="#6d28d9" stroke="#e9d5ff" stroke-width="2.5"/>
           <rect x="5" y="38" width="32" height="14" rx="3" fill="#faf5ff"/>
         </g>
         <g transform="translate(-24 -34)">
-          <rect x="0" y="0" width="48" height="66" rx="7" fill="#b45309" stroke="#fde68a" stroke-width="3"/>
-          <rect x="5" y="6" width="38" height="36" rx="4" fill="#451a03"/>
-          <polygon points="24,13 27,21 35,21 28.5,26 31,34 24,29 17,34 19.5,26 13,21 21,21" fill="#fde047"/>
-          <rect x="5" y="45" width="38" height="15" rx="3" fill="#fffbeb"/>
+          <rect x="0" y="0" width="48" height="66" rx="7" fill="#203d42" stroke="#bdf469" stroke-width="3"/>
+          <rect x="5" y="6" width="38" height="36" rx="4" fill="#101a30"/>
+          <polygon points="24,13 27,21 35,21 28.5,26 31,34 24,29 17,34 19.5,26 13,21 21,21" fill="#bdf469"/>
+          <rect x="5" y="45" width="38" height="15" rx="3" fill="#eef6ff"/>
         </g>
       </g>
-      <g fill="#fef08a">
+      <g fill="#bdf469">
         <polygon points="88,42 90,48 96,50 90,52 88,58 86,52 80,50 86,48"/>
         <polygon points="222,52 224,57 229,59 224,61 222,66 220,61 215,59 220,57"/>
       </g>
     </svg>`;
   }
-  const dots=buildBannerCrowdDots(18,252,92,12,3,['#fed7aa','#fde68a','#ffffff','#fdba74']);
+  const dots=buildBannerCrowdDots(18,252,92,12,3,['#bdf469','#93c5fd','#e2e8f0','#6fa9ff']);
   return `<svg class="bs-art-svg" viewBox="0 0 260 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-    <rect width="260" height="176" fill="#ebba82"/>
-    <circle cx="164" cy="76" r="52" fill="#ffe7a8"/>
-    <polygon points="0,38 52,38 66,26 98,26 106,38 140,38 140,50 0,50" fill="#fff4d6" opacity="0.82"/>
-    <g fill="#8c5430" opacity="0.72">
+    <rect width="260" height="176" fill="#182a45"/>
+    <circle cx="164" cy="76" r="52" fill="#234157" opacity="0.72"/>
+    <g fill="#122138">
       <rect x="8" y="68" width="24" height="36"/><rect x="36" y="58" width="22" height="46"/>
       <rect x="64" y="72" width="26" height="32"/><rect x="196" y="60" width="24" height="44"/>
       <rect x="224" y="68" width="28" height="36"/>
     </g>
-    <path d="M0 84 Q134 114 260 80 L260 128 Q134 154 0 120 Z" fill="#422616"/>
-    <path d="M0 86 Q134 116 260 82" fill="none" stroke="#f7cf86" stroke-width="2.8"/>
+    <path d="M0 84 Q134 114 260 80 L260 128 Q134 154 0 120 Z" fill="#0e1a30"/>
+    <path d="M0 86 Q134 116 260 82" fill="none" stroke="#bdf469" stroke-width="2.2" opacity="0.72"/>
     <g>${dots}</g>
-    <path d="M0 122 Q134 152 260 118 L260 176 L0 176 Z" fill="#4b7c46"/>
-    <path d="M0 136 Q134 162 260 132 L260 156 Q134 180 0 158 Z" fill="#5d9155"/>
-    <polygon points="154,132 204,160 154,186 104,160" fill="#d99a5b" stroke="#fff4d6" stroke-width="2.6"/>
-    <circle cx="154" cy="160" r="8" fill="#c68344" stroke="#fff4d6" stroke-width="2"/>
+    <path d="M0 122 Q134 152 260 118 L260 176 L0 176 Z" fill="#1b4642"/>
+    <path d="M0 136 Q134 162 260 132 L260 156 Q134 180 0 158 Z" fill="#235750"/>
+    <polygon points="154,126 204,154 154,182 104,154" fill="#203d42" stroke="#bdf469" stroke-width="2.4"/>
+    <circle cx="154" cy="154" r="8" fill="#13223d" stroke="#bdf469" stroke-width="2"/>
   </svg>`;
 }
 
@@ -967,9 +970,9 @@ function refreshSeasonBannerSub(){
 }
 
 const BANNERS=[
-  {kind:'wbc',panelBg:'#0e372b',kicker:'世界棒球經典賽',title:'WBC 2026',sub:null,cta:'前往賽季 →',page:'match'},
-  {kind:'gacha',panelBg:'#10223d',kicker:'球員招募中心',title:'招募球員',sub:'抽卡與球探 · 網羅世界巨星',cta:'前往招募 →',page:'gacha'},
-  {kind:'coach',panelBg:'#2c1a10',kicker:'球隊教練團',title:'招募教練',sub:'強化投打守備 · 打造冠軍體系',cta:'前往教練 →',page:'coach'},
+  {kind:'wbc',panelBg:'#13223d',kicker:'世界棒球經典賽',title:'WBC 2026',sub:null,cta:'前往賽季 →',page:'match'},
+  {kind:'gacha',panelBg:'#15233f',kicker:'球員招募中心',title:'招募球員',sub:'抽卡與球探 · 網羅世界巨星',cta:'前往招募 →',page:'gacha'},
+  {kind:'coach',panelBg:'#17273b',kicker:'球隊教練團',title:'招募教練',sub:'強化投打守備 · 打造冠軍體系',cta:'前往教練 →',page:'coach'},
 ];
 let curBanner=0,bannerTimer=null;
 function buildBanner(){
