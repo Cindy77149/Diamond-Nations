@@ -1745,3 +1745,13 @@ html[data-theme="dark"] #ds-growth .bt-stars{color:#f2c860}
 .look-num-input{width:72px;padding:5px 8px;border-radius:8px;border:1px solid rgba(30,20,10,.16);background:#ffffff;color:var(--ds-text,#1f1b16);font-family:'Bebas Neue',cursive;font-size:16px;letter-spacing:.06em;text-align:center}
 .look-num-input:focus{outline:2px solid #d4a017;border-color:#d4a017}
 .look-empty{padding:24px;text-align:center;font-size:11px;color:var(--ds-text3,#928271)}
+
+/* 組合加成面板（組隊頁） */
+.team-combos{margin:0 14px 8px;border:1px solid var(--color-border-tertiary);border-radius:10px;background:var(--color-background-primary);font-size:11px;color:var(--color-text-primary)}
+.team-combos summary{cursor:pointer;padding:9px 12px;font-weight:700}
+.team-combos .combo-list{display:flex;flex-direction:column;gap:5px;padding:0 12px}
+.team-combos .combo-row{display:grid;grid-template-columns:5.5em 1fr auto;gap:6px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--color-background-secondary);color:var(--color-text-secondary)}
+.team-combos .combo-row b{color:var(--color-text-primary)}
+.team-combos .combo-row em{font-style:normal;font-weight:700;color:var(--color-text-tertiary);white-space:nowrap}
+.team-combos .combo-row.on em{color:var(--ink-good)}
+.team-combos .combo-note{margin:6px 12px 10px;font-size:10px;color:var(--color-text-tertiary);line-height:1.5}
