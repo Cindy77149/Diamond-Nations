@@ -170,9 +170,11 @@ function getUiTheme(){
   }catch(e){}
   return document.documentElement?.dataset?.theme==='dark'?'dark':'light';
 }
-function syncIosTopChrome(screenId){
+// iPhone 頂端（狀態列底下）的顏色必須和畫面最上方實際看到的顏色一致，
+// 否則 iOS 26 會把色差混成一條「毛玻璃」。直接取樣頂端元素的實際底色，
+// 比賽畫面、彈出視窗與遮罩都會跟著變。
+function iosTopFallbackColor(screenId){
   const root=document.documentElement;
-  if(!root)return;
   const mode=root.dataset.theme==='dark'?'dark':'light';
   const nationEl=document.getElementById('nation-screen');
   const onboarding=(
@@ -181,11 +183,65 @@ function syncIosTopChrome(screenId){
     document.getElementById('lineup-screen')?.classList.contains('show')
   );
   const activeId=screenId||(document.querySelector('.screen.show')?.id?.replace(/^sc-/,'')||'home');
-  const color=onboarding?'#101a30':(activeId==='home'?(mode==='light'?'#ffffff':'#101a30'):(mode==='light'?'#121f37':'#101a30'));
+  return onboarding?'#101a30':(activeId==='home'?(mode==='light'?'#ffffff':'#101a30'):(mode==='light'?'#121f37':'#101a30'));
+}
+function parseCssColor(value){
+  const m=String(value||'').match(/rgba?\(([^)]+)\)|#([0-9a-f]{3,8})\b/i);
+  if(!m)return null;
+  if(m[1]){
+    const [r,g,b,a=1]=m[1].split(/[\s,\/]+/).filter(Boolean).map(Number);
+    return [r,g,b,Number.isFinite(a)?a:1];
+  }
+  let h=m[2];
+  if(h.length<=4)h=[...h].map(c=>c+c).join('');
+  return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)).concat(h.length===8?parseInt(h.slice(6,8),16)/255:1);
+}
+function sampleTopColor(){
+  const shield=document.getElementById('ios-top-shield');
+  const y=Math.ceil(shield?.getBoundingClientRect().height||0)+1;
+  let el=document.elementFromPoint(Math.round(window.innerWidth/2),y);
+  const layers=[];
+  for(;el&&el!==document.documentElement;el=el.parentElement){
+    const cs=getComputedStyle(el);
+    if(cs.display==='none'||cs.visibility==='hidden')continue;
+    // 漸層取第一個色標，視為頂端顏色。
+    const color=cs.backgroundImage!=='none'&&!cs.backgroundImage.includes('url(')
+      ?parseCssColor(cs.backgroundImage):parseCssColor(cs.backgroundColor);
+    if(color&&color[3]>0){
+      layers.push(color);
+      if(color[3]>=1)break;
+    }
+  }
+  if(!layers.length||layers.at(-1)[3]<1)return null;
+  let out=layers.pop().slice(0,3);
+  while(layers.length){
+    const [r,g,b,a]=layers.pop();
+    out=[out[0]*(1-a)+r*a,out[1]*(1-a)+g*a,out[2]*(1-a)+b*a];
+  }
+  return '#'+out.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+}
+function syncIosTopChrome(screenId){
+  const root=document.documentElement;
+  if(!root)return;
+  let color=null;
+  try{color=sampleTopColor();}catch(e){}
+  color=color||iosTopFallbackColor(screenId);
+  if(root.style.getPropertyValue('--ios-top-bg')===color)return;
   root.style.setProperty('--ios-top-bg',color);
   const meta=document.querySelector('meta[name="theme-color"]');
   if(meta)meta.setAttribute('content',color);
 }
+// 任何畫面、彈窗或遮罩切換 class / hidden 時，下一個畫格重新取樣。
+(function watchIosTopChrome(){
+  if(typeof MutationObserver!=='function'||typeof document==='undefined'||!document.body?.nodeType)return;
+  let queued=false;
+  const queue=()=>{
+    if(queued)return;
+    queued=true;
+    requestAnimationFrame(()=>{queued=false;syncIosTopChrome();});
+  };
+  new MutationObserver(queue).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','hidden','style']});
+})();
 function syncUiThemeControls(theme){
   const mode=theme==='dark'?'dark':'light';
   if(document.documentElement)document.documentElement.dataset.theme=mode;
