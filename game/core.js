@@ -25,6 +25,9 @@ const GameState={
   matchCount:0,
   clearedDynasties:[],
   journeyProgress:{},
+  rewards:null,
+  focusId:null,
+  wbc:null,
   scoutCandidates:[],
   naturalizedPlayers:[],
   scoutLevels:{s1:1,s2:1,s3:1},
@@ -98,7 +101,10 @@ function buildSaveable(){
     ownedCoaches:GameState.ownedCoaches,equippedCoaches:GameState.equippedCoaches,coachLevels:{...GameState.coachLevels},matchCount:GameState.matchCount,
     clearedDynasties:GameState.clearedDynasties,
     journeyProgress:GameState.journeyProgress,
-    collection:GameState.collection.map(p=>buildPlayerRef(p,{_naturalized:p._naturalized||false,_origNat:p._origNat||null})),
+    rewards:cloneSaveValue(GameState.rewards),
+    focusId:GameState.focusId,
+    wbc:cloneSaveValue(GameState.wbc),
+    collection:GameState.collection.map(ownedRef),
     lineup:GameState.lineup.map(p=>buildPlayerRef(p)),
     battingOrder:(GameState.battingOrder||[0,1,2,3,4,5,6,7,8]).slice(0,9),
     bench:GameState.bench.map(p=>buildPlayerRef(p)),
@@ -164,6 +170,81 @@ function migrateSave(input){
   return migrated;
 }
 
+const DEF_POS=['C','1B','2B','3B','SS','LF','CF','RF','DH'];
+
+// Only XP travels in the save. Always derive ratings from the unmodified catalog.
+const TRAINING={thresholds:[0,40,100,180,280,400],appearance:20,win:5,focus:10};
+function cardGrowth(card){
+  const steps=TRAINING.thresholds;
+  const cap=steps[steps.length-1];
+  const xp=Number.isSafeInteger(card?.xp)?Math.min(cap,Math.max(0,card.xp)):0;
+  const level=steps.filter(step=>step<=xp).length;
+  const start=steps[level-1],next=steps[level]??cap;
+  const percent=xp===cap?100:Math.floor(100*(xp-start)/(next-start));
+  return {xp,level,cap,start,next,percent,max:xp===cap};
+}
+function trainedCard(card,xp){
+  const base=PLAYER_ID_MAP.get(getPlayerKey(card));
+  if(!base)return card;
+  const growth=cardGrowth({xp});
+  const improve=value=>Math.min(99,value+growth.level-1);
+  const result={...card,xp:growth.xp,ovr:improve(base.ovr)};
+  if(base.stats)result.stats=base.stats.map(improve);
+  if(Number.isFinite(base.power))result.power=improve(base.power);
+  return result;
+}
+function ownedRef(card){
+  return buildPlayerRef(card,{_naturalized:!!card._naturalized,_origNat:card._origNat||null,xp:cardGrowth(card).xp});
+}
+function trainingFocus(){
+  return collection.find(p=>getPlayerKey(p)===GameState.focusId);
+}
+
+// 舊版可能漏發傳奇，或把未持有的卡和兼任投手重複排進名單。
+function restoreTeam(saved){
+  GameState.collection=[];
+  for(const ref of saved.collection||[]){
+    const p=findPlayerCompat(ref);
+    if(p)GameState.collection.push(trainedCard({...p,_naturalized:!!ref._naturalized,_origNat:ref._origNat||null},ref.xp));
+  }
+  const legend=getNationLegends(NATION_MAP.get(saved.myNation)).find(p=>p.name===saved.myLegend);
+  const available=new Map(GameState.collection.map(p=>[getPlayerKey(p),p]));
+  if(legend&&!available.has(getPlayerKey(legend))){
+    const card={...legend};
+    GameState.collection.push(card);
+    available.set(getPlayerKey(card),card);
+  }
+  const vacancies=[];
+  // 保留合法的先發與替補，等所有位置讀完再處理問題格，避免搶走其他位置的卡。
+  const sizes={lineup:9,rotation:5,bench:16,bullpen:16};
+  for(const [group,size] of Object.entries(sizes)){
+    GameState[group]=(saved[group]||Array(size).fill(null)).map((ref,i)=>{
+      if(!ref)return null;
+      const key=getPlayerKey(ref);
+      const player=available.get(key);
+      if(!player)vacancies.push({group,i});
+      available.delete(key);
+      return player||null;
+    });
+  }
+  for(const {group,i} of vacancies){
+    const pos=group==='lineup'?DEF_POS[i]:group==='rotation'?'SP':
+      group==='bullpen'?(i===GameState.bullpenSlots-1?'CP':'RP'):null;
+    const replacement=[...available.values()].find(p=>pos?hasPos(p,pos):!p.pit);
+    if(!replacement)continue;
+    GameState[group][i]=replacement;
+    available.delete(getPlayerKey(replacement));
+  }
+  // 後端讀檔會把回傳值寫進本機，兩邊必須使用同一份修復後的名單。
+  saved.collection=GameState.collection.map(ownedRef);
+  const focus=GameState.collection.find(p=>getPlayerKey(p)===saved.focusId);
+  GameState.focusId=focus&&!cardGrowth(focus).max?saved.focusId:null;
+  saved.focusId=GameState.focusId;
+  saved._collectionCount=saved.collection.length;
+  for(const group of Object.keys(sizes))saved[group]=GameState[group].map(p=>buildPlayerRef(p));
+  saved._ovr=getOvr(Object.keys(sizes).flatMap(group=>GameState[group]));
+}
+
 function restoreSave(saved){
   saved=migrateSave(saved);
   GameState.gems=saved.gems??3000;GameState.pity=saved.pity??0;
@@ -178,16 +259,14 @@ function restoreSave(saved){
   });
   GameState.clearedDynasties=saved.clearedDynasties??[];
   GameState.journeyProgress=saved.journeyProgress??{};
+  GameState.rewards=cloneSaveValue(saved.rewards??null);
+  GameState.wbc=saved.wbc?.nation===GameState.myNation?cloneSaveValue(saved.wbc):null;
   // 向後相容：支援舊格式（string）和新格式（{name,year}）
   const restoreRef=s=>findPlayerCompat(s);
-  GameState.collection=(saved.collection||[]).map(s=>{const p=restoreRef(s);return p?{...p,_naturalized:s._naturalized||false,_origNat:s._origNat||null}:null;}).filter(Boolean);
-  GameState.lineup=(saved.lineup||Array(9).fill(null)).map(restoreRef);
   GameState.battingOrder=(saved.battingOrder||[0,1,2,3,4,5,6,7,8]).slice(0,9);
-  GameState.bench=(saved.bench||Array(16).fill(null)).map(restoreRef);
   GameState.benchSlots=saved.benchSlots||7;
-  GameState.rotation=(saved.rotation||Array(5).fill(null)).map(restoreRef);
-  GameState.bullpen=(saved.bullpen||Array(16).fill(null)).map(restoreRef);
   GameState.bullpenSlots=saved.bullpenSlots||9;
+  restoreTeam(saved);
   GameState.teamViewMode=saved.teamViewMode||'standard';
   GameState.teamSortMode=saved.teamSortMode||'ovr';
   GameState.positionPenaltyEnabled=saved.positionPenaltyEnabled===true;
@@ -268,6 +347,10 @@ const PLAYER_NAME_MAP=new Map();
 ALL_PLAYERS.forEach(p=>PLAYER_NAME_MAP.set(p.name,p));
 function getPlayerKey(player){
   return player?.id??`${player?.name??''}|${player?.year??''}`;
+}
+function getNationLegends(nation){
+  return (nation?.legends||[]).map(name=>findPlayer(name))
+    .filter(p=>p&&p.nat===nation.flag&&p.rar==='x'&&p.ovr===99);
 }
 function findPlayer(identity,year){
   if(identity&&typeof identity==='object')return findPlayerCompat(identity);

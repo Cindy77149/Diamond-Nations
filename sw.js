@@ -1,4 +1,4 @@
-const CACHE = 'diamond-nations-v127-players-096f49a8fc';
+const CACHE = 'diamond-nations-v127-players-096f49a8fc-roster1-tactics1-rewards1-growth1-wbc1';
 const ASSETS = [
   './icons/players/tw_pitcher.webp',
   './icons/players/tw_batter.webp',
