@@ -2298,6 +2298,60 @@ function breakthroughCard(card){
   }
   return true;
 }
+// 改培養方向：Lv.1 還沒加點時免費，之後花寶石重算，經驗值與星級保留。
+function setTrainingDirection(card,direction){
+  if(getOwnedPlayer(card)!==card)return false;
+  if(!TRAIN_DIRECTIONS[trainGroup(card)][direction]||cardTrain(card)===direction)return false;
+  const cost=cardGrowth(card).level>1?TRAIN_CHANGE_COST:0;
+  if(gems<cost){showSaveToast('寶石不足！');return false;}
+  const before={...card,stats:card.stats?.slice()};
+  const wallet=gems;
+  Object.assign(card,trainedCard(card,cardGrowth(card).xp,cardStars(card),direction));
+  gems-=cost;
+  if(!saveToSlot(AUTO_SLOT)){
+    for(const key of Object.keys(card))if(!(key in before))delete card[key];
+    Object.assign(card,before);
+    gems=wallet;
+    syncToState();
+    showSaveToast('存檔失敗，未變更培養方向');
+    return false;
+  }
+  if(typeof updateGemDisp==='function')updateGemDisp();
+  return true;
+}
+function renderTrainDirections(panel,card){
+  const group=TRAIN_DIRECTIONS[trainGroup(card)];
+  const current=cardTrain(card);
+  const cost=cardGrowth(card).level>1?TRAIN_CHANGE_COST:0;
+  const box=document.createElement('div');
+  box.className='train-dirs';
+  const head=document.createElement('div');
+  head.className='xp-line';
+  head.innerHTML=`<b>培養方向</b><span>${cost?'變更需 '+cost+' 寶石':'Lv.1 可免費變更'}</span>`;
+  box.appendChild(head);
+  const row=document.createElement('div');
+  row.className='train-dir-row';
+  row.setAttribute('role','group');
+  row.setAttribute('aria-label','培養方向');
+  for(const [id,dir] of Object.entries(group)){
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.className='train-dir';
+    btn.setAttribute('aria-pressed',String(id===current));
+    btn.innerHTML=`<b>${dir.name}</b><small>每級 ${dir.desc}</small>`;
+    btn.onclick=()=>{
+      if(id===current)return;
+      if(!setTrainingDirection(card,id))return;
+      showDetail(card,detailContext);
+      document.getElementById('ds-growth')?.scrollIntoView({block:'nearest'});
+      showSaveToast(cardLabel(card)+' 改為'+dir.name+(cost?' · −'+cost+' 寶石':''));
+    };
+    row.appendChild(btn);
+  }
+  box.appendChild(row);
+  const help=panel.querySelector('details');
+  if(help&&typeof help.before==='function')help.before(box);else panel.appendChild(box);
+}
 function renderCardTraining(card){
   const panel=document.getElementById('ds-growth');
   if(!panel||!card)return;
@@ -2326,6 +2380,7 @@ function renderCardTraining(card){
     <details><summary>如何養成與突破？</summary><p>完成比賽後，完成打席的打者及面對過打者的投手可得 ${TRAINING.appearance} XP，勝場再加 ${TRAINING.win} XP。可指定 1 人重點培養，每場另得 ${TRAINING.focus} XP，沒上場也能拿。每級 OVR 與各項能力 +1，最高 99。</p>
       <p>等級上限 Lv.${TRAINING.baseLevels}，每突破 1 星上限 +${TRAINING.levelsPerStar} 級、技能效果 +${BREAKTHROUGH.skillPerStar}%，最高 ★${BREAKTHROUGH.maxStars}（Lv.${TRAINING.baseLevels+BREAKTHROUGH.maxStars*TRAINING.levelsPerStar}）。抽到重複卡時該卡自動 +1 星，並得到 1 個同稀有度碎片；碎片可突破同稀有度的任何球員。已滿星的卡再重複時，以寶石取代星級，碎片照發。</p></details>
   `;
+  renderTrainDirections(panel,card);
   const breakBtn=panel.querySelector('[data-act=break]');
   if(breakBtn)breakBtn.onclick=()=>{
     if(!breakthroughCard(card))return;

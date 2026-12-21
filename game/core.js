@@ -205,15 +205,47 @@ function cardGrowth(card){
   return {xp,level,cap,start,next,percent,max,stars,maxLevel,
     needsBreak:max&&stars<BREAKTHROUGH.maxStars,complete:max&&stars===BREAKTHROUGH.maxStars};
 }
-function trainedCard(card,xp,stars=card?.stars){
+// 培養方向：每升 1 級的加點，順序同 getAbilityValue。每個方向的總點數相同（野手 6、投手 5），
+// 所以 OVR 照舊每級 +1，只改變能力的分配。
+const TRAIN_DIRECTIONS={
+  bat:{
+    bal:{name:'均衡型',desc:'六項能力各 +1',gain:[1,1,1,1,1,1]},
+    power:{name:'力量型',desc:'力量 +3、打擊 +2、心理 +1',gain:[2,3,0,0,0,1]},
+    speed:{name:'速度型',desc:'速度 +3、打擊、選球、守備各 +1',gain:[1,0,1,3,1,0]},
+  },
+  pit:{
+    bal:{name:'均衡型',desc:'五項能力各 +1',gain:[1,1,1,1,1]},
+    power:{name:'威力型',desc:'投球力 +3、變化球 +2',gain:[3,0,2,0,0]},
+    control:{name:'控球型',desc:'控球力 +3、投球力、變化球各 +1',gain:[1,3,1,0,0]},
+    stamina:{name:'耐力型',desc:'體力 +3、投球力、心理各 +1',gain:[1,0,0,3,1]},
+  },
+};
+const TRAIN_CHANGE_COST=200;
+function trainGroup(card){return card?.pit?'pit':'bat';}
+function cardTrain(card,train=card?.train){
+  return TRAIN_DIRECTIONS[trainGroup(card)][train]?train:'bal';
+}
+function trainedCard(card,xp,stars=card?.stars,train=card?.train){
   const base=PLAYER_ID_MAP.get(getPlayerKey(card));
   if(!base)return card;
   const starCount=cardStars({stars});
   const growth=cardGrowth({xp,stars:starCount});
-  const improve=value=>Math.min(99,value+growth.level-1);
-  const result={...card,xp:growth.xp,stars:starCount,ovr:improve(base.ovr)};
-  if(base.stats)result.stats=base.stats.map(improve);
-  if(Number.isFinite(base.power))result.power=improve(base.power);
+  const steps=growth.level-1;
+  const direction=cardTrain(base,train);
+  const gain=TRAIN_DIRECTIONS[trainGroup(base)][direction].gain;
+  const up=(value,i)=>Math.min(99,value+steps*gain[i]);
+  const result={...card,xp:growth.xp,stars:starCount,train:direction,ovr:Math.min(99,base.ovr+steps)};
+  if(base.pit){
+    if(base.stats)result.stats=base.stats.map(up);
+  }else{
+    // 野手 stats 依序為 打擊、選球、速度、守備、心理；力量另存在 power。
+    const order=[0,2,3,4,5];
+    if(base.stats)result.stats=base.stats.map((v,i)=>up(v,order[i]??0));
+    // 部分傳奇卡沒有 power，畫面與比賽都以打擊力代替；有加點時才存一份自己的力量值。
+    if(Number.isFinite(base.power))result.power=up(base.power,1);
+    else if(steps>0&&Number.isFinite(base.stats?.[0]))result.power=up(base.stats[0],1);
+    else delete result.power;
+  }
   return result;
 }
 function sanitizeShards(value){
@@ -232,7 +264,7 @@ function breakthroughCost(card){
   return stars<BREAKTHROUGH.maxStars?BREAKTHROUGH.shardCost[stars]:null;
 }
 function ownedRef(card){
-  return buildPlayerRef(card,{_naturalized:!!card._naturalized,_origNat:card._origNat||null,xp:cardGrowth(card).xp,stars:cardStars(card)});
+  return buildPlayerRef(card,{_naturalized:!!card._naturalized,_origNat:card._origNat||null,xp:cardGrowth(card).xp,stars:cardStars(card),train:cardTrain(card)});
 }
 function trainingFocus(){
   return collection.find(p=>getPlayerKey(p)===GameState.focusId);
@@ -243,7 +275,7 @@ function restoreTeam(saved){
   GameState.collection=[];
   for(const ref of saved.collection||[]){
     const p=findPlayerCompat(ref);
-    if(p)GameState.collection.push(trainedCard({...p,_naturalized:!!ref._naturalized,_origNat:ref._origNat||null},ref.xp,ref.stars));
+    if(p)GameState.collection.push(trainedCard({...p,_naturalized:!!ref._naturalized,_origNat:ref._origNat||null},ref.xp,ref.stars,ref.train));
   }
   const legend=getNationLegends(NATION_MAP.get(saved.myNation)).find(p=>p.name===saved.myLegend);
   const available=new Map(GameState.collection.map(p=>[getPlayerKey(p),p]));
