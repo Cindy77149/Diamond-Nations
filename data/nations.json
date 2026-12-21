@@ -60,7 +60,7 @@
       {"name": "山本由伸"}, {"name": "佐木朗希", "year": 2023}, {"name": "今永昇太"}, {"name": "戸郷翔征"},
       {"name": "澤村拓一"}, {"name": "松井裕樹"}
     ],
-    "legends": ["鈴木一朗 [2006 傳奇]", "松坂大輔 [2006 傳奇]", "松井秀喜 [2006 傳奇]"]
+    "legends": ["鈴木一朗 [2006 傳奇]", "松坂大輔 [2006 傳奇]", "大谷翔平 [2023 傳奇]"]
   },
   {
     "id": "us", "flag": "🇺🇸", "name": "美國", "desc": "MLB 全明星",
@@ -114,7 +114,7 @@
       {"name": "Pablo López"}, {"name": "Luis Severino"}, {"name": "José Berríos"}, {"name": "Eduardo Rodriguez", "year": 2026},
       {"name": "Gregory Soto"}, {"name": "Héctor Neris"}, {"name": "Roansy Contreras"}, {"name": "Albert Abreu"}
     ],
-    "legends": ["Miguel Cabrera [2006 傳奇]", "Ozzie Guillén [2006 傳奇]", "Andrés Galarraga [2006 傳奇]"]
+    "legends": ["Miguel Cabrera [2006 傳奇]", "Omar Vizquel [2006 傳奇]", "Félix Hernández [2009 傳奇]"]
   },
   {
     "id": "kr", "flag": "🇰🇷", "name": "韓國", "desc": "KBO 精銳 · 太極標誌",
@@ -151,7 +151,7 @@
       {"name": "Danny Betancourt"}, {"name": "Miguel Lahera"},
       {"name": "Yariel Rodríguez"}, {"name": "Josimar Cousin"}, {"name": "Luis Romero"}
     ],
-    "legends": ["Frederich Cepeda [2006 傳奇]", "Yoenis Cespedes [2013 傳奇]", "José Abreu [2013 傳奇]"]
+    "legends": ["Frederich Cepeda [2006 傳奇]", "Yoenis Cespedes [2009 傳奇]", "José Abreu [2013 傳奇]"]
   },
   {
     "id": "pr", "flag": "🇵🇷", "name": "波多黎各", "desc": "加勒比海之星",
