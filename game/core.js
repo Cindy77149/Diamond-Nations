@@ -27,6 +27,7 @@ const GameState={
   journeyProgress:{},
   rewards:null,
   focusId:null,
+  shards:{},
   wbc:null,
   scoutCandidates:[],
   naturalizedPlayers:[],
@@ -106,6 +107,7 @@ function buildSaveable(){
     journeyProgress:GameState.journeyProgress,
     rewards:cloneSaveValue(GameState.rewards),
     focusId:GameState.focusId,
+    shards:sanitizeShards(GameState.shards),
     wbc:cloneSaveValue(GameState.wbc),
     collection:GameState.collection.map(ownedRef),
     lineup:GameState.lineup.map(p=>buildPlayerRef(p)),
@@ -176,29 +178,61 @@ function migrateSave(input){
 
 const DEF_POS=['C','1B','2B','3B','SS','LF','CF','RF','DH'];
 
-// Only XP travels in the save. Always derive ratings from the unmodified catalog.
-const TRAINING={thresholds:[0,40,100,180,280,400],appearance:20,win:5,focus:10};
+// Only XP and stars travel in the save. Always derive ratings from the unmodified catalog.
+// Lv.1–6 開放給所有卡；每突破 1 星，等級上限 +2（★5 為 Lv.16）。
+const TRAINING={thresholds:[0,40,100,180,280,400,520,650,790,940,1100,1270,1450,1640,1840,2050],
+  baseLevels:6,levelsPerStar:2,appearance:20,win:5,focus:10};
+// shardCost[i]：從 ★i 升到 ★i+1 需要的同稀有度碎片。skillPerStar：每星技能效果 +%。
+const BREAKTHROUGH={maxStars:5,shardCost:[3,6,9,12,15],skillPerStar:10};
+const SHARD_RARITIES=['c','r','l','h','x'];
+function cardStars(card){
+  const stars=card?.stars;
+  return Number.isSafeInteger(stars)?Math.min(BREAKTHROUGH.maxStars,Math.max(0,stars)):0;
+}
+function cardLevelCap(card){
+  return TRAINING.baseLevels+cardStars(card)*TRAINING.levelsPerStar;
+}
 function cardGrowth(card){
-  const steps=TRAINING.thresholds;
+  const stars=cardStars(card);
+  const maxLevel=cardLevelCap(card);
+  const steps=TRAINING.thresholds.slice(0,maxLevel);
   const cap=steps[steps.length-1];
   const xp=Number.isSafeInteger(card?.xp)?Math.min(cap,Math.max(0,card.xp)):0;
   const level=steps.filter(step=>step<=xp).length;
   const start=steps[level-1],next=steps[level]??cap;
   const percent=xp===cap?100:Math.floor(100*(xp-start)/(next-start));
-  return {xp,level,cap,start,next,percent,max:xp===cap};
+  const max=xp===cap;
+  return {xp,level,cap,start,next,percent,max,stars,maxLevel,
+    needsBreak:max&&stars<BREAKTHROUGH.maxStars,complete:max&&stars===BREAKTHROUGH.maxStars};
 }
-function trainedCard(card,xp){
+function trainedCard(card,xp,stars=card?.stars){
   const base=PLAYER_ID_MAP.get(getPlayerKey(card));
   if(!base)return card;
-  const growth=cardGrowth({xp});
+  const starCount=cardStars({stars});
+  const growth=cardGrowth({xp,stars:starCount});
   const improve=value=>Math.min(99,value+growth.level-1);
-  const result={...card,xp:growth.xp,ovr:improve(base.ovr)};
+  const result={...card,xp:growth.xp,stars:starCount,ovr:improve(base.ovr)};
   if(base.stats)result.stats=base.stats.map(improve);
   if(Number.isFinite(base.power))result.power=improve(base.power);
   return result;
 }
+function sanitizeShards(value){
+  const shards={};
+  for(const rar of SHARD_RARITIES){
+    const n=value?.[rar];
+    if(Number.isSafeInteger(n)&&n>0)shards[rar]=Math.min(n,99999);
+  }
+  return shards;
+}
+function shardCount(rar){
+  return GameState.shards?.[rar]||0;
+}
+function breakthroughCost(card){
+  const stars=cardStars(card);
+  return stars<BREAKTHROUGH.maxStars?BREAKTHROUGH.shardCost[stars]:null;
+}
 function ownedRef(card){
-  return buildPlayerRef(card,{_naturalized:!!card._naturalized,_origNat:card._origNat||null,xp:cardGrowth(card).xp});
+  return buildPlayerRef(card,{_naturalized:!!card._naturalized,_origNat:card._origNat||null,xp:cardGrowth(card).xp,stars:cardStars(card)});
 }
 function trainingFocus(){
   return collection.find(p=>getPlayerKey(p)===GameState.focusId);
@@ -209,7 +243,7 @@ function restoreTeam(saved){
   GameState.collection=[];
   for(const ref of saved.collection||[]){
     const p=findPlayerCompat(ref);
-    if(p)GameState.collection.push(trainedCard({...p,_naturalized:!!ref._naturalized,_origNat:ref._origNat||null},ref.xp));
+    if(p)GameState.collection.push(trainedCard({...p,_naturalized:!!ref._naturalized,_origNat:ref._origNat||null},ref.xp,ref.stars));
   }
   const legend=getNationLegends(NATION_MAP.get(saved.myNation)).find(p=>p.name===saved.myLegend);
   const available=new Map(GameState.collection.map(p=>[getPlayerKey(p),p]));
@@ -244,6 +278,8 @@ function restoreTeam(saved){
   const focus=GameState.collection.find(p=>getPlayerKey(p)===saved.focusId);
   GameState.focusId=focus&&!cardGrowth(focus).max?saved.focusId:null;
   saved.focusId=GameState.focusId;
+  GameState.shards=sanitizeShards(saved.shards);
+  saved.shards={...GameState.shards};
   saved._collectionCount=saved.collection.length;
   for(const group of Object.keys(sizes))saved[group]=GameState[group].map(p=>buildPlayerRef(p));
   saved._ovr=getOvr(Object.keys(sizes).flatMap(group=>GameState[group]));

@@ -548,13 +548,14 @@ test('each XP threshold adds exactly one capped point and never alters the catal
     for(const base of ALL_PLAYERS){
       let current=base;
       for(const [i,xp] of TRAINING.thresholds.entries()){
-        current=trainedCard(current,xp);
+        current=trainedCard(current,xp,BREAKTHROUGH.maxStars);
         assert.equal(cardGrowth(current).level,i+1);
+        assert.equal(cardGrowth({xp}).level,Math.min(i+1,TRAINING.baseLevels));
         assert.equal(current.ovr,Math.min(99,base.ovr+i));
         for(let j=0;j<(base.pit?5:6);j++){
           assert.equal(getAbilityValue(current,j),Math.min(99,getAbilityValue(base,j)+i));
         }
-        if(i>0)assert.equal(cardGrowth({xp:xp-1}).level,i);
+        if(i>0)assert.equal(cardGrowth({xp:xp-1,stars:BREAKTHROUGH.maxStars}).level,i);
       }
     }
     assert.equal(before,JSON.stringify(ALL_PLAYERS));
@@ -805,5 +806,111 @@ test('breaking ball changes the duel and the stamina stat changes fatigue',()=>{
     };
     assert(spend(95)<spend(60),'higher stamina stat tires slower');
     closeGame();
+  `);
+});
+
+test('duplicates add a star and a same-rarity shard, then pay gems once the card is maxed',()=>{
+  matchCase(`
+    showSinglePullAnim=showTenPullAnim=()=>{};
+    const owned=lineup[0];
+    const copy=()=>({...PLAYER_ID_MAP.get(getPlayerKey(owned))});
+    const fresh=ALL_PLAYERS.find(p=>!collection.some(c=>getPlayerKey(c)===getPlayerKey(p))&&p.rar===owned.rar);
+    GachaEngine.draw=({count})=>({cards:count===10?[copy(),copy(),{...fresh},{...fresh},...Array(6).fill(0).map(copy)]:[copy()],pity:0});
+    gems=10000;const size=collection.length;
+    doPull(10);
+    assert.equal(collection.length,size+1,'only the first copy of a new card is added');
+    assert.equal(cardStars(owned),BREAKTHROUGH.maxStars,'eight copies cap at five stars');
+    assert(lineup[0]===owned&&collection.includes(owned),'roster keeps the same owned object');
+    assert.equal(shardCount(owned.rar),9,'every duplicate gives one shard');
+    const extra=3*DUP_GEM_COMPENSATION[owned.rar];
+    assert.equal(gems,10000-2700+extra,'only copies past five stars pay gems');
+    assert(loadFromSlot(AUTO_SLOT));
+    const reloaded=collection.find(c=>getPlayerKey(c)===getPlayerKey(owned));
+    assert.equal(cardStars(reloaded),BREAKTHROUGH.maxStars);
+    assert.equal(shardCount(owned.rar),9);
+  `);
+});
+
+test('a failed save after a duplicate restores stars, shards and the collection',()=>{
+  matchCase(`
+    showSinglePullAnim=showTenPullAnim=()=>{};
+    const owned=lineup[1];
+    GachaEngine.draw=()=>({cards:[{...PLAYER_ID_MAP.get(getPlayerKey(owned))}],pity:0});
+    gems=1000;const size=collection.length;
+    saveToSlot=()=>false;
+    doPull(1);
+    assert.equal(cardStars(owned),0);
+    assert.equal(owned.stars,undefined);
+    assert.equal(shardCount(owned.rar),0);
+    assert.equal(collection.length,size);
+    assert.equal(gems,1000);
+  `);
+});
+
+test('stars raise the level cap, shards pay for breakthroughs and XP resumes after one',()=>{
+  matchCase(`
+    const card=lineup[2];
+    const base=PLAYER_ID_MAP.get(getPlayerKey(card)).ovr;
+    Object.assign(card,trainedCard(card,5000));
+    assert.equal(cardGrowth(card).level,TRAINING.baseLevels);
+    assert(cardGrowth(card).needsBreak);
+    assert.equal(card.ovr,Math.min(99,base+TRAINING.baseLevels-1));
+    assert.equal(breakthroughCard(card),false,'no shards, no breakthrough');
+    GameState.shards={[card.rar]:BREAKTHROUGH.shardCost[0]+1};
+    assert.equal(breakthroughCard(card),true);
+    assert.equal(cardStars(card),1);
+    assert.equal(shardCount(card.rar),1);
+    assert.equal(cardGrowth(card).maxLevel,TRAINING.baseLevels+TRAINING.levelsPerStar);
+    assert(!cardGrowth(card).max,'XP can grow again');
+    startGame(opp);gs.scores=[1,0];
+    gs.myBox.forEach(b=>b.pa=1);
+    endGame();closeGame();
+    const after=collection.find(c=>getPlayerKey(c)===getPlayerKey(card));
+    assert(after.xp>TRAINING.thresholds[TRAINING.baseLevels-1]);
+    assert.equal(cardStars(after),1);
+    GameState.shards={};
+    Object.assign(after,{stars:BREAKTHROUGH.maxStars});
+    assert.equal(breakthroughCost(after),null);
+    assert.equal(breakthroughCard(after),false);
+  `);
+});
+
+test('malformed stars and shards in a save are clamped or dropped',()=>{
+  matchCase(`
+    const save=buildSaveable();
+    save.collection[0].stars=9;save.collection[1].stars=-2;save.collection[2].stars='3';
+    save.shards={c:4,r:-1,l:'5',h:2.5,zz:8};
+    restoreSave(save);
+    const byKey=k=>collection.find(c=>getPlayerKey(c)===getPlayerKey(k));
+    assert.equal(cardStars(byKey(save.collection[0])),BREAKTHROUGH.maxStars);
+    assert.equal(cardStars(byKey(save.collection[1])),0);
+    assert.equal(cardStars(byKey(save.collection[2])),0);
+    assert.equal(JSON.stringify(GameState.shards),JSON.stringify({c:4}));
+    const old=buildSaveable();delete old.shards;old.collection.forEach(r=>delete r.stars);
+    restoreSave(old);
+    assert(collection.every(c=>cardStars(c)===0));
+    assert.equal(JSON.stringify(GameState.shards),'{}');
+  `);
+});
+
+test('breakthrough stars strengthen my skills but not the opponent copy of a card',()=>{
+  matchCase(`
+    const card=collection.find(c=>Object.keys(playerSkills(c)).length);
+    const base=playerSkills(card);
+    card.stars=BREAKTHROUGH.maxStars;
+    const boosted=playerSkills(card);
+    for(const [k,v] of Object.entries(base))assert.equal(boosted[k],Math.round(v*1.5*10)/10);
+    assert.equal(JSON.stringify(playerSkills(PLAYER_ID_MAP.get(getPlayerKey(card)))),JSON.stringify(base));
+  `);
+});
+
+test('new game clears stars and shards along with the collection',()=>{
+  matchCase(`
+    lineup[0].stars=3;GameState.shards={c:5};
+    assert(saveToSlot(AUTO_SLOT));
+    doChangeNation();assert(loadFromSlot(AUTO_SLOT));
+    assert.equal(JSON.stringify(GameState.shards),'{}');
+    startTaiwan();
+    assert(collection.every(c=>cardStars(c)===0));
   `);
 });

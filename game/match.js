@@ -96,22 +96,25 @@ function skillRule(skill){
   if(!rule)return null;
   return [rule[0],rule[1]??(Number(skill.d.match(/(\d+)%/)?.[1])||0)];
 }
-function matchSkillText(skill){
+function matchSkillText(skill,stars=0){
   const rule=skillRule(skill);
   if(!rule){
     const nation=NATIONS.find(n=>n.name===skill.n);
     return nation?'代表'+nation.name+'時適用國家加成，不重複計算':skill.d;
   }
-  const [key,value]=rule;
+  const [key,raw]=rule;
+  const value=Math.round(raw*(1+stars*BREAKTHROUGH.skillPerStar/100)*10)/10;
   const lower=['control','suppress','arm','catch','fit','reliefFit'].includes(key);
   const unit=['fit','reliefFit','defense','ace'].includes(key)?'':'權重';
   return SKILL_LABELS[key]+unit+' '+(lower?'−':'+')+value+'%';
 }
+// 突破每星讓技能效果 +10%（相對值，四捨五入到 0.1）。對手使用卡庫原卡，沒有星級。
 function playerSkills(player){
   const skills={};
+  const scale=1+cardStars(player)*BREAKTHROUGH.skillPerStar/100;
   for(const item of player?.skills||[]){
     const rule=skillRule(item);
-    if(rule)skills[rule[0]]=rule[1];
+    if(rule)skills[rule[0]]=Math.round(rule[1]*scale*10)/10;
   }
   return skills;
 }
