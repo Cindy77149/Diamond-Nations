@@ -1,15 +1,22 @@
-"""
-gen_player_js.py
-Read scripts/source/wbc_roster.xlsx → generate players/<nat>.js
-"""
+"""Build the player catalog from the WBC workbook and curated legend cards."""
 from __future__ import annotations
+
+import argparse
+import hashlib
 import json
 import math
-from pathlib import Path
+import re
 from collections import defaultdict
+from contextlib import closing
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
 from openpyxl import load_workbook
 
 XLSX        = Path(__file__).parent / "source" / "wbc_roster.xlsx"
+LEGEND_FILE = XLSX.with_name("legends.json")
+NATIONS     = Path(__file__).parent.parent / "data" / "nations.json"
+LOCK_FILE   = XLSX.with_name("catalog.lock.json")
 OUTPUT      = Path(__file__).parent.parent / "players-all.js"
 OUTPUT_JSON = Path(__file__).parent.parent / "data" / "players.json"
 
@@ -19,15 +26,6 @@ NAT_TO_FLAG = {
     "台灣": "🇹🇼", "日本": "🇯🇵", "韓國": "🇰🇷", "美國": "🇺🇸",
     "多明尼加": "🇩🇴", "委內瑞拉": "🇻🇪", "古巴": "🇨🇺", "波多黎各": "🇵🇷",
 }
-NAT_TO_FILE = {
-    "台灣": "tw", "日本": "jp", "韓國": "kr", "美國": "us",
-    "多明尼加": "do", "委內瑞拉": "ve", "古巴": "cu", "波多黎各": "pr",
-}
-NAT_DISPLAY = {
-    "台灣": "🇹🇼 台灣", "日本": "🇯🇵 日本", "韓國": "🇰🇷 韓國", "美國": "🇺🇸 美國",
-    "多明尼加": "🇩🇴 多明尼加", "委內瑞拉": "🇻🇪 委內瑞拉", "古巴": "🇨🇺 古巴", "波多黎各": "🇵🇷 波多黎各",
-}
-
 POS_AV = {
     "C": "🛡️", "1B": "💪", "2B": "⚡", "3B": "🔥", "SS": "⚡",
     "LF": "🏃", "CF": "💨", "RF": "💥", "OF": "🏃", "DH": "💣",
@@ -469,75 +467,6 @@ SECTION_ORDER = [
     "Catchers", "Infielders", "Outfielders",
     "Designated Hitter", "Two-Way Players", "Pitchers",
 ]
-SECTION_ZH = {
-    "Catchers":          "捕手 (C)",
-    "Infielders":        "內野手",
-    "Outfielders":       "外野手",
-    "Designated Hitter": "指定打擊 (DH)",
-    "Two-Way Players":   "二刀流",
-    "Pitchers":          "投手",
-}
-
-# ── 傳奇球員一般版（rar 非 x，給沒有 WBC 出賽記錄的傳奇球員）────────────────
-# 這些球員只有傳奇卡，補上一般版讓玩家可以取得非傳奇版本
-# stats 野手:[打擊力,選球眼,速度,守備力,心理]
-REGULAR_EXTRAS = [
-]
-
-# ── 傳奇球員（rar:'x'，手動維護）────────────────────────────────────────────
-# stats 野手:[打擊力,選球眼,速度,守備力,心理]  投手:[投球力,控球力,變化球,體力,心理]
-LEGENDS: list[dict] = [
-    # 🇹🇼 台灣
-    {"name": "彭政閔 [2013 傳奇]", "year": 2013, "en": "Cheng-Min Peng", "nat": "🇹🇼", "pos": "1B", "av": "🐘", "rar": "x", "ovr": 99, "pit": False, "era": [2013], "stats": [99, 97, 78, 95, 99], "story": "<hl>復古傳奇特別款</hl>・彭政閔・中職先生・2013 WBC 以肉身擋球的鐵血精神感動全台・永遠的中華隊隊長。", "skills": [{"i": "👑", "n": "鐵血隊長", "d": "守備+20%"}, {"i": "🛡️", "n": "護國神柱", "d": "打擊無上限"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}]},
-    {"name": "王建民 [2013 傳奇]", "year": 2013, "en": "Chien-Ming Wang", "nat": "🇹🇼", "pos": "SP", "av": "⬇️", "rar": "x", "ovr": 99, "pit": True, "era": [2013], "stats": [99, 99, 99, 90, 99], "story": "<hl>復古傳奇特別款</hl>・王建民・2013 WBC 完美鎮壓・那個年代全台灣最熟悉的名字・每一顆伸卡球都是台灣棒球不滅的傳說。", "skills": [{"i": "⬇️", "n": "伸卡地獄", "d": "地滾球率永恆第一"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}, {"i": "🇹🇼", "n": "台灣驕傲", "d": "全開無限制"}]},
-    {"name": "周思齊 [2013 傳奇]", "year": 2013, "en": "Szu-Chi Chou", "nat": "🇹🇼", "pos": "LF", "av": "🎯", "rar": "x", "ovr": 99, "pit": False, "era": [2013], "stats": [99, 99, 72, 78, 99], "story": "<hl>復古傳奇特別款</hl>・周思齊・2013 WBC 對決田中將大敲出超前安打・那一刻全台灣屏息・中職最強安打機器。", "skills": [{"i": "🎯", "n": "安打之神", "d": "打擊率永恆頂點"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}, {"i": "🔥", "n": "大心臟", "d": "落後時打擊無上限"}]},
-    # 🇯🇵 日本
-    {"name": "鈴木一朗 [2006 傳奇]", "year": 2006, "en": "Ichiro Suzuki", "nat": "🇯🇵", "pos": "CF", "av": "🎖️", "rar": "x", "ovr": 99, "pit": False, "era": [2006], "stats": [99, 88, 99, 99, 99], "story": "<hl>復古傳奇特別款</hl>・鈴木一朗・安打製造機・2006 WBC 帶領日本奪冠・棒球史上最純粹的打擊藝術家。", "skills": [{"i": "🎖️", "n": "安打紀錄", "d": "安打數永恆第一"}, {"i": "💨", "n": "超音速跑壘", "d": "速度無上限"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}]},
-    {"name": "松坂大輔 [2006 傳奇]", "year": 2006, "en": "Daisuke Matsuzaka", "nat": "🇯🇵", "pos": "SP", "av": "🌀", "rar": "x", "ovr": 99, "pit": True, "era": [2006], "stats": [99, 96, 99, 88, 99], "story": "<hl>復古傳奇特別款</hl>・松坂大輔・2006 WBC 最強先發・螺旋球讓全球打者束手無策・世代級王牌的絕對壓制。", "skills": [{"i": "🌀", "n": "螺旋球", "d": "揮空率無上限"}, {"i": "🔥", "n": "WBC MVP", "d": "關鍵局壓制+50%"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}]},
-    {"name": "大谷翔平 [2023 傳奇]", "year": 2023, "en": "Shohei Ohtani", "nat": "🇯🇵", "pos": "SP", "av": "🌟", "rar": "x", "ovr": 99, "pit": True, "era": [2023], "stats": [99, 99, 99, 95, 99], "story": "<hl>復古傳奇特別款</hl>・大谷翔平・2023 WBC MVP・決賽最後一球親手三振 Mike Trout・賽前演講「今天讓我們憧憬大聯盟吧」・史上最完整的二刀流傳奇。", "skills": [{"i": "🌟", "n": "二刀流", "d": "投打全數據無上限"}, {"i": "🔥", "n": "決賽終結者", "d": "關鍵局壓制+99%"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}]},
-    # 🇰🇷 韓國
-    {"name": "李承燁 [2006 傳奇]", "year": 2006, "en": "Seung-yeop Lee", "nat": "🇰🇷", "pos": "1B", "av": "💣", "rar": "x", "ovr": 99, "pit": False, "era": [2006], "stats": [82, 99, 75, 78, 99], "story": "<hl>復古傳奇特別款</hl>・李承燁・韓國全壘打王・KBO 史上最恐怖的長打威脅・2006 WBC 核心砲手。", "skills": [{"i": "💣", "n": "全壘打王", "d": "HR無上限"}, {"i": "👑", "n": "韓國英雄", "d": "全隊士氣+20%"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}]},
-    {"name": "朴贊浩 [2006 傳奇]", "year": 2006, "en": "Chan Ho Park", "nat": "🇰🇷", "pos": "SP", "av": "🔥", "rar": "x", "ovr": 99, "pit": True, "era": [2006], "stats": [99, 92, 99, 88, 99], "story": "<hl>復古傳奇特別款</hl>・朴贊浩・韓國旅美先驅・2006 WBC 以壓倒性球威代表韓國出戰・亞洲投手進軍 MLB 的燈塔。", "skills": [{"i": "🔥", "n": "旅美先驅", "d": "球速無上限"}, {"i": "⚡", "n": "壓制力", "d": "三振率+40%"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}]},
-    {"name": "柳賢振 [2013 傳奇]", "year": 2013, "en": "Hyun-Jin Ryu", "nat": "🇰🇷", "pos": "SP", "av": "🎯", "rar": "x", "ovr": 99, "pit": True, "era": [2013], "stats": [96, 99, 92, 88, 99], "story": "<hl>復古傳奇特別款</hl>・柳賢振・2013 WBC 韓國王牌・精密控球配合多樣變化球，壓制各國強打。", "skills": [{"i": "🎯", "n": "精準控球", "d": "四壞球率永久降低"}, {"i": "🌀", "n": "變化球大師", "d": "揮空率+40%"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}]},
-    # 🇺🇸 美國
-    {"name": "Derek Jeter [2006 傳奇]", "year": 2006, "en": "Derek Jeter", "nat": "🇺🇸", "pos": "SS", "av": "👑", "rar": "x", "ovr": 99, "pit": False, "era": [2006], "stats": [90, 85, 88, 92, 99], "story": "<hl>復古傳奇特別款</hl>・Derek Jeter・洋基隊長・2006 WBC 美國隊精神領袖・名人堂等級的游擊手。", "skills": [{"i": "👑", "n": "洋基隊長", "d": "全隊 OVR+15%"}, {"i": "🛡️", "n": "黃金手套", "d": "守備無上限"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}]},
-    {"name": "Ken Griffey Jr. [2006 傳奇]", "year": 2006, "en": "Ken Griffey Jr.", "nat": "🇺🇸", "pos": "CF", "av": "🦅", "rar": "x", "ovr": 99, "pit": False, "era": [2006], "stats": [88, 99, 88, 95, 99], "story": "<hl>復古傳奇特別款</hl>・Ken Griffey Jr.・The Kid・完美揮棒弧度・2006 WBC 史上最全能的中外野手之一。", "skills": [{"i": "🦅", "n": "完美揮棒", "d": "HR+無上限"}, {"i": "💨", "n": "中外野霸主", "d": "守備+速度無上限"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}]},
-    {"name": "Marcus Stroman [2017 傳奇]", "year": 2017, "en": "Marcus Stroman", "nat": "🇺🇸", "pos": "SP", "av": "✊", "rar": "x", "ovr": 99, "pit": True, "era": [2017], "stats": [88, 92, 85, 88, 99], "story": "<hl>復古傳奇特別款</hl>・Marcus Stroman・2017 WBC 美國奪冠功臣・小個子大心臟・關鍵時刻永不退縮的鬥士。", "skills": [{"i": "✊", "n": "鬥士精神", "d": "關鍵局壓制無上限"}, {"i": "⬇️", "n": "地滾球製造機", "d": "雙殺機率+40%"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}]},
-    # 🇩🇴 多明尼加
-    {"name": "Albert Pujols [2006 傳奇]", "year": 2006, "en": "Albert Pujols", "nat": "🇩🇴", "pos": "1B", "av": "🔱", "rar": "x", "ovr": 99, "pit": False, "era": [2006], "stats": [88, 99, 88, 78, 99], "story": "<hl>復古傳奇特別款</hl>・Albert Pujols・機器人・2006 WBC 多明尼加核心・史上最完整的打者之一。", "skills": [{"i": "🔱", "n": "機器人", "d": "得點圈打點無上限"}, {"i": "💣", "n": "長打之王", "d": "HR無上限"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}]},
-    {"name": "David Ortiz [2006 傳奇]", "year": 2006, "en": "David Ortiz", "nat": "🇩🇴", "pos": "DH", "av": "🦁", "rar": "x", "ovr": 99, "pit": False, "era": [2006], "stats": [85, 99, 72, 62, 99], "story": "<hl>復古傳奇特別款</hl>・David Ortiz・Big Papi・2006 WBC 多明尼加代表・最令投手恐懼的指定打擊。", "skills": [{"i": "🦁", "n": "Big Papi", "d": "得點圈打擊無上限"}, {"i": "🔥", "n": "逆境英雄", "d": "落後時 OVR+30%"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}]},
-    {"name": "Pedro Martínez [2009 傳奇]", "year": 2009, "en": "Pedro Martínez", "nat": "🇩🇴", "pos": "SP", "av": "🌟", "rar": "x", "ovr": 99, "pit": True, "era": [2009], "stats": [99, 96, 99, 82, 99], "story": "<hl>復古傳奇特別款</hl>・Pedro Martínez・2009 WBC 多明尼加傳奇王牌・三冠王級的數據與壓倒性的支配力。", "skills": [{"i": "🌟", "n": "支配者", "d": "OPS 壓制永恆頂點"}, {"i": "💨", "n": "三振藝術", "d": "三振率無上限"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}]},
-    # 🇻🇪 委內瑞拉
-    {"name": "Miguel Cabrera [2006 傳奇]", "year": 2006, "en": "Miguel Cabrera", "nat": "🇻🇪", "pos": "3B", "av": "🏆", "rar": "x", "ovr": 99, "pit": False, "era": [2006], "stats": [92, 99, 85, 72, 99], "story": "<hl>復古傳奇特別款</hl>・Miguel Cabrera・Miggy・三冠王・2006 WBC 委內瑞拉最強打者・史上最偉大的右打之一。", "skills": [{"i": "🏆", "n": "三冠王", "d": "打擊全數據無上限"}, {"i": "💣", "n": "右打之神", "d": "HR無上限"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}]},
-    {"name": "Omar Vizquel [2006 傳奇]", "year": 2006, "en": "Omar Vizquel", "nat": "🇻🇪", "pos": "SS", "av": "✨", "rar": "x", "ovr": 99, "pit": False, "era": [2006], "stats": [82, 72, 85, 99, 97], "story": "<hl>復古傳奇特別款</hl>・Omar Vizquel・11 座 MLB 黃金手套・史上守備最優雅的游擊手・委內瑞拉棒球永恆象徵・每一次接球都是藝術。", "skills": [{"i": "✨", "n": "守備藝術", "d": "守備無上限"}, {"i": "💎", "n": "黃金手套之神", "d": "失誤率永久清零"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}]},
-    {"name": "Félix Hernández [2009 傳奇]", "year": 2009, "en": "Félix Hernández", "nat": "🇻🇪", "pos": "SP", "av": "👑", "rar": "x", "ovr": 99, "pit": True, "era": [2009], "stats": [99, 94, 97, 88, 99], "story": "<hl>復古傳奇特別款</hl>・Félix Hernández・委內瑞拉之王・Cy Young 得主・2009 WBC 親口說是生涯最重要一場・8.2 局封鎖幫委內瑞拉晉級・以壓倒性球威主宰打線。", "skills": [{"i": "👑", "n": "委內瑞拉之王", "d": "投球力無上限"}, {"i": "🔥", "n": "Cy Young 等級", "d": "防禦率永久最低"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}]},
-    # 🇨🇺 古巴
-    {"name": "Frederich Cepeda [2006 傳奇]", "year": 2006, "en": "Frederich Cepeda", "nat": "🇨🇺", "pos": "LF", "av": "🦅", "rar": "x", "ovr": 99, "pit": False, "era": [2006], "stats": [95, 90, 82, 82, 99], "story": "<hl>復古傳奇特別款</hl>・Frederich Cepeda・古巴棒球象徵・三屆 WBC 常勝將軍・整個世代最恐怖的古巴打者。", "skills": [{"i": "🦅", "n": "古巴之鷹", "d": "打擊率永恆頂點"}, {"i": "🔥", "n": "三屆老將", "d": "關鍵打擊+40%"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}]},
-    {"name": "Yoenis Cespedes [2009 傳奇]", "year": 2009, "en": "Yoenis Cespedes", "nat": "🇨🇺", "pos": "CF", "av": "💨", "rar": "x", "ovr": 99, "pit": False, "era": [2009], "stats": [88, 95, 82, 95, 99], "story": "<hl>復古傳奇特別款</hl>・Yoenis Cespedes・2013 WBC 古巴砲手・驚人的工具型天賦・速度與長打並存的全能外野手。", "skills": [{"i": "💨", "n": "工具型天才", "d": "速度+長打無上限"}, {"i": "💣", "n": "砲轟外野", "d": "HR+40%"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}]},
-    {"name": "José Abreu [2013 傳奇]", "year": 2013, "en": "José Abreu", "nat": "🇨🇺", "pos": "1B", "av": "💪", "rar": "x", "ovr": 99, "pit": False, "era": [2013], "stats": [85, 99, 72, 78, 99], "story": "<hl>復古傳奇特別款</hl>・José Abreu・2013 WBC 古巴核心一壘手・赴美後立刻成為 MLB 頂尖強打・古巴棒球的最後傳承。", "skills": [{"i": "💪", "n": "古巴傳承", "d": "長打率無上限"}, {"i": "🔱", "n": "新人王", "d": "OVR永恆99"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}]},
-    # 🇵🇷 波多黎各
-    {"name": "Carlos Beltrán [2006 傳奇]", "year": 2006, "en": "Carlos Beltrán", "nat": "🇵🇷", "pos": "CF", "av": "⭐", "rar": "x", "ovr": 99, "pit": False, "era": [2006], "stats": [90, 88, 90, 92, 99], "story": "<hl>復古傳奇特別款</hl>・Carlos Beltrán・波多黎各 WBC 精神隊長・攻守跑三項全能・中外野史上最完整的球員之一。", "skills": [{"i": "⭐", "n": "五工具球員", "d": "全數據無上限"}, {"i": "👑", "n": "波多黎各隊長", "d": "全隊 OVR+15%"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}]},
-    {"name": "Carlos Delgado [2009 傳奇]", "year": 2009, "en": "Carlos Delgado", "nat": "🇵🇷", "pos": "1B", "av": "🔱", "rar": "x", "ovr": 99, "pit": False, "era": [2009], "stats": [88, 99, 88, 72, 99], "story": "<hl>復古傳奇特別款</hl>・Carlos Delgado・2009 WBC 波多黎各最強打者・左打長砲・職涯超過 470 支全壘打的恐怖打線核心。", "skills": [{"i": "🔱", "n": "左打大砲", "d": "HR無上限"}, {"i": "💣", "n": "波多黎各砲手", "d": "得點圈打點+40%"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}]},
-    {"name": "Yadier Molina [2006 傳奇]", "year": 2006, "en": "Yadier Molina", "nat": "🇵🇷", "pos": "C", "av": "🛡️", "rar": "x", "ovr": 99, "pit": False, "era": [2006], "stats": [85, 80, 78, 99, 99], "story": "<hl>復古傳奇特別款</hl>・Yadier Molina・史上最佳捕手・2006 WBC 波多黎各守護者・阻殺率與引導能力永恆登峰。", "skills": [{"i": "🛡️", "n": "本壘守護神", "d": "阻殺率永恆頂點"}, {"i": "🧠", "n": "捕手之王", "d": "投手 ERA 永久-1"}, {"i": "📸", "n": "復古印記", "d": "歷史加成+30%"}]},
-]
-
-
-def legend_to_js(l: dict) -> str:
-    """Convert a legend Python dict to a JS object string."""
-    def sk(s): return "{" + f"i:{js_str(s['i'])},n:{js_str(s['n'])},d:{js_str(s['d'])}" + "}"
-    pos = l["pos"]
-    pos_js = ("[" + ",".join(js_str(p) for p in pos) + "]") if isinstance(pos, list) else js_str(pos)
-    era_js = "[" + ",".join(str(y) for y in l["era"]) + "]"
-    stats_js = "[" + ",".join(str(x) for x in l["stats"]) + "]"
-    skills_js = "[" + ",".join(sk(s) for s in l["skills"]) + "]"
-    parts = [
-        f"name:{js_str(l['name'])}", f"year:{l['year']}", f"en:{js_str(l['en'])}",
-        f"nat:{js_str(l['nat'])}", f"pos:{pos_js}", f"av:{js_str(l['av'])}",
-        f"rar:{js_str(l['rar'])}", f"ovr:{l['ovr']}", f"pit:{'true' if l['pit'] else 'false'}",
-        f"era:{era_js}", f"stats:{stats_js}", f"story:{js_str(l['story'])}", f"skills:{skills_js}",
-    ]
-    return "{" + ",".join(parts) + "}"
-
 
 # ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -558,11 +487,6 @@ def ovr_to_rar(ovr: int) -> str:
     if ovr >= 80: return "l"   # 精英 ~30%
     if ovr >= 69: return "r"   # 強力 ~31%
     return "c"                  # 一般 ~30%
-
-
-def js_str(s: str) -> str:
-    s = str(s).replace("\\", "\\\\").replace("'", "\\'")
-    return f"'{s}'"
 
 
 BAT_EXCEL_FIELDS = [
@@ -588,21 +512,6 @@ PIT_EXCEL_FIELDS = [
     ("PIT_K/BB", "kbb"), ("PIT_BABIP", "babip"), ("PIT_SB", "sb"), ("PIT_CS", "cs"),
     ("PIT_PK", "pk"),
 ]
-
-
-def js_val(v) -> str:
-    if isinstance(v, bool):
-        return "true" if v else "false"
-    if isinstance(v, (int, float)) and not isinstance(v, bool):
-        if isinstance(v, float) and v.is_integer():
-            return str(int(v))
-        return str(v)
-    return js_str(v)
-
-
-def js_obj(d: dict) -> str:
-    parts = [f"{k}:{js_val(v)}" for k, v in d.items()]
-    return "{" + ",".join(parts) + "}"
 
 
 def excel_stats(d: dict, is_pitcher: bool) -> dict:
@@ -920,82 +829,16 @@ def make_story(d: dict, is_pitcher: bool) -> str:
 
 # ── entry ─────────────────────────────────────────────────────────────────────
 
-def make_entry(d: dict) -> str:
-    pos = (d["pos"] or "OF").strip()
-    is_p = pos in PITCHER_POS
-
-    name_zh = (d["name_zh"] or "").strip()
-    name_en = (d["name_en"] or "").strip()
-    display  = name_zh if name_zh else name_en
-
-    nat   = d["nat"]
-    flag  = NAT_TO_FLAG.get(nat, "🌐")
-    ovr   = safe_int(d["RTG_OVR"])
-    sea   = d["season"]
-
-    # Apply OVR floor for world-class players with small/unlucky WBC samples
-    floor = OVR_FLOOR.get(name_en, 0)
-    if ovr < floor:
-        ovr = floor
-        d["RTG_OVR"] = floor   # propagate to bat_stats / pit_stats / make_story
-
-    # Apply OVR ceiling for players whose WBC small sample inflated their rating
-    ceiling = OVR_CEILING.get(name_en, 99)
-    if ovr > ceiling:
-        ovr = ceiling
-        d["RTG_OVR"] = ceiling
-
-    # Apply global shift (compensates for WBC short-sample bias); cap at 99
-    ovr = min(99, ovr + OVR_SHIFT)
-    d["RTG_OVR"] = ovr
-
-    stats_val  = pit_stats(d) if is_p else bat_stats(d)
-    power_val  = None if is_p else bat_power(d)
-    excel_val  = excel_stats(d, is_p)
-    skills_val = make_skills(d, is_p)
-    story_val  = make_story(d, is_p)
-
-    def sk(s):
-        return "{" + f"i:{js_str(s['i'])},n:{js_str(s['n'])},d:{js_str(s['d'])}" + "}"
-
-    # pos: single string or array for compound
-    if "/" in pos:
-        parts_pos = pos.split("/")
-        pos_js = "[" + ",".join(js_str(p) for p in parts_pos) + "]"
-    else:
-        pos_js = js_str(pos)
-
-    stats_js  = "[" + ",".join(str(x) for x in stats_val) + "]"
-    skills_js = "[" + ",".join(sk(s) for s in skills_val) + "]"
-
-    fields = [
-        f"name:{js_str(display)}",
-        f"year:{sea}",
-        f"en:{js_str(name_en)}",
-        f"nat:{js_str(flag)}",
-        f"pos:{pos_js}",
-        f"av:{js_str(POS_AV.get(pos, '⚾'))}",
-        f"rar:{js_str(ovr_to_rar(ovr))}",
-        f"ovr:{ovr}",
-        f"pit:{'true' if is_p else 'false'}",
-        f"era:[{sea}]",
-        f"stats:{stats_js}",
-        *( [f"power:{power_val}"] if power_val is not None else [] ),
-        f"excel:{js_obj(excel_val)}",
-        f"story:{js_str(story_val)}",
-        f"skills:{skills_js}",
-    ]
-    return "{" + ",".join(fields) + "}"
-
-
 def make_player_dict(d: dict) -> dict:
-    """Build a player dict for JSON output. Call after make_entry() normalizes d['RTG_OVR']."""
     pos = (d["pos"] or "OF").strip()
     is_p = pos in PITCHER_POS
     name_zh = (d["name_zh"] or "").strip()
     name_en = (d["name_en"] or "").strip()
     display = name_zh if name_zh else name_en
-    ovr = safe_int(d["RTG_OVR"])
+    # Apply rating corrections before computing stats, skills and story.
+    ovr = max(safe_int(d["RTG_OVR"]), OVR_FLOOR.get(name_en, 0))
+    ovr = min(99, min(ovr, OVR_CEILING.get(name_en, 99)) + OVR_SHIFT)
+    d = {**d, "RTG_OVR": ovr}
     sea = d["season"]
     player = {
         "name": display,
@@ -1020,57 +863,51 @@ def make_player_dict(d: dict) -> dict:
 
 # ── main ──────────────────────────────────────────────────────────────────────
 
-def main() -> None:
-    wb = load_workbook(XLSX)
-    ws = wb["Sheet1"]
-    headers = [ws.cell(1, c).value for c in range(1, ws.max_column + 1)]
-    col = {h: i + 1 for i, h in enumerate(headers) if h}
+def regular_players() -> list[dict]:
+    with closing(load_workbook(XLSX, read_only=True)) as wb:
+        return read_roster(wb["Sheet1"].values)
 
+
+def read_roster(rows) -> list[dict]:
+    headers = next(rows)
+    col = {h: i for i, h in enumerate(headers) if h}
     RTG = ["RTG_CONTACT","RTG_POWER","RTG_EYE","RTG_SPEED","RTG_BAT",
            "RTG_CTRL","RTG_K","RTG_ERA_Q","RTG_PIT","RTG_OVR"]
     RAW_STATS = [src for src, _ in BAT_EXCEL_FIELDS + PIT_EXCEL_FIELDS]
 
-    def g(r, c):
-        return ws.cell(r, col[c]).value if c in col else None
+    required = {"nationality", "season", "section", "player_name", "player_name_zh", "POS", *RTG, *RAW_STATS}
+    if required - col.keys():
+        raise ValueError(f"Excel 缺少欄位 {sorted(required - col.keys())}")
 
-    # Read all rows
     by_nat: dict[str, list[dict]] = defaultdict(list)
-    for r in range(2, ws.max_row + 1):
-        nat = g(r, "nationality")
-        if nat not in NAT_TO_FILE:
+    for number, row in enumerate(rows, 2):
+        if not any(v is not None for v in row):
             continue
+        nat = row[col["nationality"]]
+        if nat not in NAT_TO_FLAG or any(row[col[key]] in (None, "") for key in ("player_name", "season", "RTG_OVR")):
+            raise ValueError(f"Excel 第 {number} 列的國家、姓名、年份或評分有誤")
         d = {
             "nat":     nat,
-            "season":  g(r, "season"),
-            "section": g(r, "section") or "Pitchers",
-            "name_en": g(r, "player_name"),
-            "name_zh": g(r, "player_name_zh"),
-            "pos":     g(r, "POS") or "OF",
-            **{rc: g(r, rc) for rc in RTG},
-            **{rc: g(r, rc) for rc in RAW_STATS},
+            "season":  row[col["season"]],
+            "section": row[col["section"]] or "Pitchers",
+            "name_en": row[col["player_name"]],
+            "name_zh": row[col["player_name_zh"]],
+            "pos":     row[col["POS"]] or "OF",
+            **{rc: row[col[rc]] for rc in RTG},
+            **{rc: row[col[rc]] for rc in RAW_STATS},
         }
         by_nat[nat].append(d)
 
-    json_players: list[dict] = []
-    lines: list[str] = []
-    lines.append("/* ============================================================")
-    lines.append("   Diamond Nations — players-all.js")
-    lines.append(f"   球員資料庫：全 {sum(len(v) for v in by_nat.values()) + len(REGULAR_EXTRAS) + len(LEGENDS)} 筆（由 wbc_roster.xlsx 生成）")
-    lines.append("   ============================================================ */")
-    lines.append("")
-    lines.append("window.RAW_ALL_PLAYERS=[")
-
-    for nat in NAT_TO_FILE:
-        rows = by_nat.get(nat, [])
+    players = []
+    for nat in NAT_TO_FLAG:
+        rows = by_nat[nat]
         if not rows:
-            continue
-        disp = NAT_DISPLAY.get(nat, nat)
-
+            raise ValueError(f"Excel 缺少 {nat} 一般卡")
         # Group by section
         by_sec: dict[str, list[dict]] = defaultdict(list)
         for d in rows:
             sec = d["section"]
-            if sec not in SECTION_ZH:
+            if sec not in SECTION_ORDER:
                 pos = d["pos"] or ""
                 if pos in PITCHER_POS:       sec = "Pitchers"
                 elif pos == "C":             sec = "Catchers"
@@ -1082,53 +919,113 @@ def main() -> None:
         for sec in by_sec:
             by_sec[sec].sort(key=lambda x: (x["season"], -safe_int(x["RTG_OVR"])))
 
-        lines.append(f"")
-        lines.append(f"/* {'═'*36}")
-        lines.append(f"   {disp}  ({len(rows)} 人)")
-        lines.append(f"{'═'*36} */")
-
         for sec in SECTION_ORDER:
-            if sec not in by_sec:
-                continue
-            lines.append(f"/* ── {SECTION_ZH.get(sec, sec)} ── */")
-            for d in by_sec[sec]:
-                lines.append(make_entry(d) + ",")
-                json_players.append(make_player_dict(d))
+            players.extend(make_player_dict(d) for d in by_sec[sec])
+    return players
 
-    # ── 傳奇球員一般版（補上無 WBC 記錄的傳奇球員一般版）────────────────────────
-    lines.append("")
-    lines.append(f"/* {'═'*36}")
-    lines.append("   🃏 傳奇球員一般版（補充卡）")
-    lines.append(f"{'═'*36} */")
-    for entry in REGULAR_EXTRAS:
-        lines.append(entry + ",")
 
-    # ── 傳奇球員（手動，rar:'x'，ovr:99）────────────────────────────────────────
-    lines.append("")
-    lines.append(f"/* {'═'*36}")
-    lines.append("   📸 復古傳奇特別款（全 8 國）")
-    lines.append(f"{'═'*36} */")
-    for l in LEGENDS:
-        lines.append(legend_to_js(l) + ",")
-        json_players.append(l)
+def validate_legends(cards: list[dict], nations: list[dict]) -> None:
+    if len(nations) != len(NAT_TO_FLAG) or {n["flag"] for n in nations} != set(NAT_TO_FLAG.values()):
+        raise ValueError("國家清單與工作簿設定不符")
+    expected = set()
+    for nation in nations:
+        names = nation["legends"]
+        if len(names) != 3 or len(set(names)) != 3:
+            raise ValueError(f"{nation['name']} 須指定三名不同的傳奇隊長")
+        expected.update((nation["flag"], name) for name in names)
 
-    lines.append("")
-    lines.append("];")
-    lines.append("")
-    lines.append("/* 由 players-data.js 接手正規化與驗證 */")
-    lines.append("")
+    if not isinstance(cards, list) or not all(isinstance(c, dict) for c in cards):
+        raise ValueError("傳奇設定須為卡片陣列")
+    seen = set()
+    for card in cards:
+        name = card.get("name", "")
+        key = (card.get("nat"), name)
+        if key not in expected or key in seen:
+            raise ValueError(f"傳奇卡重複或與國家名單不符 {key}")
+        seen.add(key)
+        number = card.get("jersey")
+        if not isinstance(number, str) or not re.fullmatch(r"[0-9]{1,2}", number):
+            raise ValueError(f"{name} 背號須為一至兩位數字字串")
+        year = card.get("year")
+        if (card.get("rar") != "x" or card.get("ovr") != 99 or type(year) is not int
+                or not name.endswith(f"[{year} 傳奇]") or card.get("era") != [year]
+                or card.get("edition", "wbc") not in ("wbc", "career")):
+            raise ValueError(f"{name} 卡別、年份或 OVR 不符")
+        stats = card.get("stats")
+        if not isinstance(stats, list) or len(stats) != 5 or any(type(v) is not int or not 0 <= v <= 99 for v in stats):
+            raise ValueError(f"{name} 須有五項有效能力值")
+        if not all(isinstance(card.get(k), str) and card[k].strip() for k in ("en", "av", "story")):
+            raise ValueError(f"{name} 缺少英文名、圖示或卡片介紹")
+        positions = card.get("pos")
+        if isinstance(positions, str):
+            positions = [positions]
+        if (not isinstance(positions, list) or not positions or type(card.get("pit")) is not bool
+                or any(pos not in (POS_AV.keys() - {"P", "SP/RP"}) or (pos in PITCHER_POS) != card["pit"] for pos in positions)):
+            raise ValueError(f"{name} 守位與投打類型不符")
+        skills = card.get("skills")
+        if not isinstance(skills, list) or len(skills) != 3 or any(
+            not isinstance(skill, dict) or not all(isinstance(skill.get(k), str) and skill[k].strip()
+                                                   for k in ("i", "n", "d")) for skill in skills
+        ):
+            raise ValueError(f"{name} 須有三項完整技能")
+    if expected - seen:
+        raise ValueError(f"缺少傳奇卡 {sorted(expected - seen)}")
 
-    OUTPUT.write_text("\n".join(lines), encoding="utf-8")
-    total = sum(len(v) for v in by_nat.values()) + len(REGULAR_EXTRAS) + len(LEGENDS)
-    size  = OUTPUT.stat().st_size / 1024
-    print(f"✅ {OUTPUT}  ({total} players, {size:.0f} KB)")
 
-    OUTPUT_JSON.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_JSON.write_text(json.dumps(json_players, ensure_ascii=False, indent=2), encoding="utf-8")
-    json_size = OUTPUT_JSON.stat().st_size / 1024
-    print(f"✅ {OUTPUT_JSON}  ({len(json_players)} players, {json_size:.0f} KB)")
-    print("Done.")
+def build_catalog() -> list[dict]:
+    legends = json.loads(LEGEND_FILE.read_text(encoding="utf-8"))
+    validate_legends(legends, json.loads(NATIONS.read_text(encoding="utf-8")))
+    players = regular_players() + legends
+    keys = set()
+    for p in players:
+        key = (p["name"], p["year"])
+        if key in keys:
+            raise ValueError(f"球員姓名與年份重複 {key}")
+        keys.add(key)
+    return players
+
+
+def write_atomic(path: Path, content: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    f = NamedTemporaryFile(dir=path.parent, delete=False)
+    temp = Path(f.name)
+    try:
+        with f:
+            f.write(content)
+        temp.chmod(0o644)
+        temp.replace(path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def generate(*, check=False, legacy_js=False) -> None:
+    players = build_catalog()
+    payload = (json.dumps(players, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
+    # Vercel runs Node tests without the Python data dependencies.
+    files = {
+        "scripts/source/wbc_roster.xlsx": XLSX.read_bytes(),
+        "scripts/source/legends.json": LEGEND_FILE.read_bytes(),
+        "scripts/gen_player_js.py": Path(__file__).read_bytes(),
+        "data/players.json": payload,
+    }
+    digests = {key: hashlib.sha256(data).hexdigest() for key, data in files.items()}
+    outputs = {OUTPUT_JSON: payload, LOCK_FILE: (json.dumps(digests, indent=2) + "\n").encode()}
+    if legacy_js:
+        outputs[OUTPUT] = b"window.RAW_ALL_PLAYERS=" + payload + b";\n"
+    for path, content in outputs.items():
+        if path.is_file() and path.read_bytes() == content:
+            continue
+        if check:
+            raise ValueError(f"{path.name} 與來源不符，請執行 python3 scripts/gen_player_js.py")
+        write_atomic(path, content)
+    print(f"已核對 {len(players)} 張球員卡，含 {sum(p['rar']=='x' for p in players)} 張傳奇卡")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="僅比對，不修改檔案")
+    parser.add_argument("--legacy-js", action="store_true", help="另外輸出舊版 players-all.js")
+    try:
+        generate(**vars(parser.parse_args()))
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        parser.error(str(exc))

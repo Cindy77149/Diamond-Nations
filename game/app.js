@@ -9,11 +9,11 @@
 const P_STATS=[{zh:'投球力',fill:'#e05060'},{zh:'控球力',fill:'#5a7aee'},{zh:'變化球',fill:'#9a60e8'},{zh:'體　力',fill:'#2a9a5a'},{zh:'心　理',fill:'#e8804a'}];
 const B_STATS=[{zh:'打擊力',fill:'#d4a017'},{zh:'力　量',fill:'#d96b2b'},{zh:'選球眼',fill:'#5a7aee'},{zh:'速　度',fill:'#2a9a5a'},{zh:'守備力',fill:'#9a60e8'},{zh:'心　理',fill:'#e8804a'}];
 const RAR={
-  h:{c:'#f8d050',bg:'#2a1a04',lbl:'HERO',bgC:'#18100a',bd:'#d4a017'},
-  l:{c:'#cc88ff',bg:'#1a0a30',lbl:'LEGEND',bgC:'#100c1e',bd:'#8a50d8'},
-  r:{c:'#7aaaff',bg:'#0e1a38',lbl:'RARE',bgC:'#0c1220',bd:'#4a6acc'},
-  c:{c:'#6adb6a',bg:'#1a3a1a',lbl:'COM',bgC:'#0f1c0f',bd:'#3a6a3a'},
-  x:{c:'#8b4513',bg:'#f5f0e8',lbl:'RETRO',bgC:'#faf6ee',bd:'#8b4513'},
+  h:{c:'#f8d050',dk:'#b07800',bg:'#2a1a04',lbl:'HERO',bgC:'#18100a',bd:'#d4a017',stage:'radial-gradient(circle at 50% 34%, #523b12 0%, #1d160a 78%)',pillBg:'linear-gradient(135deg,#3a2404,#5a3a08)',pillC:'#ffe07a'},
+  l:{c:'#cc88ff',dk:'#6d28d9',bg:'#1a0a30',lbl:'LEGEND',bgC:'#100c1e',bd:'#8a50d8',stage:'radial-gradient(circle at 50% 34%, #40216e 0%, #160c2b 78%)',pillBg:'linear-gradient(135deg,#2a104f,#451d7a)',pillC:'#e6c7ff'},
+  r:{c:'#7aaaff',dk:'#2458c4',bg:'#0e1a38',lbl:'RARE',bgC:'#0c1220',bd:'#4a6acc',stage:'radial-gradient(circle at 50% 34%, #1e4282 0%, #0c1b36 78%)',pillBg:'linear-gradient(135deg,#0f234d,#1a3b7d)',pillC:'#b5d6ff'},
+  c:{c:'#6adb6a',dk:'#1f7a3c',bg:'#1a3a1a',lbl:'COM',bgC:'#0f1c0f',bd:'#3a6a3a',stage:'radial-gradient(circle at 50% 34%, #1c4c2e 0%, #0d2416 78%)',pillBg:'linear-gradient(135deg,#12351e,#1d5230)',pillC:'#a6f2ba'},
+  x:{c:'#8b4513',dk:'#8b4513',bg:'#f5f0e8',lbl:'RETRO',bgC:'#faf6ee',bd:'#a8642d',stage:'radial-gradient(circle at 50% 34%, #5c3a21 0%, #26160c 80%)',pillBg:'linear-gradient(135deg,#f5ead6,#e7d3b0)',pillC:'#6b3109'},
 };
 
 /* ═══ External Data ═══ */
@@ -70,7 +70,18 @@ function isPitcherPlayer(player){
   return player.pit||hasPos(player,'SP')||hasPos(player,'RP')||hasPos(player,'CP');
 }
 
-function getPlayerPoseSrc(p){
+function getPlayerLook(p){
+  if(!p)return null;
+  const key=getPlayerKey(p);
+  const raw=(playerLooks&&playerLooks[key])||null;
+  return typeof normalizePlayerLook==='function'?normalizePlayerLook(raw):raw;
+}
+
+function getPlayerPoseInfo(p,lookOverride){
+  const look=lookOverride!==undefined?lookOverride:getPlayerLook(p);
+  if(typeof resolvePlayerPoseInfo==='function'){
+    return resolvePlayerPoseInfo(p,look,{nations:NATIONS,isPitcher:isPitcherPlayer,posArr,cleanName});
+  }
   const ps=posArr(p);
   const team=NATIONS.find(n=>n.flag===p.nat)?.id;
   let role='batter';
@@ -79,39 +90,41 @@ function getPlayerPoseSrc(p){
   else if(ps.some(pos=>['OF','LF','CF','RF'].includes(pos)))role='outfielder';
   else if(ps.some(pos=>['1B','2B','3B','SS','INF'].includes(pos)))role='infielder';
   if(['tw','jp','us','kr','do','ve','cu','pr'].includes(team)){
-    // Keep the face stable across seasons, teams with same names are independent.
     const name=cleanName(p.name||'').trim().normalize('NFC');
     let hash=2166136673;
     for(const ch of team+'|'+name)hash=Math.imul(hash^ch.codePointAt(0),16777619);
     const suffix=name?['','_b','_c'][(hash>>>0)%3]:'';
-    return 'icons/players/'+team+'_'+role+suffix+'.webp';
+    const spriteKey=team+'_'+role+suffix;
+    return {src:'icons/players/'+spriteKey+'.webp',spriteKey,team,role,defaultRole:role,variant:['a','b','c'][(hash>>>0)%3],defaultVar:['a','b','c'][(hash>>>0)%3]};
   }
-  return 'icons/pose_'+role+'.png';
+  return {src:'icons/pose_'+role+'.png',spriteKey:null,team:null,role,defaultRole:role,variant:'a',defaultVar:'a'};
+}
+
+function getPlayerPoseSrc(p,lookOverride){
+  return getPlayerPoseInfo(p,lookOverride).src;
+}
+
+function buildPlayerPortraitHTML(p,{className='',compact=false,lookOverride}={}){
+  const look=lookOverride!==undefined?(typeof normalizePlayerLook==='function'?normalizePlayerLook(lookOverride):lookOverride):getPlayerLook(p);
+  const info=getPlayerPoseInfo(p,look);
+  if(typeof buildPlayerFigureHTML==='function'){
+    return buildPlayerFigureHTML(info.src,info.spriteKey,look,{className,compact});
+  }
+  return `<div class="player-figure ${className}"><img src="${info.src}" alt="" draggable="false"></div>`;
 }
 
 function buildPoseMiniCard(p,size='sm'){
   const rs=RAR[p.rar]||RAR.c;
-  const isX=p.rar==='x';
-  const src=getPlayerPoseSrc(p);
   const isSm=size==='sm';
-  return `<div class="pcard ${size}" style="border-color:${rs.bd}">
-    <div class="pcard-bar" style="background:${rs.bd}"></div>
-    <div class="pcard-art"><img src="${src}" alt=""></div>
+  const primaryPos=posArr(p)[0]||posStr(p);
+  return `<div class="pcard ${size} rar-${p.rar||'c'}" style="--card-bd:${rs.bd};--card-stage:${rs.stage};--card-accent:${rs.dk||rs.c};border-color:${rs.bd}">
+    <div class="pcard-art">${buildPlayerPortraitHTML(p,{className:'pcard-fig',compact:true})}</div>
     <div class="pcard-foot">
       ${isSm
-        ? `<div class="pcard-foot-sm">
-             <span class="pcard-ovr" style="color:${rs.c}">${p.ovr}</span>
-             <span class="pcard-badge" style="background:${rs.bg};color:${rs.c};border:.5px solid ${rs.bd}">${isX?'RTR':rs.lbl}</span>
-           </div>`
+        ? `<div class="pcard-foot-sm"><span class="pcard-ovr" style="color:${rs.dk||rs.c}">${p.ovr}</span></div>`
         : `<div class="pcard-foot-row">
-             <div class="pcard-name-block">
-               <div class="pcard-name">${cleanName(p.name)}</div>
-               <div class="pcard-pos" style="color:${rs.c}">${posStr(p)}</div>
-             </div>
-             <div class="pcard-ovr-block">
-               <div class="pcard-ovr" style="color:${rs.c}">${p.ovr}</div>
-               <div class="pcard-badge" style="background:${rs.bg};color:${rs.c};border:.5px solid ${rs.bd}">${isX?'RTR':rs.lbl}</div>
-             </div>
+             <span class="pcard-ovr" style="color:${rs.dk||rs.c}">${p.ovr}</span>
+             <span class="pcard-pos">${primaryPos}</span>
            </div>`
       }
     </div>
@@ -186,6 +199,11 @@ function pickStarterCandidate(pool, roster, seen, predicate){
     .filter(entry=>entry.remaining>0)
     .sort((a,b)=>b.remaining-a.remaining);
   return quotaCandidates[0]?.player??available[0];
+}
+
+function getNationLegends(nation){
+  return (nation?.legends||[]).map(name=>findPlayer(name))
+    .filter(p=>p&&p.nat===nation.flag&&p.rar==='x'&&p.ovr===99);
 }
 
 function buildNationStarterRoster(nation, legendName){
@@ -276,19 +294,50 @@ const NATION_EFFECTS={
 function matchNationLabel(nation){
   return NATION_EFFECTS[nation?.id]?.label||nation?.bonus||'';
 }
+// Team flags remain the data keys for roster and game rules. Only the visual layer uses codes.
+const teamCodes={tw:'TPE',jp:'JPN',us:'USA',do:'DOM',ve:'VEN',kr:'KOR',cu:'CUB',pr:'PUR'};
 function buildNationScreen(){
   document.getElementById('nation-screen').classList.remove('hide');
-  const grid=document.getElementById('nation-grid');grid.innerHTML='';
+  const grid=document.getElementById('nation-grid');
   const btn=document.getElementById('ns-confirm-btn');
+  const benefits=document.getElementById('nation-benefit');
+  grid.innerHTML='';
+  const choices=[];
+  function choose(id){
+    if(selNation!==id){
+      selLegend=null;
+      document.getElementById('ls-confirm-btn').disabled=true;
+    }
+    selNation=id;
+    const team=NATIONS.find(n=>n.id===id);
+    choices.forEach(({n,card})=>{
+      const picked=n.id===id;
+      card.classList.toggle('selected',picked);
+      card.setAttribute('aria-pressed',String(picked));
+    });
+    benefits.textContent=team?team.name+'　·　'+team.bonus:'選擇一支代表隊開始比賽';
+    btn.textContent=team?'下一步：選擇傳奇球員 →':'請先選擇代表隊';
+    btn.disabled=!team;
+  }
   NATIONS.forEach(n=>{
-    const card=document.createElement('div');card.className='nation-card'+(selNation===n.id?' selected':'');
-    card.innerHTML=`
-      <div class="nc-preview"><span class="nc-flag">${n.flag}</span>${getPoseSVG({nat:n.flag,pos:'DH'},36)}</div>
-      <div class="nc-name">${n.name}</div><div class="nc-desc">${n.desc}</div><div class="nc-bonus">✦ ${matchNationLabel(n)}</div>`;
-    card.onclick=()=>{selNation=n.id;document.querySelectorAll('.nation-card').forEach(c=>c.classList.remove('selected'));card.classList.add('selected');if(btn)btn.disabled=false;};
+    const effect=matchNationLabel(n);
+    const value=effect.match(/[+−-]\d+(?:\.\d+)?%?$/)?.[0]||'';
+    const stat=effect.slice(0,effect.length-value.length).trim();
+    const card=document.createElement('button');
+    card.type='button';
+    card.className='nation-card';
+    card.setAttribute('aria-label',n.name+'，'+effect);
+    for(const [key,text] of [['code',teamCodes[n.id]],['name',n.name],['stat',stat],['value',value]]){
+      const item=document.createElement('span');
+      item.className='nc-'+key;
+      item.textContent=text;
+      card.appendChild(item);
+    }
+    card.onclick=()=>choose(n.id);
+    choices.push({n,card});
     grid.appendChild(card);
   });
-  if(btn)btn.disabled=!selNation;
+  choose(selNation);
 }
 function goLegendStep(){
   if(!selNation)return;
@@ -298,32 +347,262 @@ function goLegendStep(){
 }
 
 /* ═══ STEP 2: 傳奇三選一 ═══ */
-function buildLegendScreen(){
-  const n=getNationConfig(selNation);
-  if(!n)return;
-  document.getElementById('legend-screen-sub').textContent=`選擇一位 ${n.flag} ${n.name} 復古傳奇球員加入起始陣容\n復古特別款・OVR 99・最強版本`;
-  const container=document.getElementById('legend-cards');container.innerHTML='';
-  getNationLegends(n).forEach(p=>{
-    const lname=p.name;
-    const card=document.createElement('div');card.className='legend-card'+(selLegend===lname?' selected':'');
-    const cleanStory=p.story.replace(/<hl>/g,'').replace(/<\/hl>/g,'').replace('復古傳奇特別款・','');
-    card.innerHTML=`
-      <div class="chk-mark">✓</div>
-      <div class="lc-av">${getPoseSVG(p,40)}</div>
-      <div class="lc-inf">
-        <div class="lc-name">${cardLabel(p)}</div>
-        <div class="lc-pos">${posStr(p)} · ${p.nat} · ${p.era?.[0]} 年</div>
-        <div class="lc-desc">${cleanStory.substring(0,60)}...</div>
-      </div>
-      <div class="lc-right">
-        <div class="lc-ovr">99</div>
-        <div class="lc-ovr-lbl">OVR</div>
-        <div class="lc-retro-tag icon-label">${uiIcon('camera')}傳奇</div>
-      </div>`;
-    card.onclick=()=>{selLegend=lname;buildLegendScreen();document.getElementById('ls-confirm-btn').disabled=false;};
-    container.appendChild(card);
-  });
+// Artwork bounds measured from the transparent margins on the 120 player sprites.
+// The square viewports keep the figures aligned without cropping bats or gloves.
+const setupFrames={
+  "cu_batter.webp": "-50.146 28.854 607.292 607.292",
+  "cu_batter_b.webp": "-14.542 82.958 552.083 552.083",
+  "cu_batter_c.webp": "-34.646 53.354 582.292 582.292",
+  "cu_catcher.webp": "-8.292 95.208 539.583 539.583",
+  "cu_catcher_b.webp": "-10.500 109.500 525.000 525.000",
+  "cu_catcher_c.webp": "-6.375 91.125 543.750 543.750",
+  "cu_infielder.webp": "-19.875 91.125 543.750 543.750",
+  "cu_infielder_b.webp": "-36.083 80.917 554.167 554.167",
+  "cu_infielder_c.webp": "-12.896 90.104 544.792 544.792",
+  "cu_outfielder.webp": "-37.625 78.875 556.250 556.250",
+  "cu_outfielder_b.webp": "-21.688 75.813 559.375 559.375",
+  "cu_outfielder_c.webp": "-9.646 102.354 532.292 532.292",
+  "cu_pitcher.webp": "-34.583 80.917 554.167 554.167",
+  "cu_pitcher_b.webp": "-26.208 74.792 560.417 560.417",
+  "cu_pitcher_c.webp": "-34.125 78.875 556.250 556.250",
+  "do_batter.webp": "-50.167 27.833 608.333 608.333",
+  "do_batter_b.webp": "-16.396 90.104 544.792 544.792",
+  "do_batter_c.webp": "-32.958 62.542 572.917 572.917",
+  "do_catcher.webp": "-9.313 94.188 540.625 540.625",
+  "do_catcher_b.webp": "-8.000 109.500 525.000 525.000",
+  "do_catcher_c.webp": "-16.896 90.104 544.792 544.792",
+  "do_infielder.webp": "-19.396 90.104 544.792 544.792",
+  "do_infielder_b.webp": "-35.583 80.917 554.167 554.167",
+  "do_infielder_c.webp": "-13.896 90.104 544.792 544.792",
+  "do_outfielder.webp": "-36.625 78.875 556.250 556.250",
+  "do_outfielder_b.webp": "-22.708 74.792 560.417 560.417",
+  "do_outfielder_c.webp": "-8.063 106.438 528.125 528.125",
+  "do_pitcher.webp": "-34.083 80.917 554.167 554.167",
+  "do_pitcher_b.webp": "-23.167 76.833 558.333 558.333",
+  "do_pitcher_c.webp": "-29.146 77.854 557.292 557.292",
+  "jp_batter.webp": "-49.667 27.833 608.333 608.333",
+  "jp_batter_b.webp": "-5.500 85.000 550.000 550.000",
+  "jp_batter_c.webp": "-47.583 31.917 604.167 604.167",
+  "jp_catcher.webp": "-9.833 93.167 541.667 541.667",
+  "jp_catcher_b.webp": "-10.063 106.438 528.125 528.125",
+  "jp_catcher_c.webp": "-24.813 94.188 540.625 540.625",
+  "jp_infielder.webp": "-19.896 90.104 544.792 544.792",
+  "jp_infielder_b.webp": "-34.583 80.917 554.167 554.167",
+  "jp_infielder_c.webp": "-14.417 89.083 545.833 545.833",
+  "jp_outfielder.webp": "-28.729 73.771 561.458 561.458",
+  "jp_outfielder_b.webp": "-19.604 79.896 555.208 555.208",
+  "jp_outfielder_c.webp": "-34.500 85.000 550.000 550.000",
+  "jp_pitcher.webp": "-34.583 80.917 554.167 554.167",
+  "jp_pitcher_b.webp": "-22.167 76.833 558.333 558.333",
+  "jp_pitcher_c.webp": "-34.146 77.854 557.292 557.292",
+  "kr_batter.webp": "-50.646 28.854 607.292 607.292",
+  "kr_batter_b.webp": "-3.000 85.000 550.000 550.000",
+  "kr_batter_c.webp": "-35.896 41.104 594.792 594.792",
+  "kr_catcher.webp": "-9.833 93.167 541.667 541.667",
+  "kr_catcher_b.webp": "-5.542 107.458 527.083 527.083",
+  "kr_catcher_c.webp": "-20.396 90.104 544.792 544.792",
+  "kr_infielder.webp": "-20.396 90.104 544.792 544.792",
+  "kr_infielder_b.webp": "-35.583 80.917 554.167 554.167",
+  "kr_infielder_c.webp": "-17.396 90.104 544.792 544.792",
+  "kr_outfielder.webp": "-36.646 77.854 557.292 557.292",
+  "kr_outfielder_b.webp": "-17.667 76.833 558.333 558.333",
+  "kr_outfielder_c.webp": "0.271 122.771 511.458 511.458",
+  "kr_pitcher.webp": "-34.083 80.917 554.167 554.167",
+  "kr_pitcher_b.webp": "-23.667 76.833 558.333 558.333",
+  "kr_pitcher_c.webp": "-25.125 78.875 556.250 556.250",
+  "pr_batter.webp": "-49.667 27.833 608.333 608.333",
+  "pr_batter_b.webp": "-14.021 83.979 551.042 551.042",
+  "pr_batter_c.webp": "-37.271 47.229 588.542 588.542",
+  "pr_catcher.webp": "-9.813 94.188 540.625 540.625",
+  "pr_catcher_b.webp": "-10.500 109.500 525.000 525.000",
+  "pr_catcher_c.webp": "-11.896 90.104 544.792 544.792",
+  "pr_infielder.webp": "-19.396 90.104 544.792 544.792",
+  "pr_infielder_b.webp": "-34.583 80.917 554.167 554.167",
+  "pr_infielder_c.webp": "-16.917 89.083 545.833 545.833",
+  "pr_outfielder.webp": "-37.167 76.833 558.333 558.333",
+  "pr_outfielder_b.webp": "-15.146 77.854 557.292 557.292",
+  "pr_outfielder_c.webp": "-20.542 82.958 552.083 552.083",
+  "pr_pitcher.webp": "-35.083 80.917 554.167 554.167",
+  "pr_pitcher_b.webp": "-26.208 74.792 560.417 560.417",
+  "pr_pitcher_c.webp": "-30.125 78.875 556.250 556.250",
+  "tw_batter.webp": "-51.188 26.813 609.375 609.375",
+  "tw_batter_b.webp": "-16.646 53.354 582.292 582.292",
+  "tw_batter_c.webp": "-49.188 26.813 609.375 609.375",
+  "tw_catcher.webp": "-9.813 94.188 540.625 540.625",
+  "tw_catcher_b.webp": "-6.063 106.438 528.125 528.125",
+  "tw_catcher_c.webp": "-18.313 94.188 540.625 540.625",
+  "tw_infielder.webp": "-20.396 90.104 544.792 544.792",
+  "tw_infielder_b.webp": "-23.604 79.896 555.208 555.208",
+  "tw_infielder_c.webp": "1.178 133.458 509.645 427.083",
+  "tw_outfielder.webp": "-25.667 76.833 558.333 558.333",
+  "tw_outfielder_b.webp": "-20.646 77.854 557.292 557.292",
+  "tw_outfielder_c.webp": "-0.250 121.750 512.500 512.500",
+  "tw_pitcher.webp": "-34.583 80.917 554.167 554.167",
+  "tw_pitcher_b.webp": "-31.688 75.813 559.375 559.375",
+  "tw_pitcher_c.webp": "-38.083 80.917 554.167 554.167",
+  "us_batter.webp": "-50.667 27.833 608.333 608.333",
+  "us_batter_b.webp": "-1.813 118.688 515.625 515.625",
+  "us_batter_c.webp": "-29.125 54.375 581.250 581.250",
+  "us_catcher.webp": "-9.313 94.188 540.625 540.625",
+  "us_catcher_b.webp": "-2.500 109.500 525.000 525.000",
+  "us_catcher_c.webp": "-14.896 90.104 544.792 544.792",
+  "us_infielder.webp": "-19.396 90.104 544.792 544.792",
+  "us_infielder_b.webp": "-35.583 80.917 554.167 554.167",
+  "us_infielder_c.webp": "-21.875 91.125 543.750 543.750",
+  "us_outfielder.webp": "-37.146 77.854 557.292 557.292",
+  "us_outfielder_b.webp": "-20.167 76.833 558.333 558.333",
+  "us_outfielder_c.webp": "-19.000 85.000 550.000 550.000",
+  "us_pitcher.webp": "-34.083 80.917 554.167 554.167",
+  "us_pitcher_b.webp": "-23.646 77.854 557.292 557.292",
+  "us_pitcher_c.webp": "-19.000 85.000 550.000 550.000",
+  "ve_batter.webp": "-50.646 28.854 607.292 607.292",
+  "ve_batter_b.webp": "-11.542 82.958 552.083 552.083",
+  "ve_batter_c.webp": "-30.646 53.354 582.292 582.292",
+  "ve_catcher.webp": "-9.313 94.188 540.625 540.625",
+  "ve_catcher_b.webp": "-8.500 109.500 525.000 525.000",
+  "ve_catcher_c.webp": "-9.896 90.104 544.792 544.792",
+  "ve_infielder.webp": "-18.375 91.125 543.750 543.750",
+  "ve_infielder_b.webp": "-36.083 80.917 554.167 554.167",
+  "ve_infielder_c.webp": "-12.375 91.125 543.750 543.750",
+  "ve_outfielder.webp": "-36.646 77.854 557.292 557.292",
+  "ve_outfielder_b.webp": "-21.708 74.792 560.417 560.417",
+  "ve_outfielder_c.webp": "-10.667 101.333 533.333 533.333",
+  "ve_pitcher.webp": "-35.083 80.917 554.167 554.167",
+  "ve_pitcher_b.webp": "-25.667 76.833 558.333 558.333",
+  "ve_pitcher_c.webp": "-19.521 83.979 551.042 551.042"
+};
+function setupArt(p){
+  const src=getPlayerPoseSrc(p);
+  const box=setupFrames[src.split('/').pop()]||'0 0 512 640';
+  return `<svg class="art" viewBox="${box}" aria-hidden="true" focusable="false"><image href="${src}" width="512" height="640"/></svg>`;
 }
+
+function cardSeasonLabel(p){
+  if(p.edition==='career')return '經典 '+p.year;
+  return p.year?'WBC '+p.year:'WBC';
+}
+
+function setupNumber(p){
+  const number=getPlayerLook(p)?.num??p.jersey;
+  return /^\d{1,2}$/.test(String(number))?' #'+number:'';
+}
+
+function setupText(value){
+  const text=document.createElement('span');
+  text.textContent=String(value);
+  return text.innerHTML;
+}
+
+function buildLegendScreen(){
+  const nation=getNationConfig(selNation);
+  const legends=getNationLegends(nation);
+  const group=document.getElementById('legend-cards');
+  const summary=document.getElementById('dn-skipper');
+  const next=document.getElementById('ls-confirm-btn');
+  document.getElementById('legend-screen-sub').textContent=teamCodes[nation.id]+' · '+nation.name+'隊';
+  group.replaceChildren();
+  function choose(player){
+    selLegend=player.name;
+    legends.forEach((p,i)=>group.children[i].setAttribute('aria-pressed',String(p===player)));
+    summary.innerHTML=`<span>隊長　<strong>${setupText(cardLabel(player))}</strong></span><span>詳細能力 ›</span>`;
+    summary.onclick=()=>openSetupCard([player],0);
+    next.disabled=false;
+  }
+  summary.hidden=!legends.length;
+  next.disabled=true;
+  for(const p of legends){
+    const card=document.createElement('button');
+    card.type='button';
+    card.className='choice';
+    card.setAttribute('aria-haspopup','dialog');
+    const name=cardLabel(p);
+    card.innerHTML=`
+      <span class="pic">${setupArt(p)}</span>
+      <span class="bio">
+        <span class="meta"><b>${posStr(p)}${setupNumber(p)}</b>　${cardSeasonLabel(p)}</span>
+        <span class="name${/[a-z]/i.test(name)?' foreign':''}">${setupText(name)}</span>
+        <span class="skill">${setupText(p.skills[0]?.n||'')}</span>
+      </span>
+      <span class="rate"><b class="num">${p.ovr}</b><small>OVR</small></span>`;
+    card.onclick=()=>{choose(p);openSetupCard([p],0);};
+    group.appendChild(card);
+  }
+  if(legends.length)choose(legends.find(p=>p.name===selLegend)||legends[0]);
+}
+
+function returnToLegends(){
+  document.getElementById('lineup-screen').classList.remove('show');
+  document.getElementById('legend-screen').classList.add('show');
+}
+function returnToNations(){
+  document.getElementById('legend-screen').classList.remove('show');
+  document.getElementById('nation-screen').classList.remove('hide');
+}
+
+function openSetupCard(players,index){
+  const profile=document.getElementById('profile');
+  const fromRoster=players.length>1;
+  const content=document.getElementById('profile-content');
+  const actions=profile.querySelector('.profile-bottom');
+  const closer=profile.querySelector('.profile-top button');
+  const nation=getNationConfig(selNation);
+  function renderPlayer(){
+    const p=players[index],rs=RAR[p.rar];
+    const stats=(p.pit?P_STATS:B_STATS).map((s,i)=>[s.zh.replaceAll('　',''),getAbilityValue(p,i)]);
+    const best=Math.max(...stats.map(([,v])=>v));
+    const numbers=stats.map(([label,value])=>`
+      <div class="metric${value===best?' best':''}"><span>${label}</span>
+      <span class="meter" aria-hidden="true"><i style="width:${value}%"></i></span><b>${value}</b></div>`).join('');
+    const skills=p.skills.map(skill=>`
+      <div class="effect"><b>${setupText(skill.n)}</b><span>${setupText(skill.d)}</span></div>`).join('');
+    profile.querySelector('.context').textContent=nation.name+'隊 · '+(p.name===selLegend?'隊長':'球員')+'卡';
+    for(const key of ['bd','dk','stage','pillBg','pillC'])profile.style.setProperty('--'+key,rs[key]);
+    content.innerHTML=`
+      <div class="ballcard">
+        <div class="card-field">
+          <div class="card-badges"><span>${cardSeasonLabel(p)}</span><b>${rs.lbl}</b></div>
+          ${setupArt(p)}
+        </div>
+        <div class="card-title">
+          <div><h2 id="player-title">${setupText(cardLabel(p))}</h2><span>${posStr(p)}${setupNumber(p)}</span></div>
+          <div class="card-ovr"><small>OVR</small><b>${p.ovr}</b></div>
+        </div>
+      </div>
+      <section class="numbers"><h3>${p.pit?'投手':'野手'}能力</h3>${numbers}</section>
+      ${skills?'<section class="abilities"><h3>技能效果</h3>'+skills+'</section>':''}`;
+    if(fromRoster){
+      actions.querySelector('span').textContent=(index+1)+' / '+players.length;
+      actions.firstElementChild.disabled=index===0;
+      actions.lastElementChild.disabled=index===players.length-1;
+    }
+    content.scrollTop=0;
+  }
+  function movePlayer(step){
+    if(!players[index+step])return;
+    index+=step;
+    renderPlayer();
+  }
+  closer.textContent=fromRoster?'返回名單':'返回選擇';
+  closer.onclick=()=>profile.close();
+  if(fromRoster){
+    actions.innerHTML='<button type="button">← 上一位</button><span></span><button type="button">下一位 →</button>';
+    actions.firstElementChild.onclick=()=>movePlayer(-1);
+    actions.lastElementChild.onclick=()=>movePlayer(1);
+  }else{
+    actions.innerHTML='<button type="button" class="primary">預覽 30 人名單 →</button>';
+    actions.firstElementChild.onclick=()=>{profile.close();goLineupStep()};
+  }
+  profile.onkeydown=e=>{
+    if(fromRoster&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();movePlayer(e.key==='ArrowRight'?1:-1)}
+  };
+  profile.onclick=e=>{
+    if(e.target!==profile)return;
+    const b=profile.getBoundingClientRect();
+    if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)profile.close();
+  };
+  renderPlayer();profile.showModal();content.scrollTop=0;
+}
+
 function goLineupStep(){
   if(!selLegend)return;
   document.getElementById('legend-screen').classList.remove('show');
@@ -333,49 +612,24 @@ function goLineupStep(){
 
 /* ═══ STEP 3: 預覽 WBC 30 人名單 ═══ */
 function buildLineupScreen(){
-  const n=getNationConfig(selNation);
-  if(!n)return;
-  const pool=document.getElementById('ls-pool');pool.innerHTML='';
-  const unique=getNationStarterPlayers(selNation,selLegend);
-  lineupSel=unique.map(p=>buildPlayerRef(p));
-  const legP=unique.find(p=>p.rar==='x');
-  const others=unique.filter(p=>p!==legP);
-  const batters=others.filter(p=>!isPitcherPlayer(p));
-  const {starters,relievers,closer}=assignPitchers(unique);
-  const cps=closer&&closer!==legP?[closer]:[];
-  const sps=starters.filter(p=>p!==legP);
-  const rps=relievers.filter(p=>p!==legP);
-  // 傳奇
-  const legSec=document.createElement('div');legSec.className='ls-section-lbl icon-label';legSec.innerHTML=`${uiIcon('sparkle')}傳奇球員`;pool.appendChild(legSec);
-  if(legP)pool.appendChild(buildLineupPlayerRow(legP));
-  // 野手
-  const batSec=document.createElement('div');batSec.className='ls-section-lbl icon-label';batSec.style.marginTop='10px';batSec.innerHTML=`${uiIcon('bat')}野手（${batters.length}人）`;pool.appendChild(batSec);
-  const batFrag2=document.createDocumentFragment();batters.forEach(p=>batFrag2.appendChild(buildLineupPlayerRow(p)));pool.appendChild(batFrag2);
-  // 先發
-  const spSec=document.createElement('div');spSec.className='ls-section-lbl icon-label';spSec.style.marginTop='10px';spSec.innerHTML=`${uiIcon('target')}先發投手（${sps.length}人）`;pool.appendChild(spSec);
-  const spFrag=document.createDocumentFragment();sps.forEach(p=>spFrag.appendChild(buildLineupPlayerRow(p)));pool.appendChild(spFrag);
-  // 牛棚
-  const rpSec=document.createElement('div');rpSec.className='ls-section-lbl icon-label';rpSec.style.marginTop='10px';rpSec.innerHTML=`${uiIcon('flame')}牛棚（RP ${rps.length}・CP ${cps.length}）`;pool.appendChild(rpSec);
-  const rpFrag=document.createDocumentFragment();[...rps,...cps].forEach(p=>rpFrag.appendChild(buildLineupPlayerRow(p)));pool.appendChild(rpFrag);
-  document.getElementById('lineup-count').textContent=unique.length;
-  document.getElementById('ls-footer-info').textContent=`WBC 初始名單 ${unique.length} / ${WBC_ROSTER_TOTAL} 人・確認後進入遊戲！`;
-  document.getElementById('ls-start-btn').disabled=unique.length!==WBC_ROSTER_TOTAL;
-}
-
-function buildLineupPlayerRow(p){
-  const rs=RAR[p.rar];
-  const row=document.createElement('div');
-  row.className='ls-pl-row selected';
-  row.innerHTML=`
-    <div class="ls-chk">✓</div>
-    ${getPoseSVG(p,20)}
-    <div style="flex:1;min-width:0">
-      <div style="font-size:12px;font-weight:700;color:var(--color-text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.nat} ${cardLabel(p)}</div>
-      <div style="font-size:9px;color:var(--color-text-tertiary);margin-top:1px">${posStr(p)} · OVR ${p.ovr}</div>
-    </div>
-    <span style="font-family:'Bebas Neue',cursive;font-size:15px;color:${rs.c};flex-shrink:0">${p.ovr}</span>
-    <span style="font-size:7px;font-weight:700;padding:1px 4px;border-radius:3px;background:${rs.bg};color:${rs.c};font-family:'Bebas Neue',cursive;flex-shrink:0">${rs.lbl}</span>`;
-  return row;
+  const pool=document.getElementById('ls-pool');
+  const players=getNationStarterPlayers(selNation,selLegend);
+  lineupSel=players.map(p=>buildPlayerRef(p));
+  pool.replaceChildren();
+  players.forEach((p,index)=>{
+    const row=document.createElement('button');
+    row.type='button';
+    row.className='dn-player';
+    row.setAttribute('aria-haspopup','dialog');
+    row.innerHTML=`<span>${p.name===selLegend?'<b>隊長</b>':''}${setupText(cardLabel(p))}</span>
+      <span>${p.year}</span><span>${posStr(p)}</span><strong>${p.ovr}</strong><span>›</span>`;
+    row.onclick=()=>openSetupCard(players,index);
+    pool.appendChild(row);
+  });
+  pool.scrollTop=0;
+  document.getElementById('lineup-count').textContent=players.length;
+  document.getElementById('ls-footer-info').textContent='點選球員查看能力與技能';
+  document.getElementById('ls-start-btn').disabled=players.length!==WBC_ROSTER_TOTAL;
 }
 
 function finishSetup(){
@@ -480,16 +734,15 @@ function renderUnpackCards(cards,{animated=true}={}){
   const container=document.getElementById('up-cards');
   container.innerHTML='';
   cards.slice(0,12).forEach((card,i)=>{
-    const rs=RAR[card.rar];const isH=card.rar==='h';
+    const rs=RAR[card.rar]||RAR.c;const isH=card.rar==='h';
     const outer=document.createElement('div');outer.className='card-outer-sm';
     if(isH){const g=document.createElement('div');g.className='hero-ring';outer.appendChild(g);}
-    const c=document.createElement('div');c.className='rc';
+    const c=document.createElement('div');c.className=`rc rar-${card.rar||'c'}`;
     const delay=animated?i*.07:0;
     const animation=animated?`cardIn .35s ease ${delay}s both`:'none';
     const isX2=card.rar==='x';
-    const isH2=card.rar==='h';
-    c.style.cssText=`background:#0c1b2e;border:2px solid ${rs.bd};animation:${animation};width:70px;opacity:1;transform:none;box-shadow:${isH2?'0 0 10px rgba(212,160,23,.4)':'0 6px 16px rgba(0,0,0,.2)'}`;
-    c.innerHTML=`<div class="rc-top" style="background:${rs.bd}"></div><div class="rc-body"><img src="${getPlayerPoseSrc(card)}" style="width:100%;height:100%;object-fit:contain;display:block"></div><div class="rc-bot"><div class="rc-foot-row"><div class="rc-name-block"><div class="rc-name">${card.nat} ${cleanName(card.name)}</div><div class="rc-pos">${posStr(card)}${card.year?' · '+card.year:''}</div></div><div class="rc-ovr-block"><span class="rc-ovr" style="color:${rs.c}">${card.ovr}</span><span class="rc-sub" style="background:${rs.bg};color:${rs.c};border:.5px solid ${rs.bd}">${isX2?'RTR':rs.lbl}</span></div></div></div>`;
+    c.style.cssText=`--card-bd:${rs.bd};--card-stage:${rs.stage};--card-accent:${rs.dk||rs.c};--card-pill-bg:${rs.pillBg||rs.bg};--card-pill-c:${rs.pillC||rs.c};border:2px solid ${rs.bd};animation:${animation};width:74px;opacity:1;transform:none;box-shadow:${isH?'0 0 12px rgba(212,160,23,.42)':'0 6px 14px rgba(0,0,0,.18)'}`;
+    c.innerHTML=`<div class="rc-body"><div class="rc-head-pills"><span class="rc-rar-pill">${isX2?'RTR':rs.lbl}</span></div>${buildPlayerPortraitHTML(card,{className:'rc-fig',compact:true})}</div><div class="rc-bot"><div class="rc-foot-row"><div class="rc-name">${card.nat} ${cleanName(card.name)}</div><span class="rc-ovr" style="color:${rs.dk||rs.c}">${card.ovr}</span></div><div class="rc-pos"><span class="card-dot" style="background:${rs.bd}"></span>${posStr(card)}${card.year?' · '+card.year:''}</div></div>`;
     outer.appendChild(c);container.appendChild(outer);
   });
 }
@@ -537,6 +790,9 @@ function enterGame(){
   // 顯示主畫面
   hideAllScreens();
   document.getElementById('sc-home').classList.add('show');
+  document.querySelectorAll('.nav-item').forEach(el=>{
+    el.classList.toggle('active',el.getAttribute('onclick')==="goScreen('home')");
+  });
 }
 
 /* ═══ SCREEN NAV ═══ */
@@ -574,6 +830,7 @@ function goScreen(id){
     else {buildPacks();renderPullHistory();}
   }
   if(id==='settings'){
+    if(typeof syncUiThemeControls==='function')syncUiThemeControls(typeof getUiTheme==='function'?getUiTheme():'light');
     updateSettingsStats();
     if(typeof refreshBackendStatus==='function')refreshBackendStatus(false);
   }
@@ -588,37 +845,171 @@ function goPortfolio(){
 }
 
 /* ═══ HOME ═══ */
+function buildBannerCrowdDots(startX,endX,baseY,arcDrop,rows,palette){
+  const out=[];
+  for(let r=0;r<rows;r++){
+    const count=26;
+    for(let c=0;c<count;c++){
+      const t=c/(count-1);
+      const x=startX+t*(endX-startX);
+      const curve=Math.sin(t*Math.PI)*arcDrop;
+      const y=baseY+curve+r*5.2;
+      const fill=palette[(c*7+r*3)%palette.length];
+      out.push(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="3.2" height="2.6" rx="0.8" fill="${fill}" opacity="0.82"/>`);
+    }
+  }
+  return out.join('');
+}
+
+function buildBannerArtSVG(kind){
+  if(kind==='wbc'){
+    const dots=buildBannerCrowdDots(14,254,84,15,4,['#bdf469','#93c5fd','#e2e8f0','#4b719e']);
+    return `<svg class="bs-art-svg" viewBox="0 0 260 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <rect width="260" height="176" fill="#192c4d"/>
+      <polygon points="78,36 196,176 106,176" fill="#bdf469" opacity="0.09"/>
+      <polygon points="228,28 118,176 202,176" fill="#93c5fd" opacity="0.09"/>
+      <circle cx="160" cy="64" r="46" fill="#bdf469" opacity="0.22"/>
+      <circle cx="160" cy="64" r="24" fill="#bdf469" opacity="0.32"/>
+      <g fill="#13223d">
+        <rect x="4" y="64" width="24" height="44"/><rect x="30" y="72" width="16" height="36"/>
+        <rect x="48" y="60" width="26" height="48"/><rect x="76" y="76" width="18" height="32"/>
+        <rect x="96" y="54" width="22" height="54"/><rect x="120" y="68" width="24" height="40"/>
+        <rect x="146" y="74" width="20" height="34"/><rect x="168" y="62" width="24" height="46"/>
+        <rect x="194" y="70" width="22" height="38"/><rect x="218" y="56" width="26" height="52"/>
+        <rect x="246" y="68" width="16" height="40"/>
+      </g>
+      <g>
+        <line x1="88" y1="54" x2="96" y2="100" stroke="#0d1729" stroke-width="4.2"/>
+        <g transform="rotate(-7 86 45)">
+          <rect x="67" y="34" width="38" height="20" rx="3" fill="#0d1729" stroke="#354b6b" stroke-width="1"/>
+          <circle cx="74" cy="40" r="2.1" fill="#bdf469"/><circle cx="80" cy="40" r="2.1" fill="#f4f8ff"/><circle cx="86" cy="40" r="2.1" fill="#bdf469"/><circle cx="92" cy="40" r="2.1" fill="#f4f8ff"/><circle cx="98" cy="40" r="2.1" fill="#bdf469"/>
+          <circle cx="74" cy="47" r="2.1" fill="#f4f8ff"/><circle cx="80" cy="47" r="2.1" fill="#bdf469"/><circle cx="86" cy="47" r="2.1" fill="#f4f8ff"/><circle cx="92" cy="47" r="2.1" fill="#bdf469"/><circle cx="98" cy="47" r="2.1" fill="#f4f8ff"/>
+        </g>
+        <line x1="230" y1="48" x2="218" y2="96" stroke="#0d1729" stroke-width="4.5"/>
+        <g transform="rotate(8 232 38)">
+          <rect x="208" y="25" width="46" height="24" rx="3.5" fill="#0d1729" stroke="#354b6b" stroke-width="1"/>
+          <circle cx="216" cy="32" r="2.4" fill="#f4f8ff"/><circle cx="223" cy="32" r="2.4" fill="#bdf469"/><circle cx="230" cy="32" r="2.4" fill="#f4f8ff"/><circle cx="237" cy="32" r="2.4" fill="#bdf469"/><circle cx="244" cy="32" r="2.4" fill="#f4f8ff"/>
+          <circle cx="216" cy="41" r="2.4" fill="#bdf469"/><circle cx="223" cy="41" r="2.4" fill="#f4f8ff"/><circle cx="230" cy="41" r="2.4" fill="#bdf469"/><circle cx="237" cy="41" r="2.4" fill="#f4f8ff"/><circle cx="244" cy="41" r="2.4" fill="#bdf469"/>
+        </g>
+      </g>
+      <path d="M0 72 Q132 108 260 68 L260 124 Q132 152 0 118 Z" fill="#0e1b33"/>
+      <path d="M0 74 Q132 110 260 70" fill="none" stroke="#bdf469" stroke-width="2.4" opacity="0.82"/>
+      <g>${dots}</g>
+      <path d="M0 112 Q132 146 260 108" fill="none" stroke="#bdf469" stroke-width="2.2" opacity="0.6"/>
+      <path d="M0 120 Q132 154 260 116 L260 176 L0 176 Z" fill="#1c4a46"/>
+      <path d="M0 132 Q132 162 260 128 L260 152 Q132 178 0 154 Z" fill="#235c54"/>
+      <ellipse cx="144" cy="182" rx="122" ry="38" fill="#78593f"/>
+      <line x1="48" y1="176" x2="216" y2="128" stroke="rgba(244,248,255,0.78)" stroke-width="2.6" stroke-linecap="round"/>
+    </svg>`;
+  }
+  if(kind==='gacha'){
+    const dots=buildBannerCrowdDots(20,252,96,12,3,['#bdf469','#93c5fd','#ffffff','#60a5fa']);
+    return `<svg class="bs-art-svg" viewBox="0 0 260 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <rect width="260" height="176" fill="#182a4a"/>
+      <polygon points="56,36 184,176 90,176" fill="#bdf469" opacity="0.1"/>
+      <polygon points="222,30 102,176 188,176" fill="#93c5fd" opacity="0.11"/>
+      <circle cx="152" cy="72" r="54" fill="#24406e"/>
+      <g fill="#11203a">
+        <rect x="10" y="72" width="26" height="36"/><rect x="40" y="64" width="22" height="44"/>
+        <rect x="184" y="66" width="28" height="42"/><rect x="216" y="56" width="32" height="52"/>
+      </g>
+      <path d="M0 88 Q134 118 260 84 L260 132 Q134 156 0 124 Z" fill="#0e1b33"/>
+      <path d="M0 90 Q134 120 260 86" fill="none" stroke="#93c5fd" stroke-width="2.2" opacity="0.72"/>
+      <g>${dots}</g>
+      <path d="M0 126 Q134 156 260 122 L260 176 L0 176 Z" fill="#1c4a46"/>
+      <ellipse cx="152" cy="184" rx="116" ry="34" fill="#70543d"/>
+      <g transform="translate(152 78)">
+        <g transform="rotate(-18) translate(-34 -24)">
+          <rect x="0" y="0" width="42" height="58" rx="6" fill="#2563eb" stroke="#bfdbfe" stroke-width="2.5"/>
+          <rect x="5" y="38" width="32" height="14" rx="3" fill="#eff6ff"/>
+        </g>
+        <g transform="rotate(18) translate(-6 -24)">
+          <rect x="0" y="0" width="42" height="58" rx="6" fill="#6d28d9" stroke="#e9d5ff" stroke-width="2.5"/>
+          <rect x="5" y="38" width="32" height="14" rx="3" fill="#faf5ff"/>
+        </g>
+        <g transform="translate(-24 -34)">
+          <rect x="0" y="0" width="48" height="66" rx="7" fill="#203d42" stroke="#bdf469" stroke-width="3"/>
+          <rect x="5" y="6" width="38" height="36" rx="4" fill="#101a30"/>
+          <polygon points="24,13 27,21 35,21 28.5,26 31,34 24,29 17,34 19.5,26 13,21 21,21" fill="#bdf469"/>
+          <rect x="5" y="45" width="38" height="15" rx="3" fill="#eef6ff"/>
+        </g>
+      </g>
+      <g fill="#bdf469">
+        <polygon points="88,42 90,48 96,50 90,52 88,58 86,52 80,50 86,48"/>
+        <polygon points="222,52 224,57 229,59 224,61 222,66 220,61 215,59 220,57"/>
+      </g>
+    </svg>`;
+  }
+  const dots=buildBannerCrowdDots(18,252,92,12,3,['#bdf469','#93c5fd','#e2e8f0','#6fa9ff']);
+  return `<svg class="bs-art-svg" viewBox="0 0 260 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <rect width="260" height="176" fill="#182a45"/>
+    <circle cx="164" cy="76" r="52" fill="#234157" opacity="0.72"/>
+    <g fill="#122138">
+      <rect x="8" y="68" width="24" height="36"/><rect x="36" y="58" width="22" height="46"/>
+      <rect x="64" y="72" width="26" height="32"/><rect x="196" y="60" width="24" height="44"/>
+      <rect x="224" y="68" width="28" height="36"/>
+    </g>
+    <path d="M0 84 Q134 114 260 80 L260 128 Q134 154 0 120 Z" fill="#0e1a30"/>
+    <path d="M0 86 Q134 116 260 82" fill="none" stroke="#bdf469" stroke-width="2.2" opacity="0.72"/>
+    <g>${dots}</g>
+    <path d="M0 122 Q134 152 260 118 L260 176 L0 176 Z" fill="#1b4642"/>
+    <path d="M0 136 Q134 162 260 132 L260 156 Q134 180 0 158 Z" fill="#235750"/>
+    <polygon points="154,126 204,154 154,182 104,154" fill="#203d42" stroke="#bdf469" stroke-width="2.4"/>
+    <circle cx="154" cy="154" r="8" fill="#13223d" stroke="#bdf469" stroke-width="2"/>
+  </svg>`;
+}
+
+function getSeasonBannerSub(){
+  const n=getNationConfig(myNation);
+  const era2026=(PLAYABLE_WBC_ERAS||[]).find(e=>e.year===2026)||(PLAYABLE_WBC_ERAS||[]).slice(-1)[0];
+  const opp=era2026?.teams?.find(t=>t.flag!==n?.flag);
+  if(opp?.name){
+    const oppName=String(opp.name).replace(/\s*20\d{2}$/,'').trim();
+    return `小組預賽 · 對戰${oppName}`;
+  }
+  return n?`帶領${n.name}征戰世界舞台`:'世界預賽 · 挑戰各國強權';
+}
+function refreshSeasonBannerSub(){
+  const subEl=document.querySelector('#banner-slides .bs-kind-wbc .bs-sub');
+  if(subEl)subEl.textContent=getSeasonBannerSub();
+}
+
 const BANNERS=[
-  {bg:'radial-gradient(ellipse at 28% 60%,#2a9a52 0%,transparent 54%),linear-gradient(150deg,#051e0e 0%,#0a3a1c 45%,#082814 100%)',icon:'flame',tag:'招募中心',title:'招募球員',sub:'搜尋頂尖球員，打造你的最強陣容',page:'gacha'},
-  {bg:'radial-gradient(ellipse at 30% 55%,#3a1e60 0%,transparent 52%),linear-gradient(150deg,#06040f 0%,#140a22 40%,#1e0e04 100%)',icon:'trophy',tag:'賽季模式',title:'WBC 2026',sub:'從分組預賽挑戰世界冠軍',page:'match',mode:'wbc'},
-  {bg:'radial-gradient(ellipse at 25% 60%,#6a3010 0%,transparent 50%),linear-gradient(150deg,#0e0704 0%,#241004 45%,#160c04 100%)',icon:'coach',tag:'教練系統',title:'招募教練',sub:'提升打擊・投手・守備・心理・調度',page:'coach'},
+  {kind:'wbc',panelBg:'#13223d',kicker:'世界棒球經典賽',title:'WBC 2026',sub:null,cta:'前往賽季 →',page:'match',mode:'wbc'},
+  {kind:'gacha',panelBg:'#15233f',kicker:'球員招募中心',title:'招募球員',sub:'抽卡與球探 · 網羅世界巨星',cta:'前往招募 →',page:'gacha'},
+  {kind:'coach',panelBg:'#17273b',kicker:'球隊教練團',title:'招募教練',sub:'強化投打守備 · 打造冠軍體系',cta:'前往教練 →',page:'coach'},
 ];
 let curBanner=0,bannerTimer=null;
 function buildBanner(){
-  const sl=document.getElementById('banner-slides'),dots=document.getElementById('bdots');sl.innerHTML='';dots.innerHTML='';
+  const sl=document.getElementById('banner-slides'),dots=document.getElementById('bdots');
+  if(!sl||!dots)return;
+  sl.innerHTML='';dots.innerHTML='';
   BANNERS.forEach((b,i)=>{
-    const s=document.createElement('div');s.className='banner-slide';s.style.background=b.bg;
+    const subText=b.kind==='wbc'?getSeasonBannerSub():b.sub;
+    const s=document.createElement('div');
+    s.className=`banner-slide bs-kind-${b.kind}`;
+    s.style.setProperty('--bs-panel',b.panelBg);
     s.innerHTML=`
-      <div class="bs-glow"></div>
-      <div class="bs-deco-icon">${uiIcon(b.icon)}</div>
+      <div class="bs-art">${buildBannerArtSVG(b.kind)}</div>
+      <div class="bs-panel"></div>
       <div class="bs-copy">
-        <div class="bs-tag-row">
-          <span class="bs-tag">${b.tag}</span>
-          <span class="bs-live">HOT</span>
+        <div class="bs-text-group">
+          <div class="bs-kicker">${b.kicker}</div>
+          <div class="bs-title">${b.title}</div>
+          <div class="bs-sub">${subText}</div>
         </div>
-        <div class="bs-title">${b.title}</div>
-        <div class="bs-sub">${b.sub}</div>
         <div class="bs-footer">
-          <span class="bs-cta">立即前往 →</span>
+          <span class="bs-cta">${b.cta}</span>
         </div>
       </div>`;
     s.onclick=()=>{goScreen(b.page);if(b.mode)setMatchMode(b.mode);};sl.appendChild(s);
-    const d=document.createElement('div');d.className='bdot'+(i===0?' active':'');d.onclick=()=>goBanner(i);dots.appendChild(d);
+    const d=document.createElement('div');d.className='bdot'+(i===0?' active':'');d.onclick=(e)=>{e.stopPropagation();goBanner(i);};dots.appendChild(d);
   });
+  goBanner(curBanner%BANNERS.length);
   if(bannerTimer)clearInterval(bannerTimer);
-  bannerTimer=setInterval(()=>goBanner((curBanner+1)%BANNERS.length),3500);
+  bannerTimer=setInterval(()=>goBanner((curBanner+1)%BANNERS.length),4200);
 }
-function goBanner(i){curBanner=i;document.getElementById('banner-slides').style.transform=`translateX(-${i*100}%)`;document.querySelectorAll('.bdot').forEach((d,j)=>d.classList.toggle('active',j===i));}
+function goBanner(i){curBanner=i;const sl=document.getElementById('banner-slides');if(sl)sl.style.transform=`translateX(-${i*100}%)`;document.querySelectorAll('.bdot').forEach((d,j)=>d.classList.toggle('active',j===i));}
 /* ── 每日任務定義 ── */
 const DAILY_DEF=[
   {i:'cards',n:'今日抽卡',max:3,r:'30 寶石',gems:30},
@@ -845,22 +1236,26 @@ function renderCollection(){
     const rs=RAR[p.rar]||RAR.c;
     const isOwned=ownedById.has(getPlayerKey(p));
     const card=document.createElement('div');
-    card.className='collection-card'+(isOwned?'':' unowned');
-    card.style.border=`2px solid ${rs.bd}`;
+    card.className=`collection-card rar-${p.rar||'c'}`+(isOwned?'':' unowned');
+    card.style.cssText=`--card-bd:${rs.bd};--card-stage:${rs.stage};--card-accent:${rs.dk||rs.c};--card-pill-bg:${rs.pillBg||rs.bg};--card-pill-c:${rs.pillC||rs.c};border:2px solid ${rs.bd}`;
     const isXc=p.rar==='x';
+    const lastName=p.en?String(p.en).trim().split(/\s+/).slice(-1)[0]:'';
     card.innerHTML=`
-      <div class="collection-card-top" style="background:${rs.bd}"></div>
       <div class="collection-card-body">
-        <img src="${getPlayerPoseSrc(p)}" class="cc-img" alt="">
+        <div class="cc-stage-top">
+          <span class="cc-year-pill">${cardSeasonLabel(p)}</span>
+          <span class="cc-rar-tag">${isXc?'RETRO':rs.lbl}</span>
+        </div>
+        ${buildPlayerPortraitHTML(p,{className:'cc-fig'})}
       </div>
       <div class="collection-card-foot">
         <div class="cc-name-row">
           <div class="collection-card-name">${p.nat} ${cleanName(p.name)}</div>
-          <span class="cc-ovr-num" style="color:${rs.c}">${p.ovr}</span>
+          <span class="cc-ovr-num" style="color:${rs.dk||rs.c}">${p.ovr}</span>
         </div>
         <div class="cc-sub-row">
-          <span class="collection-card-meta">${posStr(p)}${p.year?' · '+p.year:''}</span>
-          <span class="cc-rar-tag" style="color:${rs.c};background:${rs.bg}">${isXc?'RTR':rs.lbl}</span>
+          <span class="collection-card-meta"><span class="card-dot" style="background:${rs.bd}"></span>${posStr(p)}</span>
+          <span class="cc-en-last">${lastName}</span>
         </div>
       </div>`;
     card.onclick=()=>showDetail(p);
@@ -1062,23 +1457,27 @@ function buildCardElement(card,large=false){
   if(isH||isX){const gl=document.createElement('div');gl.className='hero-star-burst';wrap.appendChild(gl);for(let i=0;i<8;i++){const ray=document.createElement('div');ray.className='beam-ray';ray.style.transform=`rotate(${i*45}deg)`;wrap.appendChild(ray);}}
   else if(isL){const gl=document.createElement('div');gl.className='legend-glow-wrap';wrap.appendChild(gl);}
   const ce=document.createElement('div');
-  const boxShadow=isH?`0 0 ${large?24:10}px rgba(212,160,23,.5)`:isL?`0 0 ${large?20:8}px rgba(138,80,216,.45)`:isX?`0 0 ${large?14:6}px rgba(139,69,19,.3)`:`0 8px 20px rgba(0,0,0,.25)`;
-  ce.style.cssText=`background:#0c1b2e;border:${large?2:1.5}px solid ${rs.bd};box-shadow:${boxShadow};border-radius:${large?12:8}px;overflow:hidden;display:flex;flex-direction:column;width:100%;aspect-ratio:3/4.2;cursor:pointer`;
+  ce.className=`pull-card ${large?'is-large':'is-compact'} rar-${card.rar||'r'}`;
+  const boxShadow=isH?`0 0 ${large?26:12}px rgba(212,160,23,.52)`:isL?`0 0 ${large?22:10}px rgba(138,80,216,.46)`:isX?`0 0 ${large?18:8}px rgba(168,100,45,.36)`:`0 8px 20px rgba(0,0,0,.22)`;
+  ce.style.cssText=`--card-bd:${rs.bd};--card-stage:${rs.stage};--card-accent:${rs.dk||rs.c};--card-pill-bg:${rs.pillBg||rs.bg};--card-pill-c:${rs.pillC||rs.c};border:${large?2:1.5}px solid ${rs.bd};box-shadow:${boxShadow}`;
   const dn=cleanName(card.name);
-  const src=getPlayerPoseSrc(card);
+  const lastName=card.en?String(card.en).trim().split(/\s+/).slice(-1)[0]:'';
   ce.innerHTML=`
-    <div style="height:${large?7:4}px;background:${rs.bd};flex-shrink:0"></div>
-    <div style="flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:${large?'6px 4px 0':'2px 2px 0'}">
-      <img src="${src}" style="width:100%;height:100%;object-fit:contain;display:block" alt="">
-    </div>
-    <div style="padding:${large?'7px 10px 9px':'3px 5px 5px'};background:rgba(255,255,255,.96);border-top:1px solid rgba(0,0,0,.06);flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:${large?6:3}px">
-      <div style="flex:1;min-width:0;overflow:hidden">
-        <div style="font-size:${large?11:7.5}px;font-weight:700;color:#1a1a1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2">${card.nat} ${dn}</div>
-        <div style="font-size:${large?8:5.5}px;font-weight:600;color:${rs.c};line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${posStr(card)}${large&&card.year?' · '+card.year:''}</div>
+    <div class="pull-card-stage">
+      <div class="pull-card-top">
+        ${large?`<span class="pull-year-pill">${cardSeasonLabel(card)}</span>`:'<span></span>'}
+        <span class="pull-rar-pill">${isX?'RETRO':rs.lbl}</span>
       </div>
-      <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;gap:${large?2:1}px">
-        <span style="font-family:'Bebas Neue',cursive;font-size:${large?26:12}px;color:${rs.c};line-height:1">${card.ovr}</span>
-        <span style="font-size:${large?7:5.5}px;font-weight:700;padding:1px ${large?5:3}px;border-radius:3px;background:${rs.bg};color:${rs.c};border:.5px solid ${rs.bd};white-space:nowrap">${isX?'RETRO':rs.lbl}</span>
+      ${buildPlayerPortraitHTML(card,{className:large?'pull-fig-lg':'pull-fig-sm',compact:!large})}
+    </div>
+    <div class="pull-card-foot">
+      <div class="pull-card-r1">
+        <div class="pull-card-name">${card.nat} ${dn}</div>
+        <span class="pull-card-ovr" style="color:${rs.dk||rs.c}">${card.ovr}</span>
+      </div>
+      <div class="pull-card-r2">
+        <span class="pull-card-pos"><span class="card-dot" style="background:${rs.bd}"></span>${posStr(card)}${!large&&card.year?' · '+card.year:''}</span>
+        ${large?`<span class="pull-card-en">${lastName}</span>`:''}
       </div>
     </div>`;
   ce.onclick=()=>{closePullAnim();showDetail(card);};
@@ -1090,7 +1489,7 @@ function showSinglePullAnim(card){
   _pullTen.style.display='none';stage.style.display='flex';stage.innerHTML='';
   const rs=RAR[card.rar]||RAR.r;
   const isH=card.rar==='h';const isX=card.rar==='x';const isL=card.rar==='l';
-  overlay.style.background=isH||isX?'radial-gradient(circle at 50% 40%,rgba(248,208,80,.25),#000 70%)':isL?'radial-gradient(circle at 50% 40%,rgba(154,96,232,.2),#000 70%)':'radial-gradient(circle at 50% 40%,rgba(30,30,60,.8),#000 70%)';
+  overlay.style.background=isH||isX?'radial-gradient(circle at 50% 40%,rgba(248,208,80,.3),rgba(7,6,10,.96) 70%),#07060a':isL?'radial-gradient(circle at 50% 40%,rgba(154,96,232,.28),rgba(7,6,10,.96) 70%),#07060a':'radial-gradient(circle at 50% 40%,rgba(36,48,88,.65),rgba(7,6,10,.98) 70%),#07060a';
   const inner=document.createElement('div');inner.style.cssText='animation:cardReveal .6s cubic-bezier(.25,.46,.45,.94) forwards';
   inner.appendChild(buildCardElement(card,true));stage.appendChild(inner);
   const tag=document.createElement('div');
@@ -1106,7 +1505,7 @@ function showTenPullAnim(cards){
   const stage=_pullTen;
   _pullSingle.style.display='none';stage.style.display='flex';stage.innerHTML='';
   const hasH=cards.some(c=>c.rar==='h'||c.rar==='x');const hasL=cards.some(c=>c.rar==='l');
-  overlay.style.background=hasH?'radial-gradient(circle at 50% 30%,rgba(248,208,80,.2),#000 70%)':hasL?'radial-gradient(circle at 50% 30%,rgba(154,96,232,.15),#000 70%)':'#000';
+  overlay.style.background=hasH?'radial-gradient(circle at 50% 30%,rgba(248,208,80,.26),rgba(7,6,10,.96) 70%),#07060a':hasL?'radial-gradient(circle at 50% 30%,rgba(154,96,232,.24),rgba(7,6,10,.96) 70%),#07060a':'#07060a';
   const heroC=cards.filter(c=>c.rar==='h'||c.rar==='x').length;
   const legC=cards.filter(c=>c.rar==='l').length;
   const title=document.createElement('div');title.className='pull-ten-title';
@@ -1521,7 +1920,7 @@ function doChangeNation(){
   // 清除國家與選擇狀態
   myNation=null;myLegend=null;selNation=null;selLegend=null;lineupSel=[];
   // 清除比賽與進度
-  matchCount=0;clearedDynasties=[];journeyProgress={};GameState.focusId=null;GameState.wbc=null;
+  matchCount=0;clearedDynasties=[];journeyProgress={};playerLooks={};GameState.focusId=null;GameState.wbc=null;
   // 清除抽卡保底
   pity=0;Object.keys(packPity).forEach(k=>packPity[k]=0);pullHistory=[];
   // 清除球探狀態
@@ -1719,38 +2118,32 @@ function getPlayerPeakLabel(player){
   return '輪替深度';
 }
 
+function getAbilityGrade(val){
+  const n=Number(val)||0;
+  if(n>=90)return {lbl:'S',cls:'g-s'};
+  if(n>=80)return {lbl:'A',cls:'g-a'};
+  if(n>=70)return {lbl:'B',cls:'g-b'};
+  if(n>=60)return {lbl:'C',cls:'g-c'};
+  return {lbl:'D',cls:'g-d'};
+}
+
 function buildDetailSummaryHTML(player){
-  const years=Array.isArray(player.era)&&player.era.length
-    ?(Math.min(...player.era)===Math.max(...player.era)
-      ?String(player.era[0])
-      :`${Math.min(...player.era)}-${Math.max(...player.era)}`)
-    :player.year?String(player.year):'未知';
   const excel=player.excel||{};
-  const quickMetric=player.pit
+  const metrics=player.pit
     ?[
-        {label:'壓制指標',value:excel.so9?`SO/9 ${excel.so9}`:(excel.so?`SO ${excel.so}`:'--')},
-        {label:'穩定度',value:excel.whip?`WHIP ${excel.whip}`:(excel.era?`ERA ${excel.era}`:'--')}
+        excel.era?{lbl:'防禦率 ERA',val:excel.era}:excel.so9?{lbl:'壓制力 SO/9',val:excel.so9}:{lbl:'三振數 SO',val:excel.so||'--'},
+        excel.whip?{lbl:'穩定度 WHIP',val:excel.whip}:excel.so9?{lbl:'奪三振 SO/9',val:excel.so9}:{lbl:'防禦率 ERA',val:excel.era||'--'},
       ]
     :[
-        {label:'打擊輸出',value:excel.ops?`OPS ${excel.ops}`:(excel.slg?`SLG ${excel.slg}`:'--')},
-        {label:'上壘能力',value:excel.obp?`OBP ${excel.obp}`:(excel.avg?`AVG ${excel.avg}`:'--')}
+        excel.ops?{lbl:'打擊輸出 OPS',val:excel.ops}:{lbl:'長打率 SLG',val:excel.slg||'--'},
+        excel.obp?{lbl:'上壘能力 OBP',val:excel.obp}:{lbl:'打擊率 AVG',val:excel.avg||'--'},
       ];
-  const quickMetricSub=player.excel&&Object.keys(player.excel).length?'':'尚無 Excel 數據';
   return `
-    <div class="ds-summary">
-      <div class="ds-summary-card accent">
-        <div class="ds-summary-lbl">球員定位</div>
-        <div class="ds-summary-val">${getPlayerArchetypeLabel(player)}</div>
-      </div>
-      <div class="ds-summary-card">
-        <div class="ds-summary-lbl">出賽年代</div>
-        <div class="ds-summary-val">${years}</div>
-      </div>
-      ${quickMetric.map(metric=>`
-        <div class="ds-summary-card">
-          <div class="ds-summary-lbl">${metric.label}</div>
-        <div class="ds-summary-val">${metric.value}</div>
-        <div class="ds-summary-sub">${quickMetricSub}</div>
+    <div class="ds-kpi-grid">
+      ${metrics.map(m=>`
+        <div class="ds-kpi-card">
+          <span class="ds-kpi-l">${m.lbl}</span>
+          <span class="ds-kpi-v">${m.val}</span>
         </div>`).join('')}
     </div>`;
 }
@@ -1917,10 +2310,15 @@ function showDetail(p,context=null){
   const ov=document.getElementById('detail-overlay');
   if(ov){ov.style.background=`radial-gradient(circle at 50% 25%,${th.bg2}cc,rgba(0,0,0,.7) 65%)`;}
 
-  const isRetro=p.rar==='x';const isH=p.rar==='h';const isL=p.rar==='l';const isR2=p.rar==='r';
+  const isRetro=p.rar==='x';
   const story=(p.story||'尚無球員故事。').replace(/<hl>/g,'<span class="ds-hl">').replace(/<\/hl>/g,'</span>');
-  const rows=defs.map((s,i)=>`<div class="ds-stat-row"><span class="ds-sn">${s.zh}</span><div class="ds-track"><div class="ds-fill" style="background:${s.fill};width:0%;--w:${getAbilityValue(p,i)}%"></div></div><span class="ds-sv">${getAbilityValue(p,i)}</span></div>`).join('');
-  const skills=(p.skills&&p.skills.length)
+  const rows=defs.map((s,i)=>{
+    const val=getAbilityValue(p,i);
+    const g=getAbilityGrade(val);
+    return `<div class="ds-stat-row"><span class="ds-sn">${s.zh}</span><span class="ds-grade ${g.cls}">${g.lbl}</span><div class="ds-track"><div class="ds-fill" style="background:${s.fill};width:0%;--w:${val}%"></div></div><span class="ds-sv">${val}</span></div>`;
+  }).join('');
+  const skillCount=(p.skills&&p.skills.length)||0;
+  const skills=skillCount
     ?p.skills.map(s=>`<div class="ds-sk"><div class="ds-sk-i">${uiIconFromToken(s.i)}</div><div class="ds-sk-n">${s.n}</div><div class="ds-sk-d">${matchSkillText(s)}</div></div>`).join('')
     :`<div class="ds-sk empty"><div class="ds-sk-n">尚無技能資料</div><div class="ds-sk-d">這張卡目前沒有額外技能描述。</div></div>`;
   const inTeam=isInTeam(p);
@@ -1938,45 +2336,53 @@ function showDetail(p,context=null){
       ?`<button class="ds-btn remove" id="ds-team-action">從陣容移除</button>`
       :`<button class="ds-btn add" id="ds-team-action">加入陣容 ＋</button>`;
   const displayName=cardLabel(p);
-  let avGlow;
-  if(isH){avGlow='0 0 16px rgba(212,160,23,.5)';}
-  else if(isL){avGlow='0 0 14px rgba(138,80,216,.4)';}
-  else if(isR2){avGlow='0 0 8px rgba(74,106,204,.25)';}
-  else{avGlow='none';}
   const adv=calcAdvanced(p);
   const advHTML=buildAdvHTML(p,adv);
   const summaryHTML=buildDetailSummaryHTML(p,adv);
+  detailPlayer=p;
+  const curLook=getPlayerLook(p);
+  const lookEditorHTML=buildLookEditorHTML(p);
+  const stageOvrColor=isRetro?'#f4d092':rs.c;
+  const wmText=curLook?.num||(p.year?String(p.year).slice(-2):String(p.ovr));
 
   document.getElementById('ds-content').innerHTML=`
-    <div class="ds-rarity-banner" style="background:${rs.bg};color:${rs.c};border-bottom:1px solid ${rs.bd}">
-      <span class="ds-rarity-main">${rarLabelMap[p.rar]||rs.lbl}</span>
-      <span class="ds-rarity-sub">${rarAccentMap[p.rar]||rs.lbl}</span>
-    </div>
-    <div class="ds-head">
-      <div class="ds-av-card" style="border-color:${rs.bd};box-shadow:${avGlow}">
-        <div class="ds-av-top" style="background:${rs.bd}"></div>
-        <div class="ds-av-body">
-          <img src="${getPlayerPoseSrc(p)}" alt="">
+    <div class="ds-hero-stage" style="background:${rs.stage};--ds-rar-bd:${rs.bd};--ds-pill-bg:${rs.pillBg||rs.bg};--ds-pill-c:${rs.pillC||rs.c}">
+      <div class="ds-hero-wm" id="ds-hero-wm">${wmText}</div>
+      <button type="button" class="ds-hero-edit-btn${curLook?' is-custom':''}" id="ds-hero-edit-btn" onclick="openDetailLookTab()">${uiIcon('sparkle',{size:11})}${curLook?'已自訂外觀':'外觀自訂'}</button>
+      <div class="ds-hero-fig" id="ds-hero-fig" onclick="openDetailLookTab()" title="點擊調整球員外觀">
+        ${buildPlayerPortraitHTML(p,{className:'ds-hero-fig-inner',compact:true})}
+      </div>
+      <div class="ds-hero-info">
+        <div class="ds-hero-pills">
+          <span class="ds-hero-rar-pill">${rarLabelMap[p.rar]||rs.lbl}</span>
+          ${p.year?`<span class="ds-hero-yr-pill">${cardSeasonLabel(p)}</span>`:''}
+        </div>
+        <div class="ds-hero-name">${p.nat} ${displayName}</div>
+        <div class="ds-hero-en">${p.en?`${p.en} · `:''}${posStr(p)}</div>
+        <div class="ds-hero-meta">
+          <div class="ds-hero-ovr-box">
+            <span class="ds-hero-ovr" style="color:${stageOvrColor}">${p.ovr}</span>
+            <span class="ds-hero-ovrl">OVR</span>
+          </div>
+          <span class="ds-hero-role">${getPlayerArchetypeLabel(p)}</span>
         </div>
       </div>
-      <div class="ds-inf">
-        <div class="ds-zh" style="color:${isRetro?'#3a1a00':'var(--color-text-primary)'}">${displayName}</div>
-        <div class="ds-en">${p.en}</div>
-        <div class="ds-tags"><span class="ds-tag">${p.nat}</span><span class="ds-tag">${posStr(p)}</span><span class="ds-tag ds-tag-rarity" style="background:${rs.bg};color:${rs.c};border:.5px solid ${rs.bd}">${rarLabelMap[p.rar]||rs.lbl}</span>${p.year?`<span class="ds-tag">WBC ${p.year}</span>`:''}</div>
-        <div class="ds-ovr-row"><span class="ds-ovr" style="color:${isRetro?'#8b4513':rs.c}">${p.ovr}</span><span class="ds-ovr-l">OVR</span><span class="ds-role-pill">${getPlayerArchetypeLabel(p)}</span></div>
-      </div>
     </div>
+    <div class="ds-hero-strip" style="background:${rs.bd}"></div>
     ${owned?'<div id="ds-growth"></div>':''}
     <div class="ds-tabs">
-      <div class="ds-tab active icon-label" onclick="switchDetailTab(this,'tab-base')">${uiIcon('bolt')}能力值</div>
-      <div class="ds-tab icon-label" onclick="switchDetailTab(this,'tab-adv')">${uiIcon('chart')}進階數據</div>
-      <div class="ds-tab icon-label" onclick="switchDetailTab(this,'tab-info')">${uiIcon('book')}球員故事</div>
+      <div class="ds-tab active icon-label" data-tab="tab-base" onclick="switchDetailTab(this,'tab-base')">${uiIcon('bolt')}能力值</div>
+      <div class="ds-tab icon-label" data-tab="tab-adv" onclick="switchDetailTab(this,'tab-adv')">${uiIcon('chart')}進階</div>
+      <div class="ds-tab icon-label" data-tab="tab-info" onclick="switchDetailTab(this,'tab-info')">${uiIcon('book')}故事</div>
+      <div class="ds-tab icon-label" data-tab="tab-look" onclick="switchDetailTab(this,'tab-look')">${uiIcon('sparkle')}外觀</div>
     </div>
     <div class="ds-tab-page show" id="tab-base">
-      <div class="ds-stat-l">能力值</div>
-      ${rows}
+      <div class="ds-stat-list">${rows}</div>
       ${summaryHTML}
-      <div style="margin-top:12px"><div class="ds-stat-l">特殊技能</div><div class="ds-skills" style="padding:0;margin-top:6px">${skills}</div></div>
+      <div class="ds-sk-sec">
+        <div class="ds-sk-head"><span>特殊技能</span>${skillCount?`<span class="ds-sk-cnt">${skillCount} 項生效</span>`:''}</div>
+        <div class="ds-skills">${skills}</div>
+      </div>
     </div>
     <div class="ds-tab-page" id="tab-adv">${advHTML}</div>
     <div class="ds-tab-page" id="tab-info">
@@ -1986,6 +2392,7 @@ function showDetail(p,context=null){
       </div>
       <div class="ds-story" style="padding:0;border:none">${story}</div>
     </div>
+    <div class="ds-tab-page" id="tab-look">${lookEditorHTML}</div>
     <div class="ds-btns">
       <button class="ds-btn" onclick="window._closeDetail()">關閉</button>
       ${detailActionBtn}
@@ -1997,13 +2404,152 @@ function showDetail(p,context=null){
   document.getElementById('detail-overlay').classList.add('show');
   setTimeout(()=>document.querySelectorAll('.ds-fill').forEach(el=>el.style.width=el.style.getPropertyValue('--w')),80);
 }
+let detailPlayer=null;
+function openDetailLookTab(){
+  const tab=document.querySelector('#ds-content .ds-tab[data-tab="tab-look"]');
+  if(tab)switchDetailTab(tab,'tab-look');
+}
+function buildLookPreviewCardHTML(p){
+  const rs=RAR[p.rar]||RAR.c;
+  const isXc=p.rar==='x';
+  const lastName=p.en?String(p.en).trim().split(/\s+/).slice(-1)[0]:'';
+  return `<div class="collection-card look-preview-card rar-${p.rar||'c'}" style="--card-bd:${rs.bd};--card-stage:${rs.stage};--card-accent:${rs.dk||rs.c};--card-pill-bg:${rs.pillBg||rs.bg};--card-pill-c:${rs.pillC||rs.c};border:2px solid ${rs.bd}">
+    <div class="collection-card-body">
+      <div class="cc-stage-top">
+        <span class="cc-year-pill">${cardSeasonLabel(p)}</span>
+        <span class="cc-rar-tag">${isXc?'RETRO':rs.lbl}</span>
+      </div>
+      ${buildPlayerPortraitHTML(p,{className:'cc-fig'})}
+    </div>
+    <div class="collection-card-foot">
+      <div class="cc-name-row">
+        <div class="collection-card-name">${p.nat} ${cleanName(p.name)}</div>
+        <span class="cc-ovr-num" style="color:${rs.dk||rs.c}">${p.ovr}</span>
+      </div>
+      <div class="cc-sub-row">
+        <span class="collection-card-meta"><span class="card-dot" style="background:${rs.bd}"></span>${posStr(p)}</span>
+        <span class="cc-en-last">${lastName}</span>
+      </div>
+    </div>
+  </div>`;
+}
+function buildLookEditorHTML(p){
+  const opts=window.PLAYER_LOOK_OPTIONS;
+  if(!opts)return '<div class="look-empty">外觀系統載入中...</div>';
+  const cur=getPlayerLook(p)||{};
+  const info=getPlayerPoseInfo(p,cur);
+  const hasCustom=Object.keys(cur).length>0;
+  const renderChips=(field,title,items)=>`
+    <div class="look-group">
+      <div class="look-group-lbl">${title}</div>
+      <div class="look-chips">
+        ${items.map(item=>{
+          const active=(cur[field]||'')===item.id;
+          return `<button type="button" class="look-chip${active?' active':''}" onclick="setCurrentPlayerLookField('${field}','${item.id}')">${item.label}</button>`;
+        }).join('')}
+      </div>
+    </div>`;
+  return `
+    <div class="look-editor">
+      <div class="look-hero">
+        <div class="look-preview-wrap" id="look-preview-wrap">${buildLookPreviewCardHTML(p)}</div>
+        <div class="look-hero-side">
+          <div class="look-status-pill${hasCustom?' is-custom':''}">${hasCustom?'已套用個人外觀':'預設基本款'}</div>
+          <div class="look-hint">自由搭配球衣款、動作、眼部配件、臉部造型與氣場，設定會即時同步到圖鑑與陣容並自動存檔。</div>
+          <div class="look-quick-btns">
+            <button type="button" class="look-act-btn primary icon-label" onclick="randomizeCurrentPlayerLook()">${uiIcon('sparkle',{size:13})}隨機造型</button>
+            <button type="button" class="look-act-btn icon-label" onclick="resetCurrentPlayerLook()"${hasCustom?'':' disabled'}>${uiIcon('refresh',{size:13})}恢復預設</button>
+          </div>
+        </div>
+      </div>
+      ${info.team?renderChips('variant','球衣與臉型款',opts.variant):''}
+      ${renderChips('pose','動作姿勢',opts.pose)}
+      ${renderChips('eyewear','眼部配件',opts.eyewear)}
+      ${renderChips('face','臉部造型',opts.face)}
+      ${renderChips('aura','卡面氣場',opts.aura)}
+      ${renderChips('tone','光影色調',opts.tone)}
+      <div class="look-group">
+        <div class="look-group-lbl">球衣背號水印（選填 0–99）</div>
+        <div class="look-num-row">
+          <span class="look-num-hash">#</span>
+          <input type="text" inputmode="numeric" maxlength="2" class="look-num-input" id="look-num-input" placeholder="未設定" value="${cur.num||''}" oninput="setCurrentPlayerLookField('num',this.value,{keepInput:true})">
+          <button type="button" class="look-chip" onclick="setCurrentPlayerLookField('num','')">清除</button>
+        </div>
+      </div>
+    </div>`;
+}
+function applyCurrentPlayerLook(nextRaw,{keepInput=false}={}){
+  if(!detailPlayer)return;
+  const key=getPlayerKey(detailPlayer);
+  const clean=typeof normalizePlayerLook==='function'?normalizePlayerLook(nextRaw):nextRaw;
+  if(!playerLooks||typeof playerLooks!=='object')playerLooks={};
+  if(clean)playerLooks[key]=clean;
+  else delete playerLooks[key];
+  autoSave();
+  // Live-update detail sheet Hero Stage portrait, badge & watermark
+  const heroFig=document.getElementById('ds-hero-fig');
+  if(heroFig)heroFig.innerHTML=buildPlayerPortraitHTML(detailPlayer,{className:'ds-hero-fig-inner',compact:true});
+  const editBtn=document.getElementById('ds-hero-edit-btn');
+  if(editBtn){
+    editBtn.classList.toggle('is-custom',Boolean(clean));
+    editBtn.innerHTML=`${uiIcon('sparkle',{size:11})}${clean?'已自訂外觀':'外觀自訂'}`;
+  }
+  const wm=document.getElementById('ds-hero-wm');
+  if(wm)wm.textContent=clean?.num||(detailPlayer.year?String(detailPlayer.year).slice(-2):String(detailPlayer.ovr));
+  if(keepInput){
+    const prevWrap=document.getElementById('look-preview-wrap');
+    if(prevWrap)prevWrap.innerHTML=buildLookPreviewCardHTML(detailPlayer);
+    const pill=document.querySelector('#tab-look .look-status-pill');
+    if(pill){pill.textContent=clean?'已套用個人外觀':'預設基本款';pill.classList.toggle('is-custom',Boolean(clean));}
+    const resetBtn=document.querySelector('#tab-look .look-quick-btns .look-act-btn:last-child');
+    if(resetBtn)resetBtn.disabled=!clean;
+  }else{
+    const tabLook=document.getElementById('tab-look');
+    if(tabLook)tabLook.innerHTML=buildLookEditorHTML(detailPlayer);
+  }
+  refreshCustomizedViews();
+}
+function setCurrentPlayerLookField(field,value,opts){
+  if(!detailPlayer)return;
+  const cur={...(getPlayerLook(detailPlayer)||{})};
+  if(value)cur[field]=value;
+  else delete cur[field];
+  applyCurrentPlayerLook(cur,opts);
+}
+function randomizeCurrentPlayerLook(){
+  if(!detailPlayer||!window.PLAYER_LOOK_OPTIONS)return;
+  const opts=window.PLAYER_LOOK_OPTIONS;
+  const pick=arr=>arr[Math.floor(Math.random()*arr.length)].id;
+  const nonEmpty=arr=>arr.filter(x=>x.id);
+  const info=getPlayerPoseInfo(detailPlayer,null);
+  const next={
+    variant:info.team?pick(nonEmpty(opts.variant)):'',
+    pose:Math.random()<0.25?pick(nonEmpty(opts.pose)):'',
+    eyewear:Math.random()<0.75?pick(nonEmpty(opts.eyewear)):'',
+    face:Math.random()<0.75?pick(nonEmpty(opts.face)):'',
+    aura:Math.random()<0.65?pick(nonEmpty(opts.aura)):'',
+    tone:Math.random()<0.4?pick(nonEmpty(opts.tone)):'',
+    num:getPlayerLook(detailPlayer)?.num||'',
+  };
+  applyCurrentPlayerLook(next);
+}
+function resetCurrentPlayerLook(){
+  if(!detailPlayer)return;
+  applyCurrentPlayerLook(null);
+}
+function refreshCustomizedViews(){
+  if(typeof renderCollection==='function')renderCollection();
+  if(typeof renderTeam==='function')renderTeam();
+  if(typeof renderPlayerList==='function')renderPlayerList();
+  if(typeof renderHome==='function')renderHome();
+}
 function switchDetailTab(tab,pageId){
   tab.closest('.detail-sheet').querySelectorAll('.ds-tab').forEach(t=>t.classList.remove('active'));
   tab.classList.add('active');
   tab.closest('.detail-sheet').querySelectorAll('.ds-tab-page').forEach(p=>p.classList.remove('show'));
   document.getElementById(pageId).classList.add('show');
 }
-window._closeDetail=()=>{detailContext=null;_detailOverlay.classList.remove('show');};
+window._closeDetail=()=>{detailContext=null;detailPlayer=null;_detailOverlay.classList.remove('show');};
 window.closeDetailBg=(e)=>{if(e.target===_detailOverlay)window._closeDetail();};
 window._changeTeamFromDetail=()=>{
   if(!detailContext)return;

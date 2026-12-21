@@ -1,7 +1,32 @@
 # 資料來源與重建說明
 
-這個目錄保存 Diamond Nations 球員資料的採集、補充與產生流程。正式資料來源工作簿是
-`scripts/source/wbc_roster.xlsx`；前端使用的 `data/players.json` 由資料產生腳本轉換而來。
+## 更新球員卡
+
+| 要改的內容 | 維護位置 |
+| --- | --- |
+| 一般卡的名單、成績、評分欄位 | [wbc_roster.xlsx](source/wbc_roster.xlsx) 的 Sheet1 |
+| 傳奇卡的背號、能力、故事和特殊技能 | [legends.json](source/legends.json) |
+| 每隊三選一的隊長名稱與顯示順序 | [nations.json](../data/nations.json) 的 legends |
+| 一般卡能力換算與技能規則 | calc_ratings.py、gen_player_js.py |
+
+更新工作簿成績時，先備份工作簿並視需要執行評分程式。只改傳奇卡時，直接編輯設定檔即可。
+在專案根目錄執行以下指令。產生球員卡僅需 Python 與 openpyxl。
+
+```bash
+python3 scripts/gen_player_js.py
+python3 scripts/gen_player_js.py --check
+```
+
+第一行會先驗證再產生 data/players.json 與 scripts/source/catalog.lock.json。
+第二行只比對，不會改檔。舊工具若需要 players-all.js，可加上 --legacy-js。
+請將來源與產生檔一起提交，勿直接編輯產生檔。更新上線資料時同步調整 sw.js 快取版本。
+Vercel 建置前的 Node 測試會比對工作簿、設定檔、產生程式與輸出檔，內容不一致時會擋下發布。
+
+傳奇卡的 name、nat 與 year 用於辨識舊存檔，請勿任意改動。背號用一至兩位數字字串，
+例如 `"00"`。每張傳奇卡需具備五項能力與三項技能。保留卡片陣列順序，選卡頁順序由各隊名單決定。
+柳賢振的 2013 年卡沿用既有識別，edition 設為 career，顯示「經典 2013」。
+背號 99 參考工作簿內 2009、2026 年紀錄及 [MLB 道奇隊背號資料](https://www.mlb.com/news/best-dodgers-players-by-uniform-number)。
+[該屆賽前報導](https://www.koreatimes.co.kr/sports/20130102/new-year-can-excite-sports-fans)記載他缺席 2013 WBC。
 
 ## MLB World Baseball Classic
 
@@ -32,7 +57,7 @@
 1. `wbc_scraper.py`：MLB WBC stats 與 roster 資料。
 2. `fill_team_from_wiki.py`、`fill_player_names_zh.py`、`fill_positions.py`：補充球隊、中文名與守位。
 3. `normalize_teams_leagues.py`、`calc_ratings.py`：正規化與評分。
-4. `gen_player_js.py`：從正式工作簿產生遊戲球員資料。
+4. `gen_player_js.py`：合併一般卡與傳奇設定，產生遊戲球員資料。
 
 資料工具需要 `numpy`、`pandas`、`openpyxl`、`playwright`，以及 Playwright 的 Chromium runtime。
 這些工具刻意不放進正式伺服器使用的 `requirements.txt`；建立資料處理環境時請在專案根目錄執行：

@@ -32,9 +32,10 @@ const GameState={
   naturalizedPlayers:[],
   scoutLevels:{s1:1,s2:1,s3:1},
   scoutDispatched:{},
+  playerLooks:{},
 };
 // Proxy shortcuts for backward compatibility
-let gems,pity,myNation,myLegend,collection,lineup,battingOrder,bench,benchSlots,rotation,bullpen,bullpenSlots,ownedCoaches,equippedCoaches,coachLevels,matchCount,scoutCandidates,naturalizedPlayers,clearedDynasties,journeyProgress;
+let gems,pity,myNation,myLegend,collection,lineup,battingOrder,bench,benchSlots,rotation,bullpen,bullpenSlots,ownedCoaches,equippedCoaches,coachLevels,matchCount,scoutCandidates,naturalizedPlayers,clearedDynasties,journeyProgress,playerLooks;
 let teamViewMode,teamSortMode,positionPenaltyEnabled;
 function syncFromState(){
   gems=GameState.gems;pity=GameState.pity;
@@ -52,6 +53,7 @@ function syncFromState(){
   journeyProgress=GameState.journeyProgress||{};
   scoutCandidates=GameState.scoutCandidates;
   naturalizedPlayers=GameState.naturalizedPlayers;
+  playerLooks=GameState.playerLooks&&typeof GameState.playerLooks==='object'&&!Array.isArray(GameState.playerLooks)?GameState.playerLooks:{};
   // 恢復各卡包保底計數
   if(GameState.packPity) Object.assign(packPity,GameState.packPity);
   if(GameState.pullHistory) pullHistory=GameState.pullHistory;
@@ -72,6 +74,7 @@ function syncToState(){
   GameState.journeyProgress=journeyProgress;
   GameState.scoutCandidates=scoutCandidates;
   GameState.naturalizedPlayers=naturalizedPlayers;
+  GameState.playerLooks=typeof sanitizePlayerLooksMap==='function'?sanitizePlayerLooksMap(playerLooks):(playerLooks&&typeof playerLooks==='object'&&!Array.isArray(playerLooks)?cloneSaveValue(playerLooks):{});
   GameState.packPity={...packPity};
   GameState.pullHistory=pullHistory.slice(0,100);
 }
@@ -118,6 +121,7 @@ function buildSaveable(){
     scoutCandidates:GameState.scoutCandidates.map(p=>buildPlayerRef(p,{_fromScout:p._fromScout,_scoutName:p._scoutName,_region:p._region})),
     naturalizedPlayers:GameState.naturalizedPlayers.map(p=>buildPlayerRef(p,{_origNat:p._origNat})),
     myScoutsState:myScouts.map(s=>({id:s.id,lv:s.lv,dispatched:s.dispatched,region:s.region,doneIn:s.doneIn,doneAt:s.doneAt??0,searchMode:s.searchMode??null,candidateId:s.candidate?.id??null,candidateName:s.candidate?.name??null,candidateYear:s.candidate?.year??null,rarWeights:s.rarWeights})),
+    playerLooks:typeof sanitizePlayerLooksMap==='function'?sanitizePlayerLooksMap(GameState.playerLooks):cloneSaveValue(GameState.playerLooks||{}),
     packPity:{...packPity},
     pullHistory:pullHistory.slice(0,100).map(h=>({name:h.name,nat:h.nat,av:h.av,rar:h.rar,rarlbl:h.rarlbl,rarc:h.rarc,rarbg:h.rarbg})),
   };
@@ -272,6 +276,7 @@ function restoreSave(saved){
   GameState.positionPenaltyEnabled=saved.positionPenaltyEnabled===true;
   GameState.scoutCandidates=(saved.scoutCandidates||[]).map(s=>{const p=restoreRef(s);return p?{...p,_fromScout:s._fromScout,_scoutName:s._scoutName,_region:s._region}:null;}).filter(Boolean);
   GameState.naturalizedPlayers=(saved.naturalizedPlayers||[]).map(s=>{const p=restoreRef(s);return p?{...p,_naturalized:true,_origNat:s._origNat}:null;}).filter(Boolean);
+  GameState.playerLooks=typeof sanitizePlayerLooksMap==='function'?sanitizePlayerLooksMap(saved.playerLooks):(saved.playerLooks&&typeof saved.playerLooks==='object'&&!Array.isArray(saved.playerLooks)?cloneSaveValue(saved.playerLooks):{});
   if(saved.myScoutsState){saved.myScoutsState.forEach(ss=>{const scout=myScouts.find(s=>s.id===ss.id);if(!scout)return;scout.lv=ss.lv??1;scout.rarWeights=ss.rarWeights??scout.rarWeights;scout.dispatched=ss.dispatched??false;scout.region=ss.region??null;scout.doneIn=ss.doneIn??0;scout.doneAt=ss.doneAt??0;scout.searchMode=ss.searchMode??null;scout.candidate=findPlayerCompat(ss.candidateId??ss.candidateName,ss.candidateYear)||null;});}
   // 恢復各卡包保底計數
   if(saved.packPity)Object.assign(packPity,saved.packPity);

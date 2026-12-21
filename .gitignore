@@ -12,3 +12,7 @@ scripts/__pycache__/
 ChatGPT Image*.png
 Gemini_Generated_Image*.png
 screenshot*.png
+
+# Local web builds and Vercel project settings
+/dist/
+/.vercel/

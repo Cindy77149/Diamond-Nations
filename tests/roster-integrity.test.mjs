@@ -17,6 +17,9 @@ function element(){
     set innerHTML(value){this.html=value;this.children=[];},
     get innerHTML(){return this.html||'';},
     appendChild(child){this.children.push(...(child.fragment?child.children:[child]));},
+    append(...items){for(const c of items)if(typeof c==='object')this.appendChild(c);},
+    replaceChildren(...items){this.children=[];this.append(...items);},
+    remove:noop,focus:noop,closest:()=>null,
   };
 }
 
@@ -61,8 +64,9 @@ test('all 24 legend choices give exactly the 30 cards shown in the preview',()=>
   game()(`
     assert.equal(NATIONS.length,8);
     const rendered=[];
-    const row=buildLineupPlayerRow;
-    buildLineupPlayerRow=p=>{rendered.push(p);return row(p);};
+    openSetupCard=()=>{};
+    const starters=getNationStarterPlayers;
+    getNationStarterPlayers=(...args)=>{const list=starters(...args);rendered.length=0;rendered.push(...list);return list;};
     for(const nation of NATIONS){
       selNation=nation.id;
       buildLegendScreen();
@@ -74,7 +78,7 @@ test('all 24 legend choices give exactly the 30 cards shown in the preview',()=>
         assert.equal(selLegend,nation.legends[index]);
         rendered.length=0;
         goLineupStep();
-        const rows=document.getElementById('ls-pool').children.filter(el=>el.className.includes('ls-pl-row'));
+        const rows=document.getElementById('ls-pool').children.filter(el=>el.className.includes('dn-player'));
         assert.equal(rows.length,30);
         finishSetup();
         assert.equal(ids(rendered),ids(collection));

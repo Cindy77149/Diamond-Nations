@@ -101259,6 +101259,7 @@
   },
   {
     "name": "彭政閔 [2013 傳奇]",
+    "jersey": "23",
     "year": 2013,
     "en": "Cheng-Min Peng",
     "nat": "🇹🇼",
@@ -101298,6 +101299,7 @@
   },
   {
     "name": "王建民 [2013 傳奇]",
+    "jersey": "40",
     "year": 2013,
     "en": "Chien-Ming Wang",
     "nat": "🇹🇼",
@@ -101337,6 +101339,7 @@
   },
   {
     "name": "周思齊 [2013 傳奇]",
+    "jersey": "16",
     "year": 2013,
     "en": "Szu-Chi Chou",
     "nat": "🇹🇼",
@@ -101376,6 +101379,7 @@
   },
   {
     "name": "鈴木一朗 [2006 傳奇]",
+    "jersey": "51",
     "year": 2006,
     "en": "Ichiro Suzuki",
     "nat": "🇯🇵",
@@ -101415,6 +101419,7 @@
   },
   {
     "name": "松坂大輔 [2006 傳奇]",
+    "jersey": "18",
     "year": 2006,
     "en": "Daisuke Matsuzaka",
     "nat": "🇯🇵",
@@ -101454,6 +101459,7 @@
   },
   {
     "name": "大谷翔平 [2023 傳奇]",
+    "jersey": "16",
     "year": 2023,
     "en": "Shohei Ohtani",
     "nat": "🇯🇵",
@@ -101493,6 +101499,7 @@
   },
   {
     "name": "李承燁 [2006 傳奇]",
+    "jersey": "25",
     "year": 2006,
     "en": "Seung-yeop Lee",
     "nat": "🇰🇷",
@@ -101532,6 +101539,7 @@
   },
   {
     "name": "朴贊浩 [2006 傳奇]",
+    "jersey": "61",
     "year": 2006,
     "en": "Chan Ho Park",
     "nat": "🇰🇷",
@@ -101571,6 +101579,8 @@
   },
   {
     "name": "柳賢振 [2013 傳奇]",
+    "jersey": "99",
+    "edition": "career",
     "year": 2013,
     "en": "Hyun-Jin Ryu",
     "nat": "🇰🇷",
@@ -101589,7 +101599,7 @@
       88,
       99
     ],
-    "story": "<hl>復古傳奇特別款</hl>・柳賢振・2013 WBC 韓國王牌・精密控球配合多樣變化球，壓制各國強打。",
+    "story": "<hl>復古傳奇特別款</hl>・柳賢振・2013 年登上大聯盟的韓國左投，憑精準控球與變速球打亂打者節奏。",
     "skills": [
       {
         "i": "🎯",
@@ -101610,6 +101620,7 @@
   },
   {
     "name": "Derek Jeter [2006 傳奇]",
+    "jersey": "2",
     "year": 2006,
     "en": "Derek Jeter",
     "nat": "🇺🇸",
@@ -101649,6 +101660,7 @@
   },
   {
     "name": "Ken Griffey Jr. [2006 傳奇]",
+    "jersey": "3",
     "year": 2006,
     "en": "Ken Griffey Jr.",
     "nat": "🇺🇸",
@@ -101688,6 +101700,7 @@
   },
   {
     "name": "Marcus Stroman [2017 傳奇]",
+    "jersey": "6",
     "year": 2017,
     "en": "Marcus Stroman",
     "nat": "🇺🇸",
@@ -101727,6 +101740,7 @@
   },
   {
     "name": "Albert Pujols [2006 傳奇]",
+    "jersey": "5",
     "year": 2006,
     "en": "Albert Pujols",
     "nat": "🇩🇴",
@@ -101766,6 +101780,7 @@
   },
   {
     "name": "David Ortiz [2006 傳奇]",
+    "jersey": "34",
     "year": 2006,
     "en": "David Ortiz",
     "nat": "🇩🇴",
@@ -101805,6 +101820,7 @@
   },
   {
     "name": "Pedro Martínez [2009 傳奇]",
+    "jersey": "45",
     "year": 2009,
     "en": "Pedro Martínez",
     "nat": "🇩🇴",
@@ -101844,6 +101860,7 @@
   },
   {
     "name": "Miguel Cabrera [2006 傳奇]",
+    "jersey": "24",
     "year": 2006,
     "en": "Miguel Cabrera",
     "nat": "🇻🇪",
@@ -101883,6 +101900,7 @@
   },
   {
     "name": "Omar Vizquel [2006 傳奇]",
+    "jersey": "13",
     "year": 2006,
     "en": "Omar Vizquel",
     "nat": "🇻🇪",
@@ -101922,6 +101940,7 @@
   },
   {
     "name": "Félix Hernández [2009 傳奇]",
+    "jersey": "59",
     "year": 2009,
     "en": "Félix Hernández",
     "nat": "🇻🇪",
@@ -101961,6 +101980,7 @@
   },
   {
     "name": "Frederich Cepeda [2006 傳奇]",
+    "jersey": "24",
     "year": 2006,
     "en": "Frederich Cepeda",
     "nat": "🇨🇺",
@@ -102000,6 +102020,7 @@
   },
   {
     "name": "Yoenis Cespedes [2009 傳奇]",
+    "jersey": "51",
     "year": 2009,
     "en": "Yoenis Cespedes",
     "nat": "🇨🇺",
@@ -102039,6 +102060,7 @@
   },
   {
     "name": "José Abreu [2013 傳奇]",
+    "jersey": "79",
     "year": 2013,
     "en": "José Abreu",
     "nat": "🇨🇺",
@@ -102078,6 +102100,7 @@
   },
   {
     "name": "Carlos Beltrán [2006 傳奇]",
+    "jersey": "15",
     "year": 2006,
     "en": "Carlos Beltrán",
     "nat": "🇵🇷",
@@ -102117,6 +102140,7 @@
   },
   {
     "name": "Carlos Delgado [2009 傳奇]",
+    "jersey": "21",
     "year": 2009,
     "en": "Carlos Delgado",
     "nat": "🇵🇷",
@@ -102156,6 +102180,7 @@
   },
   {
     "name": "Yadier Molina [2006 傳奇]",
+    "jersey": "41",
     "year": 2006,
     "en": "Yadier Molina",
     "nat": "🇵🇷",
