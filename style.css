@@ -79,11 +79,14 @@ body{background:radial-gradient(circle at top,#2a334d 0,#121726 42%,#06070b 100%
 .phone-camera{width:12px;height:12px;background:radial-gradient(circle at 35% 35%,#6fa7ff 0,#1f3157 38%,#05070c 72%);box-shadow:0 0 0 2px rgba(10,12,18,.95)}
 .phone-sensor{width:8px;height:8px;background:radial-gradient(circle,#2b313d 0,#0a0d12 72%)}
 .phone-home-indicator{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:132px;height:5px;border-radius:999px;background:rgba(255,255,255,.7);opacity:.9}
+.ios-top-shield{display:none}
 .app{font-family:'Noto Sans TC',sans-serif;background:var(--hm-bg);color:var(--color-text-primary);width:100%;height:100%;display:flex;flex-direction:column;position:relative;overflow:hidden;padding-top:52px;border-radius:36px}
 
 /* ── 手機：全螢幕，隱藏外框 ── */
 @media(max-width:480px){
-  body{background:var(--hm-bg);padding:0;align-items:stretch}
+  html,body{background:var(--ios-top-bg,var(--hm-header-bg));overscroll-behavior-y:none}
+  body{padding:0;align-items:stretch}
+  .ios-top-shield{display:block;position:fixed;top:0;left:0;right:0;height:max(12px,env(safe-area-inset-top));background:var(--ios-top-bg,var(--hm-header-bg));pointer-events:none;z-index:120}
   .device-stage{width:100%;height:100dvh}
   .stage-glow{display:none}
   .phone-device{padding:0;background:none;border-radius:0;box-shadow:none;width:100%;height:100dvh}
@@ -94,7 +97,9 @@ body{background:radial-gradient(circle at top,#2a334d 0,#121726 42%,#06070b 100%
 }
 /* ── standalone PWA ── */
 @media(display-mode:standalone){
-  body{background:var(--hm-bg);padding:0;align-items:stretch}
+  html,body{background:var(--ios-top-bg,var(--hm-header-bg));overscroll-behavior-y:none}
+  body{padding:0;align-items:stretch}
+  .ios-top-shield{display:block;position:fixed;top:0;left:0;right:0;height:max(12px,env(safe-area-inset-top));background:var(--ios-top-bg,var(--hm-header-bg));pointer-events:none;z-index:120}
   .device-stage{width:100%;height:100dvh}
   .stage-glow{display:none}
   .phone-device{padding:0;background:none;border-radius:0;box-shadow:none;width:100%;height:100dvh}
@@ -104,7 +109,7 @@ body{background:radial-gradient(circle at top,#2a334d 0,#121726 42%,#06070b 100%
   .app{width:100%;height:100%;border-radius:0;padding-top:0;padding-bottom:max(16px,env(safe-area-inset-bottom))}
 }
 .screen{display:none;flex-direction:column;flex:1;overflow:hidden;background:var(--hm-bg)}.screen.show{display:flex}
-.top-bar{flex-shrink:0;background:var(--hm-top-bar);border-bottom:1px solid var(--hm-top-bar-bd);padding:max(10px,env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;justify-content:space-between}
+.top-bar{flex-shrink:0;background:var(--hm-top-bar);border-bottom:1px solid var(--hm-top-bar-bd);padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 10px;display:flex;align-items:center;justify-content:space-between}
 .back-btn{font-size:18px;cursor:pointer;color:rgba(255,255,255,.72);background:none;border:none;padding:0;line-height:1;font-family:inherit}
 .tb-title{font-family:'Bebas Neue',cursive;font-size:19px;color:var(--hm-top-title)}
 .tb-title-team{font-family:'Noto Serif TC','Noto Sans TC',sans-serif;font-size:20px;font-weight:700;letter-spacing:.02em}
@@ -123,7 +128,7 @@ body{background:radial-gradient(circle at top,#2a334d 0,#121726 42%,#06070b 100%
 .home-header{
   flex-shrink:0;
   background:var(--hm-header-bg);
-  padding:max(12px,env(safe-area-inset-top)) 14px 10px;
+  padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 10px;
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   border-bottom:1px solid var(--hm-header-bd);
 }

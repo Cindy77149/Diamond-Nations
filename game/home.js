@@ -170,11 +170,26 @@ function getUiTheme(){
   }catch(e){}
   return document.documentElement?.dataset?.theme==='dark'?'dark':'light';
 }
+function syncIosTopChrome(screenId){
+  const root=document.documentElement;
+  if(!root)return;
+  const mode=root.dataset.theme==='dark'?'dark':'light';
+  const nationEl=document.getElementById('nation-screen');
+  const onboarding=(
+    (nationEl&&!nationEl.classList.contains('hide'))||
+    document.getElementById('legend-screen')?.classList.contains('show')||
+    document.getElementById('lineup-screen')?.classList.contains('show')
+  );
+  const activeId=screenId||(document.querySelector('.screen.show')?.id?.replace(/^sc-/,'')||'home');
+  const color=onboarding?'#101a30':(activeId==='home'?(mode==='light'?'#ffffff':'#101a30'):(mode==='light'?'#121f37':'#101a30'));
+  root.style.setProperty('--ios-top-bg',color);
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.setAttribute('content',color);
+}
 function syncUiThemeControls(theme){
   const mode=theme==='dark'?'dark':'light';
   if(document.documentElement)document.documentElement.dataset.theme=mode;
-  const meta=document.querySelector('meta[name="theme-color"]');
-  if(meta)meta.setAttribute('content',mode==='light'?'#ffffff':'#101a30');
+  syncIosTopChrome();
   const btn=document.getElementById('home-theme-btn');
   if(btn){
     const nextIcon=mode==='dark'?'sun':'moon';
