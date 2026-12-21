@@ -35,7 +35,7 @@
 - `data/coaches.json`
 - `data/eras.json`
 
-這些檔案是目前遊戲內容的 source of truth。前端不再直接依賴舊版的 `players-all.js`、`packs-data.js`、`coaches-data.js`、`eras-data.js`、`nations/*.js`。
+前端讀取這些靜態檔案。球員資料由一般卡工作簿和傳奇設定檔合併產生，請依[球員資料更新說明](scripts/SOURCES.md)修改來源並重建。前端不再直接依賴舊版的 `players-all.js`、`packs-data.js`、`coaches-data.js`、`eras-data.js`、`nations/*.js`。
 
 ### 2.2 FastAPI 後端層
 
