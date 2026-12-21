@@ -1664,6 +1664,11 @@ html[data-theme="light"] .dr-claim{border:1px solid #8ad43b}
 #ds-growth summary{cursor:pointer;width:fit-content;padding:4px 0}
 #ds-growth p{margin:3px 0 5px;line-height:1.65}
 #ds-growth small{display:block;margin-top:3px;font-size:10px}
+#ds-growth .bt-row{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--ds-border)}
+#ds-growth .bt-stars{font-size:14px;letter-spacing:1px;color:#a86f00}
+html[data-theme="dark"] #ds-growth .bt-stars{color:#f2c860}
+#ds-growth .bt-info{flex:1;min-width:0}
+#ds-growth button:disabled{opacity:.45;cursor:not-allowed}
 #gr-growth{width:100%;max-width:320px;border:1px solid #3b5f49;border-radius:9px;color:#dbf2de;background:#10271e;font-size:11px}
 #gr-growth summary{font-weight:700;padding:12px;cursor:pointer;color:#ffe49c}
 #gr-growth .xp-result{border-top:1px solid #ffffff15;display:grid;grid-template-columns:minmax(0,1fr) auto 60px;gap:7px;padding:7px 12px;align-items:center;font-variant-numeric:tabular-nums}

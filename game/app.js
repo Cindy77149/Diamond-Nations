@@ -635,9 +635,10 @@ function buildLineupScreen(){
 function finishSetup(){
   const unique=getNationStarterPlayers(selNation,selLegend);
   if(unique.length!==WBC_ROSTER_TOTAL){showSaveToast("名單不完整，請重新選擇傳奇");return;}
-  collection=[...unique];
+  // 收藏放自己的副本：突破星級寫在持有卡上，不能改到卡庫與對手用的原卡。
+  collection=unique.map(p=>({...p}));
   myNation=selNation;myLegend=selLegend;
-  autoSetLineup(unique);
+  autoSetLineup(collection);
   autoSave(); // 首次選完國家立刻存檔
   document.getElementById('lineup-screen').classList.remove('show');
   enterGame();
@@ -1374,17 +1375,51 @@ function renderUPInfo(){
   if(pack&&pack.up)row.innerHTML=`<span class="up-badge">UP</span> <span style="font-size:10px;color:var(--color-text-secondary);margin-left:4px">${pack.up.name}</span><span style="font-size:9px;color:var(--color-text-tertiary);margin-left:6px">同稀有度中 ${pack.up.upBonus}% 為UP</span>`;
   else row.innerHTML=`<span class="gem-chip icon-label">${uiIcon('gem',{className:'currency-icon'})}<span id="gem-pack-summary">${gems.toLocaleString()}</span></span><span style="font-size:10px;color:var(--color-text-tertiary);margin-left:8px">單抽300 · 十連2700</span>`;
 }
+// 重複卡：該卡 +1 星（最高 ★5）並得 1 個同稀有度碎片；已滿星改發寶石。
+// 回傳 undo，存檔失敗時把星級與碎片一起還原。
+const DUP_GEM_COMPENSATION={h:150,l:100,r:50,x:100,c:20};
 function addFinalPullsToCollection(cards){
-  const ownedKeys=new Set(collection.map(getPlayerKey));
-  const newCards=[];
+  const owned=new Map(collection.map(card=>[getPlayerKey(card),card]));
+  const starsBefore=new Map();
+  const shardsBefore={...(GameState.shards||{})};
+  const size=collection.length;
+  GameState.shards=sanitizeShards(GameState.shards);
   const results=cards.map(card=>{
     const key=getPlayerKey(card);
-    const _isDup=ownedKeys.has(key);
-    if(!_isDup){ownedKeys.add(key);newCards.push(card);}
-    return {...card,_isDup};
+    const mine=owned.get(key);
+    if(!mine){
+      owned.set(key,card);
+      collection.push(card);
+      return {...card,_isDup:false};
+    }
+    if(!starsBefore.has(mine))starsBefore.set(mine,mine.stars);
+    const stars=cardStars(mine);
+    const rar=SHARD_RARITIES.includes(card.rar)?card.rar:'c';
+    GameState.shards[rar]=shardCount(rar)+1;
+    if(stars<BREAKTHROUGH.maxStars){
+      mine.stars=stars+1;
+      return {...card,_isDup:true,_starUp:mine.stars,_shard:rar};
+    }
+    return {...card,_isDup:true,_shard:rar,_gemComp:DUP_GEM_COMPENSATION[card.rar]||20};
   });
-  collection.push(...newCards);
+  results.undo=()=>{
+    collection.length=size;
+    for(const [card,stars] of starsBefore){
+      if(stars===undefined)delete card.stars;else card.stars=stars;
+    }
+    GameState.shards=shardsBefore;
+  };
   return results;
+}
+function describeDupResults(results){
+  const starUps=results.filter(r=>r._starUp).length;
+  const shards=results.filter(r=>r._shard).length;
+  const gemsBack=results.reduce((sum,r)=>sum+(r._gemComp||0),0);
+  const parts=[];
+  if(starUps)parts.push(starUps+' 張突破 ★+1');
+  if(shards)parts.push('碎片 +'+shards);
+  if(gemsBack)parts.push('滿星補償 +'+gemsBack+' 寶石');
+  return {text:parts.length?'重複卡：'+parts.join(' · '):'',gemsBack};
 }
 function addToHistory(cards){
   cards.forEach(c=>{const rs=RAR[c.rar]||RAR.r;pullHistory.unshift({name:cleanName(c.name),nat:c.nat,av:c.av,rar:c.rar,rarlbl:rs.lbl,rarc:rs.c,rarbg:rs.bg});});
@@ -1423,9 +1458,8 @@ function doPull(n,free=false){
   const before={gems,pity:packPity[id],size:collection.length,history:pullHistory.slice(),rewards:cloneSaveValue(rewards)};
   packPity[id]=drawResult.pity;
   const results=addFinalPullsToCollection(drawResult.cards);
-  const compensation={h:150,l:100,r:50,x:100,c:20};
-  const dupComp=results.reduce((sum,r)=>sum+(r._isDup?compensation[r.rar]||20:0),0);
-  gems+=dupComp-cost;
+  const dupSummary=describeDupResults(results);
+  gems+=dupSummary.gemsBack-cost;
   if(free)rewards.daily.free=true;
   rewards.daily.pull=Math.min(3,rewards.daily.pull+n);
   rewards.weekly.pull+=n;
@@ -1433,14 +1467,14 @@ function doPull(n,free=false){
   if(!saveToSlot(AUTO_SLOT)){
     gems=before.gems;
     packPity[id]=before.pity;
-    collection.length=before.size;
+    results.undo();
     pullHistory=before.history;
     GameState.rewards=before.rewards;
     syncToState();
     showSaveToast('存檔失敗，本次抽卡已取消');
     return;
   }
-  if(dupComp>0)setTimeout(()=>showSaveToast(`重複補償 +${dupComp} 寶石`),400);
+  if(dupSummary.text)setTimeout(()=>showSaveToast(dupSummary.text),400);
   if(free){
     addActivity('cards','每日免費抽',cleanName(results[0].name));
     renderHome();
@@ -1922,7 +1956,7 @@ function doChangeNation(){
   // 清除國家與選擇狀態
   myNation=null;myLegend=null;selNation=null;selLegend=null;lineupSel=[];
   // 清除比賽與進度
-  matchCount=0;clearedDynasties=[];journeyProgress={};playerLooks={};GameState.focusId=null;GameState.wbc=null;
+  matchCount=0;clearedDynasties=[];journeyProgress={};playerLooks={};GameState.focusId=null;GameState.shards={};GameState.wbc=null;
   // 清除抽卡保底
   pity=0;Object.keys(packPity).forEach(k=>packPity[k]=0);pullHistory=[];
   // 清除球探狀態
@@ -2243,24 +2277,65 @@ function renderHomeTraining(){
     showSaveToast('點選球員，設定重點培養');
   };
 }
+function starText(stars){
+  return '★'.repeat(stars)+'☆'.repeat(BREAKTHROUGH.maxStars-stars);
+}
+// 用同稀有度碎片突破。成功才扣碎片，存檔失敗整筆還原。
+function breakthroughCard(card){
+  if(getOwnedPlayer(card)!==card)return false;
+  const cost=breakthroughCost(card);
+  const rar=SHARD_RARITIES.includes(card.rar)?card.rar:'c';
+  if(cost===null||shardCount(rar)<cost)return false;
+  const before={stars:card.stars,shards:{...GameState.shards}};
+  GameState.shards={...sanitizeShards(GameState.shards),[rar]:shardCount(rar)-cost};
+  if(!GameState.shards[rar])delete GameState.shards[rar];
+  card.stars=cardStars(card)+1;
+  if(!saveToSlot(AUTO_SLOT)){
+    if(before.stars===undefined)delete card.stars;else card.stars=before.stars;
+    GameState.shards=before.shards;
+    showSaveToast('存檔失敗，未進行突破');
+    return false;
+  }
+  return true;
+}
 function renderCardTraining(card){
   const panel=document.getElementById('ds-growth');
   if(!panel||!card)return;
-  const {xp,level,start,next,percent,max}=cardGrowth(card);
+  const growth=cardGrowth(card);
+  const {xp,level,start,next,percent,max,stars,maxLevel,needsBreak,complete}=growth;
   const focus=trainingFocus();
   const active=focus===card;
   const bonus=card.ovr-(PLAYER_ID_MAP.get(getPlayerKey(card))?.ovr??card.ovr);
   const action=active?'取消重點培養':focus?'改為重點培養':'設為重點培養';
+  const rar=SHARD_RARITIES.includes(card.rar)?card.rar:'c';
+  const rarLabel=(RAR[rar]||RAR.c).lbl;
+  const cost=breakthroughCost(card);
+  const owned=shardCount(rar);
+  const status=complete?'完全養成':needsBreak?'需要突破':active?'重點培養中':'球員養成';
   panel.innerHTML=`
-    <div class="xp-line"><b>Lv.${level}　${max?'已滿級':active?'重點培養中':'球員養成'}</b>
+    <div class="xp-line"><b>Lv.${level} / ${maxLevel}　${status}</b>
       <span>${max?xp+' XP':(xp-start)+' / '+(next-start)+' XP'}</span></div>
     <div class="xp-track"><div style="width:${percent}%"></div></div>
-    <div class="xp-line"><span>${bonus?'OVR +'+bonus+' · ':''}${max?'已滿級':'再 '+(next-xp)+' XP 升級'}</span>
-      ${max?'':`<button type="button" aria-pressed="${active}">${action}</button>`}</div>
-    ${max?'':`<details><summary>如何獲得經驗？</summary><p>累計 ${xp} XP。完成比賽後，完成打席的打者及面對過打者的投手可得 ${TRAINING.appearance} XP，勝場再加 ${TRAINING.win} XP。可指定 1 人重點培養，每場另得 ${TRAINING.focus} XP，沒上場也能拿。每級 OVR 與各項能力 +1，最高 99，滿級為 Lv.${TRAINING.thresholds.length}。</p></details>`}
+    <div class="xp-line"><span>${bonus?'OVR +'+bonus+' · ':''}${complete?'已達最高等級':needsBreak?'突破後可繼續升級':'再 '+(next-xp)+' XP 升級'}</span>
+      ${max?'':`<button type="button" data-act="focus" aria-pressed="${active}">${action}</button>`}</div>
+    <div class="bt-row">
+      <span class="bt-stars" aria-label="突破 ${stars} 星">${starText(stars)}</span>
+      <span class="bt-info">${cost===null?'已滿星':`${rarLabel} 碎片 ${owned} / ${cost}`}</span>
+      ${cost===null?'':`<button type="button" data-act="break" ${owned>=cost?'':'disabled'}>突破</button>`}
+    </div>
+    <details><summary>如何養成與突破？</summary><p>完成比賽後，完成打席的打者及面對過打者的投手可得 ${TRAINING.appearance} XP，勝場再加 ${TRAINING.win} XP。可指定 1 人重點培養，每場另得 ${TRAINING.focus} XP，沒上場也能拿。每級 OVR 與各項能力 +1，最高 99。</p>
+      <p>等級上限 Lv.${TRAINING.baseLevels}，每突破 1 星上限 +${TRAINING.levelsPerStar} 級、技能效果 +${BREAKTHROUGH.skillPerStar}%，最高 ★${BREAKTHROUGH.maxStars}（Lv.${TRAINING.baseLevels+BREAKTHROUGH.maxStars*TRAINING.levelsPerStar}）。抽到重複卡時該卡自動 +1 星，並得到 1 個同稀有度碎片；碎片可突破同稀有度的任何球員。已滿星的卡再重複時，以寶石取代星級，碎片照發。</p></details>
   `;
+  const breakBtn=panel.querySelector('[data-act=break]');
+  if(breakBtn)breakBtn.onclick=()=>{
+    if(!breakthroughCard(card))return;
+    showDetail(card,detailContext);
+    document.getElementById('ds-growth')?.scrollIntoView({block:'nearest'});
+    renderHomeTraining();
+    showSaveToast(cardLabel(card)+' 突破成功 · '+starText(cardStars(card)));
+  };
   if(max)return;
-  const button=panel.querySelector('button');
+  const button=panel.querySelector('[data-act=focus]');
   if(focus&&!active){
     const note=document.createElement('small');
     note.textContent='目前重點培養 · '+cardLabel(focus)+' '+(focus.year||'');
@@ -2321,7 +2396,7 @@ function showDetail(p,context=null){
   }).join('');
   const skillCount=(p.skills&&p.skills.length)||0;
   const skills=skillCount
-    ?p.skills.map(s=>`<div class="ds-sk"><div class="ds-sk-i">${uiIconFromToken(s.i)}</div><div class="ds-sk-n">${s.n}</div><div class="ds-sk-d">${matchSkillText(s)}</div></div>`).join('')
+    ?p.skills.map(s=>`<div class="ds-sk"><div class="ds-sk-i">${uiIconFromToken(s.i)}</div><div class="ds-sk-n">${s.n}</div><div class="ds-sk-d">${matchSkillText(s,cardStars(owned))}</div></div>`).join('')
     :`<div class="ds-sk empty"><div class="ds-sk-n">尚無技能資料</div><div class="ds-sk-d">這張卡目前沒有額外技能描述。</div></div>`;
   const inTeam=isInTeam(p);
   const isReplaceContext=['defense','lineup','bench','rotation','bullpen'].includes(detailContext?.type);
