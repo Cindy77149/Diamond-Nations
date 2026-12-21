@@ -1252,7 +1252,7 @@ function renderMatchGrowth(results){
     const xp=document.createElement('span');
     xp.textContent='+'+gain+' XP';
     const level=document.createElement('b');
-    level.textContent=(up?'↑ ':'')+'Lv.'+after.level+(after.max?' 滿級':'');
+    level.textContent=(up?'↑ ':'')+'Lv.'+after.level+(after.complete?' 滿級':after.needsBreak?' 可突破':'');
     row.appendChild(title);row.appendChild(xp);row.appendChild(level);
     details.appendChild(row);
   }

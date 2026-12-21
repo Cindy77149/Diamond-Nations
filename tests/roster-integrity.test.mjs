@@ -819,6 +819,7 @@ test('duplicates add a star and a same-rarity shard, then pay gems once the card
     gems=10000;const size=collection.length;
     doPull(10);
     assert.equal(collection.length,size+1,'only the first copy of a new card is added');
+    assert.equal(cardStars(collection.find(c=>getPlayerKey(c)===getPlayerKey(fresh))),1,'a new card and its duplicate in one pull give one star');
     assert.equal(cardStars(owned),BREAKTHROUGH.maxStars,'eight copies cap at five stars');
     assert(lineup[0]===owned&&collection.includes(owned),'roster keeps the same owned object');
     assert.equal(shardCount(owned.rar),9,'every duplicate gives one shard');

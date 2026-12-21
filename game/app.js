@@ -2324,12 +2324,13 @@ function renderCardTraining(card){
       ${cost===null?'':`<button type="button" data-act="break" ${owned>=cost?'':'disabled'}>突破</button>`}
     </div>
     <details><summary>如何養成與突破？</summary><p>完成比賽後，完成打席的打者及面對過打者的投手可得 ${TRAINING.appearance} XP，勝場再加 ${TRAINING.win} XP。可指定 1 人重點培養，每場另得 ${TRAINING.focus} XP，沒上場也能拿。每級 OVR 與各項能力 +1，最高 99。</p>
-      <p>等級上限 Lv.${TRAINING.baseLevels}，每突破 1 星上限 +${TRAINING.levelsPerStar} 級、技能效果 +${BREAKTHROUGH.skillPerStar}%，最高 ★${BREAKTHROUGH.maxStars}（Lv.${TRAINING.baseLevels+BREAKTHROUGH.maxStars*TRAINING.levelsPerStar}）。抽到重複卡時該卡自動 +1 星，並得到 1 個同稀有度碎片；碎片可突破同稀有度的任何球員。已滿星的重複卡改發寶石。</p></details>
+      <p>等級上限 Lv.${TRAINING.baseLevels}，每突破 1 星上限 +${TRAINING.levelsPerStar} 級、技能效果 +${BREAKTHROUGH.skillPerStar}%，最高 ★${BREAKTHROUGH.maxStars}（Lv.${TRAINING.baseLevels+BREAKTHROUGH.maxStars*TRAINING.levelsPerStar}）。抽到重複卡時該卡自動 +1 星，並得到 1 個同稀有度碎片；碎片可突破同稀有度的任何球員。已滿星的卡再重複時，以寶石取代星級，碎片照發。</p></details>
   `;
   const breakBtn=panel.querySelector('[data-act=break]');
   if(breakBtn)breakBtn.onclick=()=>{
     if(!breakthroughCard(card))return;
-    renderCardTraining(card);
+    showDetail(card,detailContext);
+    document.getElementById('ds-growth')?.scrollIntoView({block:'nearest'});
     renderHomeTraining();
     showSaveToast(cardLabel(card)+' 突破成功 · '+starText(cardStars(card)));
   };
