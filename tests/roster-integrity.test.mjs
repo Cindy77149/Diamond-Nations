@@ -1021,3 +1021,69 @@ test('every starter roster gets at most a modest combo bonus to grow from',()=>{
     }
   `);
 });
+
+test('every training direction adds the same total per level and keeps OVR',()=>{
+  game()(`
+    for(const [group,dirs] of Object.entries(TRAIN_DIRECTIONS)){
+      const sums=Object.values(dirs).map(d=>d.gain.reduce((a,b)=>a+b,0));
+      assert.equal(new Set(sums).size,1,group+' totals differ');
+      assert.equal(sums[0],group==='pit'?5:6);
+    }
+    const bat=ALL_PLAYERS.find(p=>!p.pit&&p.ovr<70&&Number.isFinite(p.power));
+    const pit=ALL_PLAYERS.find(p=>p.pit&&p.ovr<70);
+    for(const base of [bat,pit]){
+      const n=base.pit?5:6;
+      for(const [id,dir] of Object.entries(TRAIN_DIRECTIONS[trainGroup(base)])){
+        const card=trainedCard({...base},TRAINING.thresholds[5],0,id);
+        assert.equal(card.train,id);
+        assert.equal(card.ovr,base.ovr+5);
+        for(let i=0;i<n;i++)assert.equal(getAbilityValue(card,i),Math.min(99,getAbilityValue(base,i)+5*dir.gain[i]),id+' ability '+i);
+      }
+    }
+    assert.equal(cardTrain(bat,'stamina'),'bal','pitcher directions do not apply to batters');
+    assert.equal(cardTrain(pit,'speed'),'bal');
+    assert.equal(cardTrain(bat,'nonsense'),'bal');
+  `);
+});
+
+test('direction changes are free at Lv.1, cost gems later, keep XP and stars, and survive reload',()=>{
+  matchCase(`
+    const card=lineup[3];
+    gems=1000;
+    assert(setTrainingDirection(card,'power'));
+    assert.equal(gems,1000,'free while no points were spent');
+    Object.assign(card,trainedCard(card,TRAINING.thresholds[3],2));
+    const xp=card.xp,stars=cardStars(card),wallet=gems;
+    const powerVal=getAbilityValue(card,1);
+    assert(setTrainingDirection(card,'speed'));
+    assert.equal(gems,wallet-TRAIN_CHANGE_COST);
+    assert.equal(card.xp,xp);assert.equal(cardStars(card),stars);
+    assert(getAbilityValue(card,3)>getAbilityValue(PLAYER_ID_MAP.get(getPlayerKey(card)),3)+3);
+    assert(getAbilityValue(card,1)<powerVal);
+    assert(lineup[3]===card&&collection.includes(card),'same owned object');
+    assert(loadFromSlot(AUTO_SLOT));
+    const again=collection.find(c=>getPlayerKey(c)===getPlayerKey(card));
+    assert.equal(again.train,'speed');assert.equal(again.xp,xp);
+    gems=TRAIN_CHANGE_COST-1;
+    assert.equal(setTrainingDirection(again,'bal'),false,'not enough gems');
+    assert.equal(again.train,'speed');
+  `);
+});
+
+test('a failed save restores the previous direction, stats and gems',()=>{
+  matchCase(`
+    const card=rotation[0];
+    Object.assign(card,trainedCard(card,TRAINING.thresholds[4]));
+    const stats=card.stats.slice(),wallet=gems=500;
+    saveToSlot=()=>false;
+    assert.equal(setTrainingDirection(card,'stamina'),false);
+    assert.equal(card.train,'bal');
+    assert.deepEqual(card.stats,stats);
+    assert.equal(gems,wallet);
+    const save=buildSaveable();
+    save.collection.forEach(r=>r.train='speed');
+    restoreSave(save);
+    assert(collection.filter(c=>c.pit).every(c=>c.train==='bal'),'invalid direction for pitchers falls back');
+    assert(collection.filter(c=>!c.pit).every(c=>c.train==='speed'));
+  `);
+});
