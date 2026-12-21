@@ -201,13 +201,22 @@ function pickStarterCandidate(pool, roster, seen, predicate){
   return quotaCandidates[0]?.player??available[0];
 }
 
+function getNationLegends(nation){
+  return (nation?.legends||[]).map(name=>findPlayer(name))
+    .filter(p=>p&&p.nat===nation.flag&&p.rar==='x'&&p.ovr===99);
+}
+
 function buildNationStarterRoster(nation, legendName){
   if(!nation)return [];
-  const starterPool=collectUniquePlayers([{name:legendName},...nation.starters]);
+  const legend=getNationLegends(nation).find(p=>p.name===legendName);
+  if(!legend)return [];
+  const eligible=p=>p.nat===nation.flag&&p.rar!=='x';
+  const starterPool=collectUniquePlayers(nation.starters).filter(eligible);
   const roster=[];
   const seen=new Set();
+  addUniqueStarterPlayer(roster,seen,legend);
   const nationPool=ALL_PLAYERS
-    .filter(player=>player.nat===nation.flag)
+    .filter(eligible)
     .sort((a,b)=>b.ovr-a.ovr);
   const combinedPool=[...starterPool,...nationPool];
   const rosterBatters=()=>roster.filter(player=>!isPitcherPlayer(player));
@@ -324,32 +333,257 @@ function goLegendStep(){
 }
 
 /* ═══ STEP 2: 傳奇三選一 ═══ */
-function buildLegendScreen(){
-  const n=getNationConfig(selNation);
-  if(!n)return;
-  document.getElementById('legend-screen-sub').textContent=`選擇一位 ${n.flag} ${n.name} 復古傳奇球員加入起始陣容\n復古特別款・OVR 99・最強版本`;
-  const container=document.getElementById('legend-cards');container.innerHTML='';
-  n.legends.forEach(lname=>{
-    const p=findPlayer(lname);if(!p)return;
-    const card=document.createElement('div');card.className='legend-card'+(selLegend===lname?' selected':'');
-    const cleanStory=p.story.replace(/<hl>/g,'').replace(/<\/hl>/g,'').replace('復古傳奇特別款・','');
-    card.innerHTML=`
-      <div class="chk-mark">✓</div>
-      <div class="lc-av">${getPoseSVG(p,40)}</div>
-      <div class="lc-inf">
-        <div class="lc-name">${cardLabel(p)}</div>
-        <div class="lc-pos">${posStr(p)} · ${p.nat} · ${p.era?.[0]} 年</div>
-        <div class="lc-desc">${cleanStory.substring(0,60)}...</div>
-      </div>
-      <div class="lc-right">
-        <div class="lc-ovr">99</div>
-        <div class="lc-ovr-lbl">OVR</div>
-        <div class="lc-retro-tag icon-label">${uiIcon('camera')}傳奇</div>
-      </div>`;
-    card.onclick=()=>{selLegend=lname;buildLegendScreen();document.getElementById('ls-confirm-btn').disabled=false;};
-    container.appendChild(card);
-  });
+// Artwork bounds measured from the transparent margins on the 120 player sprites.
+// The square viewports keep the figures aligned without cropping bats or gloves.
+const setupFrames={
+  "cu_batter.webp": "-50.146 28.854 607.292 607.292",
+  "cu_batter_b.webp": "-14.542 82.958 552.083 552.083",
+  "cu_batter_c.webp": "-34.646 53.354 582.292 582.292",
+  "cu_catcher.webp": "-8.292 95.208 539.583 539.583",
+  "cu_catcher_b.webp": "-10.500 109.500 525.000 525.000",
+  "cu_catcher_c.webp": "-6.375 91.125 543.750 543.750",
+  "cu_infielder.webp": "-19.875 91.125 543.750 543.750",
+  "cu_infielder_b.webp": "-36.083 80.917 554.167 554.167",
+  "cu_infielder_c.webp": "-12.896 90.104 544.792 544.792",
+  "cu_outfielder.webp": "-37.625 78.875 556.250 556.250",
+  "cu_outfielder_b.webp": "-21.688 75.813 559.375 559.375",
+  "cu_outfielder_c.webp": "-9.646 102.354 532.292 532.292",
+  "cu_pitcher.webp": "-34.583 80.917 554.167 554.167",
+  "cu_pitcher_b.webp": "-26.208 74.792 560.417 560.417",
+  "cu_pitcher_c.webp": "-34.125 78.875 556.250 556.250",
+  "do_batter.webp": "-50.167 27.833 608.333 608.333",
+  "do_batter_b.webp": "-16.396 90.104 544.792 544.792",
+  "do_batter_c.webp": "-32.958 62.542 572.917 572.917",
+  "do_catcher.webp": "-9.313 94.188 540.625 540.625",
+  "do_catcher_b.webp": "-8.000 109.500 525.000 525.000",
+  "do_catcher_c.webp": "-16.896 90.104 544.792 544.792",
+  "do_infielder.webp": "-19.396 90.104 544.792 544.792",
+  "do_infielder_b.webp": "-35.583 80.917 554.167 554.167",
+  "do_infielder_c.webp": "-13.896 90.104 544.792 544.792",
+  "do_outfielder.webp": "-36.625 78.875 556.250 556.250",
+  "do_outfielder_b.webp": "-22.708 74.792 560.417 560.417",
+  "do_outfielder_c.webp": "-8.063 106.438 528.125 528.125",
+  "do_pitcher.webp": "-34.083 80.917 554.167 554.167",
+  "do_pitcher_b.webp": "-23.167 76.833 558.333 558.333",
+  "do_pitcher_c.webp": "-29.146 77.854 557.292 557.292",
+  "jp_batter.webp": "-49.667 27.833 608.333 608.333",
+  "jp_batter_b.webp": "-5.500 85.000 550.000 550.000",
+  "jp_batter_c.webp": "-47.583 31.917 604.167 604.167",
+  "jp_catcher.webp": "-9.833 93.167 541.667 541.667",
+  "jp_catcher_b.webp": "-10.063 106.438 528.125 528.125",
+  "jp_catcher_c.webp": "-24.813 94.188 540.625 540.625",
+  "jp_infielder.webp": "-19.896 90.104 544.792 544.792",
+  "jp_infielder_b.webp": "-34.583 80.917 554.167 554.167",
+  "jp_infielder_c.webp": "-14.417 89.083 545.833 545.833",
+  "jp_outfielder.webp": "-28.729 73.771 561.458 561.458",
+  "jp_outfielder_b.webp": "-19.604 79.896 555.208 555.208",
+  "jp_outfielder_c.webp": "-34.500 85.000 550.000 550.000",
+  "jp_pitcher.webp": "-34.583 80.917 554.167 554.167",
+  "jp_pitcher_b.webp": "-22.167 76.833 558.333 558.333",
+  "jp_pitcher_c.webp": "-34.146 77.854 557.292 557.292",
+  "kr_batter.webp": "-50.646 28.854 607.292 607.292",
+  "kr_batter_b.webp": "-3.000 85.000 550.000 550.000",
+  "kr_batter_c.webp": "-35.896 41.104 594.792 594.792",
+  "kr_catcher.webp": "-9.833 93.167 541.667 541.667",
+  "kr_catcher_b.webp": "-5.542 107.458 527.083 527.083",
+  "kr_catcher_c.webp": "-20.396 90.104 544.792 544.792",
+  "kr_infielder.webp": "-20.396 90.104 544.792 544.792",
+  "kr_infielder_b.webp": "-35.583 80.917 554.167 554.167",
+  "kr_infielder_c.webp": "-17.396 90.104 544.792 544.792",
+  "kr_outfielder.webp": "-36.646 77.854 557.292 557.292",
+  "kr_outfielder_b.webp": "-17.667 76.833 558.333 558.333",
+  "kr_outfielder_c.webp": "0.271 122.771 511.458 511.458",
+  "kr_pitcher.webp": "-34.083 80.917 554.167 554.167",
+  "kr_pitcher_b.webp": "-23.667 76.833 558.333 558.333",
+  "kr_pitcher_c.webp": "-25.125 78.875 556.250 556.250",
+  "pr_batter.webp": "-49.667 27.833 608.333 608.333",
+  "pr_batter_b.webp": "-14.021 83.979 551.042 551.042",
+  "pr_batter_c.webp": "-37.271 47.229 588.542 588.542",
+  "pr_catcher.webp": "-9.813 94.188 540.625 540.625",
+  "pr_catcher_b.webp": "-10.500 109.500 525.000 525.000",
+  "pr_catcher_c.webp": "-11.896 90.104 544.792 544.792",
+  "pr_infielder.webp": "-19.396 90.104 544.792 544.792",
+  "pr_infielder_b.webp": "-34.583 80.917 554.167 554.167",
+  "pr_infielder_c.webp": "-16.917 89.083 545.833 545.833",
+  "pr_outfielder.webp": "-37.167 76.833 558.333 558.333",
+  "pr_outfielder_b.webp": "-15.146 77.854 557.292 557.292",
+  "pr_outfielder_c.webp": "-20.542 82.958 552.083 552.083",
+  "pr_pitcher.webp": "-35.083 80.917 554.167 554.167",
+  "pr_pitcher_b.webp": "-26.208 74.792 560.417 560.417",
+  "pr_pitcher_c.webp": "-30.125 78.875 556.250 556.250",
+  "tw_batter.webp": "-51.188 26.813 609.375 609.375",
+  "tw_batter_b.webp": "-16.646 53.354 582.292 582.292",
+  "tw_batter_c.webp": "-49.188 26.813 609.375 609.375",
+  "tw_catcher.webp": "-9.813 94.188 540.625 540.625",
+  "tw_catcher_b.webp": "-6.063 106.438 528.125 528.125",
+  "tw_catcher_c.webp": "-18.313 94.188 540.625 540.625",
+  "tw_infielder.webp": "-20.396 90.104 544.792 544.792",
+  "tw_infielder_b.webp": "-23.604 79.896 555.208 555.208",
+  "tw_infielder_c.webp": "1.178 133.458 509.645 427.083",
+  "tw_outfielder.webp": "-25.667 76.833 558.333 558.333",
+  "tw_outfielder_b.webp": "-20.646 77.854 557.292 557.292",
+  "tw_outfielder_c.webp": "-0.250 121.750 512.500 512.500",
+  "tw_pitcher.webp": "-34.583 80.917 554.167 554.167",
+  "tw_pitcher_b.webp": "-31.688 75.813 559.375 559.375",
+  "tw_pitcher_c.webp": "-38.083 80.917 554.167 554.167",
+  "us_batter.webp": "-50.667 27.833 608.333 608.333",
+  "us_batter_b.webp": "-1.813 118.688 515.625 515.625",
+  "us_batter_c.webp": "-29.125 54.375 581.250 581.250",
+  "us_catcher.webp": "-9.313 94.188 540.625 540.625",
+  "us_catcher_b.webp": "-2.500 109.500 525.000 525.000",
+  "us_catcher_c.webp": "-14.896 90.104 544.792 544.792",
+  "us_infielder.webp": "-19.396 90.104 544.792 544.792",
+  "us_infielder_b.webp": "-35.583 80.917 554.167 554.167",
+  "us_infielder_c.webp": "-21.875 91.125 543.750 543.750",
+  "us_outfielder.webp": "-37.146 77.854 557.292 557.292",
+  "us_outfielder_b.webp": "-20.167 76.833 558.333 558.333",
+  "us_outfielder_c.webp": "-19.000 85.000 550.000 550.000",
+  "us_pitcher.webp": "-34.083 80.917 554.167 554.167",
+  "us_pitcher_b.webp": "-23.646 77.854 557.292 557.292",
+  "us_pitcher_c.webp": "-19.000 85.000 550.000 550.000",
+  "ve_batter.webp": "-50.646 28.854 607.292 607.292",
+  "ve_batter_b.webp": "-11.542 82.958 552.083 552.083",
+  "ve_batter_c.webp": "-30.646 53.354 582.292 582.292",
+  "ve_catcher.webp": "-9.313 94.188 540.625 540.625",
+  "ve_catcher_b.webp": "-8.500 109.500 525.000 525.000",
+  "ve_catcher_c.webp": "-9.896 90.104 544.792 544.792",
+  "ve_infielder.webp": "-18.375 91.125 543.750 543.750",
+  "ve_infielder_b.webp": "-36.083 80.917 554.167 554.167",
+  "ve_infielder_c.webp": "-12.375 91.125 543.750 543.750",
+  "ve_outfielder.webp": "-36.646 77.854 557.292 557.292",
+  "ve_outfielder_b.webp": "-21.708 74.792 560.417 560.417",
+  "ve_outfielder_c.webp": "-10.667 101.333 533.333 533.333",
+  "ve_pitcher.webp": "-35.083 80.917 554.167 554.167",
+  "ve_pitcher_b.webp": "-25.667 76.833 558.333 558.333",
+  "ve_pitcher_c.webp": "-19.521 83.979 551.042 551.042"
+};
+function setupArt(p){
+  const src=getPlayerPoseSrc(p);
+  const box=setupFrames[src.split('/').pop()]||'0 0 512 640';
+  return `<svg class="art" viewBox="${box}" aria-hidden="true" focusable="false"><image href="${src}" width="512" height="640"/></svg>`;
 }
+
+function setupNumber(p){
+  const number=getPlayerLook(p)?.num??p.jersey;
+  return /^\d{1,2}$/.test(String(number))?' #'+number:'';
+}
+
+function setupText(value){
+  const text=document.createElement('span');
+  text.textContent=String(value);
+  return text.innerHTML;
+}
+
+function buildLegendScreen(){
+  const nation=getNationConfig(selNation);
+  const legends=getNationLegends(nation);
+  const group=document.getElementById('legend-cards');
+  const summary=document.getElementById('dn-skipper');
+  const next=document.getElementById('ls-confirm-btn');
+  document.getElementById('legend-screen-sub').textContent=teamCodes[nation.id]+' · '+nation.name+'隊';
+  group.replaceChildren();
+  function choose(player){
+    selLegend=player.name;
+    legends.forEach((p,i)=>group.children[i].setAttribute('aria-pressed',String(p===player)));
+    summary.innerHTML=`<span>隊長　<strong>${setupText(cardLabel(player))}</strong></span><span>詳細能力 ›</span>`;
+    summary.onclick=()=>openSetupCard([player],0);
+    next.disabled=false;
+  }
+  summary.hidden=!legends.length;
+  next.disabled=true;
+  for(const p of legends){
+    const card=document.createElement('button');
+    card.type='button';
+    card.className='choice';
+    card.setAttribute('aria-haspopup','dialog');
+    const name=cardLabel(p);
+    card.innerHTML=`
+      <span class="pic">${setupArt(p)}</span>
+      <span class="bio">
+        <span class="meta"><b>${posStr(p)}${setupNumber(p)}</b>　WBC ${p.year}</span>
+        <span class="name${/[a-z]/i.test(name)?' foreign':''}">${setupText(name)}</span>
+        <span class="skill">${setupText(p.skills[0]?.n||'')}</span>
+      </span>
+      <span class="rate"><b class="num">${p.ovr}</b><small>OVR</small></span>`;
+    card.onclick=()=>{choose(p);openSetupCard([p],0);};
+    group.appendChild(card);
+  }
+  if(legends.length)choose(legends.find(p=>p.name===selLegend)||legends[0]);
+}
+
+function returnToLegends(){
+  document.getElementById('lineup-screen').classList.remove('show');
+  document.getElementById('legend-screen').classList.add('show');
+}
+function returnToNations(){
+  document.getElementById('legend-screen').classList.remove('show');
+  document.getElementById('nation-screen').classList.remove('hide');
+}
+
+function openSetupCard(players,index){
+  const profile=document.getElementById('profile');
+  const fromRoster=players.length>1;
+  const content=document.getElementById('profile-content');
+  const actions=profile.querySelector('.profile-bottom');
+  const closer=profile.querySelector('.profile-top button');
+  const nation=getNationConfig(selNation);
+  function renderPlayer(){
+    const p=players[index],rs=RAR[p.rar];
+    const stats=(p.pit?P_STATS:B_STATS).map((s,i)=>[s.zh.replaceAll('　',''),getAbilityValue(p,i)]);
+    const best=Math.max(...stats.map(([,v])=>v));
+    const numbers=stats.map(([label,value])=>`
+      <div class="metric${value===best?' best':''}"><span>${label}</span>
+      <span class="meter" aria-hidden="true"><i style="width:${value}%"></i></span><b>${value}</b></div>`).join('');
+    const skills=p.skills.map(skill=>`
+      <div class="effect"><b>${setupText(skill.n)}</b><span>${setupText(skill.d)}</span></div>`).join('');
+    profile.querySelector('.context').textContent=nation.name+'隊 · '+(p.name===selLegend?'隊長':'球員')+'卡';
+    for(const key of ['bd','dk','stage','pillBg','pillC'])profile.style.setProperty('--'+key,rs[key]);
+    content.innerHTML=`
+      <div class="ballcard">
+        <div class="card-field">
+          <div class="card-badges"><span>WBC ${p.year}</span><b>${rs.lbl}</b></div>
+          ${setupArt(p)}
+        </div>
+        <div class="card-title">
+          <div><h2 id="player-title">${setupText(cardLabel(p))}</h2><span>${posStr(p)}${setupNumber(p)}</span></div>
+          <div class="card-ovr"><small>OVR</small><b>${p.ovr}</b></div>
+        </div>
+      </div>
+      <section class="numbers"><h3>${p.pit?'投手':'野手'}能力</h3>${numbers}</section>
+      ${skills?'<section class="abilities"><h3>技能效果</h3>'+skills+'</section>':''}`;
+    if(fromRoster){
+      actions.querySelector('span').textContent=(index+1)+' / '+players.length;
+      actions.firstElementChild.disabled=index===0;
+      actions.lastElementChild.disabled=index===players.length-1;
+    }
+    content.scrollTop=0;
+  }
+  function movePlayer(step){
+    if(!players[index+step])return;
+    index+=step;
+    renderPlayer();
+  }
+  closer.textContent=fromRoster?'返回名單':'返回選擇';
+  closer.onclick=()=>profile.close();
+  if(fromRoster){
+    actions.innerHTML='<button type="button">← 上一位</button><span></span><button type="button">下一位 →</button>';
+    actions.firstElementChild.onclick=()=>movePlayer(-1);
+    actions.lastElementChild.onclick=()=>movePlayer(1);
+  }else{
+    actions.innerHTML='<button type="button" class="primary">預覽 30 人名單 →</button>';
+    actions.firstElementChild.onclick=()=>{profile.close();goLineupStep()};
+  }
+  profile.onkeydown=e=>{
+    if(fromRoster&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();movePlayer(e.key==='ArrowRight'?1:-1)}
+  };
+  profile.onclick=e=>{
+    if(e.target!==profile)return;
+    const b=profile.getBoundingClientRect();
+    if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)profile.close();
+  };
+  renderPlayer();profile.showModal();content.scrollTop=0;
+}
+
 function goLineupStep(){
   if(!selLegend)return;
   document.getElementById('legend-screen').classList.remove('show');
@@ -359,51 +593,29 @@ function goLineupStep(){
 
 /* ═══ STEP 3: 預覽 WBC 30 人名單 ═══ */
 function buildLineupScreen(){
-  const n=getNationConfig(selNation);
-  if(!n)return;
-  const pool=document.getElementById('ls-pool');pool.innerHTML='';
-  const legP=findPlayer(selLegend);
-  const unique=getNationStarterPlayers(selNation,selLegend);
-  lineupSel=unique.map(buildPlayerRef);
-  const batters=unique.filter(p=>!isPitcherPlayer(p));
-  const sps=unique.filter(p=>hasPos(p,'SP'));
-  const rps=unique.filter(p=>hasPos(p,'RP'));
-  const cps=unique.filter(p=>hasPos(p,'CP'));
-  // 傳奇
-  const legSec=document.createElement('div');legSec.className='ls-section-lbl icon-label';legSec.innerHTML=`${uiIcon('sparkle')}傳奇球員`;pool.appendChild(legSec);
-  if(legP)pool.appendChild(buildLineupPlayerRow(legP));
-  // 野手
-  const batSec=document.createElement('div');batSec.className='ls-section-lbl icon-label';batSec.style.marginTop='10px';batSec.innerHTML=`${uiIcon('bat')}野手（${batters.length}人）`;pool.appendChild(batSec);
-  const batFrag2=document.createDocumentFragment();batters.forEach(p=>batFrag2.appendChild(buildLineupPlayerRow(p)));pool.appendChild(batFrag2);
-  // 先發
-  const spSec=document.createElement('div');spSec.className='ls-section-lbl icon-label';spSec.style.marginTop='10px';spSec.innerHTML=`${uiIcon('target')}先發投手（${sps.length}人）`;pool.appendChild(spSec);
-  const spFrag=document.createDocumentFragment();sps.forEach(p=>spFrag.appendChild(buildLineupPlayerRow(p)));pool.appendChild(spFrag);
-  // 牛棚
-  const rpSec=document.createElement('div');rpSec.className='ls-section-lbl icon-label';rpSec.style.marginTop='10px';rpSec.innerHTML=`${uiIcon('flame')}牛棚（RP ${rps.length}・CP ${cps.length}）`;pool.appendChild(rpSec);
-  const rpFrag=document.createDocumentFragment();[...rps,...cps].forEach(p=>rpFrag.appendChild(buildLineupPlayerRow(p)));pool.appendChild(rpFrag);
-  document.getElementById('lineup-count').textContent=unique.length;
-  document.getElementById('ls-footer-info').textContent=`WBC 初始名單 ${unique.length} / ${WBC_ROSTER_TOTAL} 人・確認後進入遊戲！`;
-  document.getElementById('ls-start-btn').disabled=false;
-}
-
-function buildLineupPlayerRow(p){
-  const rs=RAR[p.rar];
-  const row=document.createElement('div');
-  row.className='ls-pl-row selected';
-  row.innerHTML=`
-    <div class="ls-chk">✓</div>
-    ${getPoseSVG(p,20)}
-    <div style="flex:1;min-width:0">
-      <div style="font-size:12px;font-weight:700;color:var(--color-text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.nat} ${cardLabel(p)}</div>
-      <div style="font-size:9px;color:var(--color-text-tertiary);margin-top:1px">${posStr(p)} · OVR ${p.ovr}</div>
-    </div>
-    <span style="font-family:'Bebas Neue',cursive;font-size:15px;color:${rs.c};flex-shrink:0">${p.ovr}</span>
-    <span style="font-size:7px;font-weight:700;padding:1px 4px;border-radius:3px;background:${rs.bg};color:${rs.c};font-family:'Bebas Neue',cursive;flex-shrink:0">${rs.lbl}</span>`;
-  return row;
+  const pool=document.getElementById('ls-pool');
+  const players=getNationStarterPlayers(selNation,selLegend);
+  lineupSel=players.map(p=>buildPlayerRef(p));
+  pool.replaceChildren();
+  players.forEach((p,index)=>{
+    const row=document.createElement('button');
+    row.type='button';
+    row.className='dn-player';
+    row.setAttribute('aria-haspopup','dialog');
+    row.innerHTML=`<span>${p.name===selLegend?'<b>隊長</b>':''}${setupText(cardLabel(p))}</span>
+      <span>${p.year}</span><span>${posStr(p)}</span><strong>${p.ovr}</strong><span>›</span>`;
+    row.onclick=()=>openSetupCard(players,index);
+    pool.appendChild(row);
+  });
+  pool.scrollTop=0;
+  document.getElementById('lineup-count').textContent=players.length;
+  document.getElementById('ls-footer-info').textContent='點選球員查看能力與技能';
+  document.getElementById('ls-start-btn').disabled=players.length!==WBC_ROSTER_TOTAL;
 }
 
 function finishSetup(){
   const unique=getNationStarterPlayers(selNation,selLegend);
+  if(unique.length!==WBC_ROSTER_TOTAL)return;
   collection=[...unique];
   myNation=selNation;myLegend=selLegend;
   autoSetLineup(unique);
