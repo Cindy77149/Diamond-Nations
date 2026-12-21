@@ -1077,54 +1077,168 @@ body{background:radial-gradient(circle at top,#2a334d 0,#121726 42%,#06070b 100%
   .nation-card::before{width:9px;height:9px;top:10px;right:10px}
 }
 
-/* ── Step 2: 傳奇球員三選一 ── */
-.legend-screen{position:absolute;inset:0;background:linear-gradient(160deg,#2a1a0a,#1a0f05);z-index:210;display:none;flex-direction:column;align-items:center;padding:max(66px,calc(env(safe-area-inset-top) + 10px)) 18px 20px;overflow-y:auto}
-.legend-screen.show{display:flex}
-.ls-title{font-family:'Bebas Neue',cursive;font-size:24px;color:#f0c030;letter-spacing:.05em;margin-bottom:4px}
-.ls-sub{font-size:11px;color:rgba(204,136,255,.5);margin-bottom:20px;text-align:center;line-height:1.5}
-.legend-cards{display:flex;flex-direction:column;gap:12px;width:100%;max-width:400px;margin-bottom:16px}
-/* 復古棒球卡風格 */
-.legend-card{background:linear-gradient(145deg,#faf6ee,#f0e8d0);border:2px solid #8b4513;border-radius:10px;padding:14px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:12px;position:relative;box-shadow:3px 3px 0 #8b4513,inset 0 0 0 2px rgba(139,69,19,.12);overflow:hidden}
-.legend-card::before{content:'';position:absolute;inset:4px;border:1px solid rgba(139,69,19,.25);border-radius:7px;pointer-events:none}
-.legend-card::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:repeating-linear-gradient(90deg,#8b4513 0,#8b4513 4px,transparent 4px,transparent 8px);pointer-events:none}
-.legend-card:hover{transform:translateY(-2px) scale(1.01);box-shadow:5px 5px 0 #8b4513,inset 0 0 0 2px rgba(139,69,19,.2)}
-.legend-card.selected{border-color:#5a1a00;box-shadow:4px 4px 0 #5a1a00,inset 0 0 12px rgba(139,69,19,.15)}
-.legend-card.selected::after{background:repeating-linear-gradient(90deg,#5a1a00 0,#5a1a00 4px,transparent 4px,transparent 8px)}
-.legend-card .chk-mark{position:absolute;top:8px;right:10px;font-size:13px;color:#5a1a00;font-weight:700;display:none}
-.legend-card.selected .chk-mark{display:block}
-.lc-av{width:54px;height:54px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:32px;background:rgba(139,69,19,.1);border:1.5px solid rgba(139,69,19,.35);flex-shrink:0;position:relative}
-.lc-av::after{content:'';position:absolute;inset:2px;border-radius:4px;border:1px dashed rgba(139,69,19,.2);pointer-events:none}
-.lc-inf{flex:1;min-width:0}
-.lc-name{font-family:'Bebas Neue',cursive;font-size:18px;color:#3a1a00;line-height:1;margin-bottom:2px;letter-spacing:.03em}
-.lc-pos{font-size:8px;color:#8b4513;margin-bottom:3px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
-.lc-desc{font-size:10px;color:#5a3a1a;line-height:1.5}
-.lc-right{display:flex;flex-direction:column;align-items:center;flex-shrink:0}
-.lc-ovr{font-family:'Bebas Neue',cursive;font-size:28px;color:#8b4513;line-height:1}
-.lc-ovr-lbl{font-size:7px;color:#8b4513;font-weight:700;letter-spacing:.1em}
-.lc-retro-tag{font-size:7px;font-weight:700;padding:2px 5px;border-radius:3px;background:rgba(139,69,19,.15);color:#8b4513;border:.5px solid rgba(139,69,19,.3);margin-top:3px;letter-spacing:.05em}
-.ls-confirm-btn{width:100%;max-width:400px;padding:13px;border-radius:10px;border:none;background:linear-gradient(135deg,#6a30b8,#4a1890);color:white;font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans TC',sans-serif;transition:all .15s}
-.ls-confirm-btn:disabled{opacity:.4;cursor:not-allowed}
+/* ── 選擇隊長與預覽名單 ── */
+.legend-screen,.lineup-screen,#profile{
+  --type:'Noto Sans TC',-apple-system,BlinkMacSystemFont,'PingFang TC',sans-serif;
+  --sports:"Avenir Next Condensed","Arial Narrow",Arial,sans-serif;
+  --accent:#bdf469;--soft:#bac9de;
+  font:14px/1.4 var(--type);font-variant-numeric:tabular-nums;
+  container-type:inline-size
+}
+.legend-screen,.lineup-screen{
+  position:absolute;inset:0;z-index:210;display:none;flex-direction:column;background:#101a30;color:#f4f8ff;
+  padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))
+}
+.legend-screen.show,.lineup-screen.show{display:flex}
+.legend-screen{padding-inline:16px;overflow:auto}
+:where(.legend-screen,.lineup-screen,#profile) button{
+  appearance:none;border:none;cursor:pointer;touch-action:manipulation;
+  background:none;color:inherit;font:inherit
+}
+:where(.legend-screen,.lineup-screen,#profile) button:focus-visible{outline:2px solid #6fa9ff;outline-offset:-3px}
+.dn-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:12px}
+.dn-head .dn-wordmark{font:italic 950 clamp(19px,7.25cqw,29px)/1.06 var(--sports);letter-spacing:-.03em}
+.dn-head .dn-wordmark b{font:inherit;color:var(--accent)}
+.dn-head h1{font:800 clamp(17px,5.6cqw,21px)/1.4 var(--type)}
+#legend-screen-sub{font:600 clamp(11px,3.6cqw,13px) var(--type);color:var(--soft)}
+.dn-back{min-height:40px;color:var(--accent);font:650 13px var(--type)}
+.legend-cards{display:flex;flex-direction:column;flex:1 0 350px;gap:11px}
+.legend-screen .choice{position:relative;text-align:left;overflow:hidden;min-height:0;grid-template-rows:minmax(0,1fr)}
+.legend-screen .num{font-family:var(--sports);font-style:italic;font-weight:900;line-height:1}
+.legend-screen .name{font-size:clamp(18px,6cqw,24px);line-height:1.2;font-weight:800;letter-spacing:.025em;overflow-wrap:anywhere}
+.legend-screen .foreign{font-family:var(--sports);font-size:clamp(16px,5.35cqw,21px);letter-spacing:0;line-height:1.05}
+.legend-screen .choice{flex:1;display:grid;grid-template-columns:34% minmax(0,1fr) 14%;align-items:center;gap:2%;padding-right:3.8%;background:#1b2b49;border:1px solid #354b6b;border-radius:9px;color:#f4f8ff}
+.legend-screen .pic{display:block;position:relative;height:100%;min-height:0}
+.legend-screen .pic:before{content:"";position:absolute;inset:0 -7% 0 0;clip-path:polygon(0 0,100% 0,80% 100%,0 100%);background:repeating-linear-gradient(112deg,transparent 0 12px,#ffffff0b 12px 13px),#2e486d}
+.legend-screen .art{position:absolute;inset:4% 0;width:100%;height:92%}
+.legend-screen .bio{display:grid;gap:8px;align-content:center;min-width:0}
+.legend-screen .meta{color:#b6c9e5;font-size:12px;font-weight:600}
+.legend-screen .meta b{color:white}
+.legend-screen .skill{font-size:13px;color:#d5e3fa;display:flex;align-items:center;gap:7px}
+.legend-screen .skill:before{content:"";width:3px;height:12px;background:#92aeda}
+.legend-screen .rate{display:grid;justify-items:center;gap:4px}
+.legend-screen .rate .num{font-size:clamp(25px,8.6cqw,35px)}
+.legend-screen .rate small{font:700 10px Arial;letter-spacing:.09em;color:var(--soft)}
+.legend-screen .choice[aria-pressed=true]{background:#203d42;border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.legend-screen .choice[aria-pressed=true] .pic:before{background:repeating-linear-gradient(112deg,transparent 0 12px,#ffffff12 12px 13px),#36605b}
+.legend-screen [aria-pressed=true] .rate,.legend-screen [aria-pressed=true] .skill{color:var(--accent)}
+.legend-screen [aria-pressed=true] .skill:before{background:var(--accent)}
+.legend-screen [aria-pressed=true]:after{content:"";position:absolute;top:12px;right:13px;width:8px;height:8px;border-radius:1px;background:var(--accent);box-shadow:0 0 0 2px #203d42,0 0 0 3px var(--accent);transform:rotate(45deg)}
+#dn-skipper:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left;min-height:46px;font-size:13px;color:#d5e3fa}
+#dn-skipper span:last-child{white-space:nowrap;color:var(--accent);font-weight:650}
+.ls-confirm-btn,.ls-start-btn{
+  flex:none;border-radius:8px;color:#102217;background:var(--accent);width:100%;
+  font:800 15px var(--type);min-height:46px
+}
+.ls-confirm-btn:disabled,.ls-start-btn:disabled{cursor:default;background:#243452;color:#bac8df}
+.ls-header,.ls-footer{flex:none;padding-inline:16px}
+.lsh-title{font:750 20px var(--type)}
+.lsh-count{font:800 19px var(--type);color:var(--accent)}
+.ls-footer-info{text-align:center;font-size:12px;color:#d1d9ef;padding-block:10px}
+.ls-pool{flex:1;overflow-y:auto;overscroll-behavior:contain;background:white;scrollbar-width:none}
+.dn-player{
+  display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 38px 72px 32px 10px;
+  gap:7px;width:100%;font:600 13px var(--type);font-variant-numeric:tabular-nums;
+  background:white;color:#182b46;text-align:right;padding:10px 14px;min-height:46px;border-bottom:1px solid #e4eaf1
+}
+.dn-player span:first-child{text-align:left;overflow-wrap:anywhere}
+.dn-player span:nth-child(3){overflow-wrap:anywhere}
+.dn-player span b{margin-right:5px;padding:3px 4px;font-size:10px;border-radius:4px;background:#c2f486;color:#203d42}
+.dn-labels{font-size:12px;background:#eef3fa;color:#456;min-height:34px;flex:none}
+@media(hover:hover){
+  button.dn-player:hover{background:#e9f0fb}
+  .legend-screen .choice:hover{border-color:var(--accent)}
+}
+@media(min-width:481px) and (display-mode:browser){
+  .legend-screen,.lineup-screen{padding-block:50px 21px}
+  .legend-screen{padding-inline:12px}
+}
+@media(max-height:720px),(max-width:365px){
+  .legend-cards{flex-basis:306px;gap:7px}
+  .dn-head{margin-bottom:7px}
+  .legend-screen .bio{gap:4px}
+  .legend-screen .meta{font-size:10.5px}
+  .legend-screen .skill{font-size:12px}
+  .legend-screen .foreign{font-size:15px}
+}
+@container (max-width:330px){
+  .dn-player{grid-template-columns:minmax(0,1fr) 33px 57px 28px 8px;gap:5px;font-size:12px;padding-inline:9px}
+  .legend-cards{gap:8px}
+  .legend-screen .meta{font-size:10px}
+  .legend-screen .bio{gap:4px}
+  .legend-screen .foreign{font-size:15px}
+  .dn-head{margin-bottom:6px}
+  #dn-skipper{font-size:12px}
+}
 
-/* ── Step 3: 選 9 人上場 ── */
-.lineup-screen{position:absolute;inset:0;background:var(--color-background-tertiary);z-index:220;display:none;flex-direction:column}
-.lineup-screen.show{display:flex}
-.ls-header{background:#0f4a28;padding:max(64px,calc(env(safe-area-inset-top) + 4px)) 16px 12px;flex-shrink:0}
-.lsh-title{font-family:'Bebas Neue',cursive;font-size:18px;color:#f0c030}
-.lsh-sub{font-size:10px;color:rgba(255,255,255,.55);margin-top:2px}
-.lsh-count{font-family:'Bebas Neue',cursive;font-size:22px;color:white;text-align:right}
-.ls-pool{flex:1;overflow-y:auto;padding:10px 14px}
-.ls-section-lbl{font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--color-text-tertiary);margin-bottom:7px;margin-top:10px}
-.ls-pl-row{background:var(--color-background-primary);border:.5px solid var(--color-border-tertiary);border-radius:9px;padding:8px 11px;display:flex;align-items:center;gap:8px;margin-bottom:5px;cursor:pointer;transition:all .15s}
-.ls-pl-row:hover{border-color:#d4a017}
-.ls-pl-row.selected{border-color:#d4a017;background:rgba(212,160,23,.05)}
-.ls-pl-row.disabled{opacity:.35;cursor:not-allowed}
-.ls-chk{width:20px;height:20px;border-radius:50%;border:2px solid var(--color-border-secondary);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;transition:all .15s}
-.ls-pl-row.selected .ls-chk{background:#d4a017;border-color:#d4a017;color:#1a0a00;font-weight:700}
-.ls-footer{flex-shrink:0;padding:12px 16px;background:var(--color-background-primary);border-top:.5px solid var(--color-border-tertiary)}
-.ls-footer-info{font-size:10px;color:var(--color-text-tertiary);margin-bottom:8px;text-align:center}
-.ls-start-btn{width:100%;padding:13px;border-radius:10px;border:none;background:#0f4a28;color:#f0c030;font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans TC',sans-serif;transition:all .15s}
-.ls-start-btn:disabled{opacity:.4;cursor:not-allowed;background:#888;color:#ccc}
-.ls-start-btn:hover:not(:disabled){background:#1a6b3a}
+/* 開局專用的球員卡，只顯示能力與技能，不提供陣容編輯。 */
+#profile{margin:auto;border:0;border-radius:16px;max-height:94dvh;max-width:94vw;overscroll-behavior:contain}
+#profile .metric{display:grid;align-items:center}
+#profile .metric b{text-align:right;font:700 14px Arial}
+#profile .meter{overflow:hidden}
+#profile .meter i{display:block;height:100%}
+#profile{width:min(402px,94vw);background:#fff;color:#152640;box-shadow:0 18px 65px #02081858}
+#profile[open]{display:flex;flex-direction:column;overflow:hidden}
+#profile::backdrop{background:#0b142d91}
+#profile .profile-top,#profile .profile-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#profile .profile-top{background:#121f37;color:#c6d5eb;padding:1px 16px 1px 18px;font-size:13px;font-weight:600;flex:none}
+#profile .profile-top button{color:#c6f78c;font-size:14px;font-weight:650;min-height:40px;padding:0 4px}
+#profile-content{overflow:auto;overscroll-behavior:contain}
+#profile h3{font-size:14px;letter-spacing:.04em;margin:0 0 10px}
+#profile .numbers,#profile .abilities{padding:16px 19px}
+#profile .numbers .metric{color:#243959;min-height:26px;font-weight:600;gap:10px;grid-template-columns:50px minmax(0,1fr) 28px;font-size:13px}
+#profile .numbers .metric b{color:#152640;font-weight:750}
+#profile .numbers .meter{height:6px;background:#e7edf5;border-radius:6px}
+#profile .numbers .meter i{background:#5177cb;border-radius:6px}
+#profile .numbers .best .meter i{background:#128578}
+#profile .numbers .best b{color:#077062}
+#profile .abilities{background:#f2f5fa;border-top:1px solid #e6ebf1}
+#profile .effect{display:grid;grid-template-columns: minmax(76px,30%) 1fr;gap:10px;align-items:baseline;line-height:1.5;color:#465979;font-size:12px;overflow-wrap:anywhere}
+#profile .effect+.effect{margin-top:8px}
+#profile .effect b{color:#1b3256;font-size:13px}
+#profile .profile-bottom{padding:10px 14px;flex:none;border-top:1px solid #dce4ef;background:white}
+#profile .profile-bottom button{border-radius:8px;font-size:13px;min-height:41px;flex:1;color:#1d3455;background:#edf2f9;font-weight:650}
+#profile .profile-bottom button:disabled{opacity:.38;cursor:default}
+#profile .profile-bottom .primary{color:#132442;background:#c2f486;font-weight:750;font-size:15px}
+#profile .profile-bottom span{font:700 13px Arial;color:#4a6286;text-align:center;min-width:72px}
+#profile .ballcard{color:#172034;background:white}
+#profile .card-field{position:relative;height:clamp(151px,calc(100dvh - 508px),261px);background:radial-gradient(circle at 50% 36%,#ffffff32 0%,transparent 65%),var(--stage)}
+#profile .card-badges{display:flex;justify-content:space-between;position:absolute;inset:11px 14px auto;z-index:2;align-items:center;font:700 11px/1.2 Arial,sans-serif;letter-spacing:.025em;color:#fff}
+#profile .card-badges>*{background:#0005;border-radius:6px;padding:4px 8px}
+#profile .card-badges b{background:var(--pillBg);color:var(--pillC);border:1px solid #ffffff55;letter-spacing:.06em}
+#profile .card-field .art{position:absolute;left:3%;width:94%;height:calc(100% - 5px);bottom:-13px;z-index:1;filter:drop-shadow(0 6px 8px #0005);pointer-events:none}
+#profile .card-title{background:linear-gradient(#fff,#f8f6f1);border-top:2px solid var(--bd);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:15px 18px 10px}
+#profile .card-title h2{font:800 clamp(18px,5.7cqw,23px)/1.1 var(--sports);letter-spacing:.01em;overflow-wrap:anywhere;margin:0 0 4px}
+#profile .card-title span{display:flex;align-items:center;gap:6px;font-weight:700;font-size:12px;color:#47536b}
+#profile .card-title span:before{content:'';width:7px;height:7px;border-radius:50%;background:var(--bd)}
+#profile .card-ovr{color:var(--dk);display:flex;gap:6px;align-items:baseline;font:850 34px/1 var(--sports)}
+#profile .card-ovr small{font:800 11px/1 Arial,sans-serif;letter-spacing:.06em}
+#profile .numbers,#profile .abilities{padding:10px 18px}
+#profile .numbers .metric{min-height:22px}
+#profile h3{font-size:13px;margin-bottom:6px}
+#profile .effect+.effect{margin-top:5px}
+#profile .profile-bottom{padding:9px 14px}
+@media(max-height:690px){
+ #profile .numbers,#profile .abilities{padding:9px 15px}
+ #profile .numbers .metric{min-height:21px}
+ #profile .effect+.effect{margin-top:3px}
+ #profile .card-title{padding:12px 15px 8px}
+ #profile .card-field{height:clamp(125px,calc(100dvh - 475px),175px)}
+ #profile .profile-bottom{padding:7px 12px}
+}
+@media(max-width:359px){
+ #profile .card-badges{inset:8px 9px auto;font-size:10px}
+ #profile .card-badges>*{padding:4px 6px}
+ #profile .card-ovr{flex-direction:column;align-items:center;gap:2px;font-size:29px}
+ #profile .card-ovr small{font-size:9px}
+}
+@media(max-height:640px){
+ #profile .profile-top button{min-height:34px}
+ #profile .numbers,#profile .abilities{padding:7px 14px}
+ #profile .effect{line-height:1.35;grid-template-columns:minmax(65px,27%) 1fr;gap:7px}
+ #profile .profile-bottom{padding:6px 10px}
+ #profile .profile-bottom button{min-height:38px}
+}
 
 /* ── 開包動畫 ── */
 .unpack-overlay{display:none;position:absolute;inset:0;background:rgba(0,0,0,.92);z-index:300;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom))}

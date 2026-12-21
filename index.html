@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=90">
 <title>Diamond Nations</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=Shippori+Antique+B1&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=152">
+<link rel="stylesheet" href="style.css?v=153">
 </head>
 <body>
 <div class="device-stage">
@@ -40,24 +40,26 @@
 
 <!-- ── Step 2: 傳奇三選一 ── -->
 <div class="legend-screen" id="legend-screen">
-  <div class="ls-title"><span data-ui-icon="camera"></span> 復古傳奇特別款</div>
-  <div class="ls-sub" id="legend-screen-sub">選擇一位本國傳奇球員加入起始陣容<br>他將成為你球隊的精神支柱</div>
-  <div class="legend-cards" id="legend-cards"></div>
-  <button class="ls-confirm-btn" id="ls-confirm-btn" disabled onclick="goLineupStep()">下一步：選擇上場 9 人 →</button>
+  <div class="dn-head"><div class="dn-wordmark">DIAMOND <b>NATIONS</b></div><button type="button" class="dn-back" onclick="returnToNations()">換隊</button></div>
+  <div class="dn-head"><h1>選擇傳奇球員</h1><span id="legend-screen-sub"></span></div>
+  <div role="group" aria-label="傳奇球員三選一" class="legend-cards" id="legend-cards"></div>
+  <button id="dn-skipper" type="button" aria-haspopup="dialog"></button>
+  <button class="ls-confirm-btn" id="ls-confirm-btn" disabled onclick="goLineupStep()">預覽 30 人名單 →</button>
 </div>
 
-<!-- ── Step 3: 選 9 人上場 ── -->
+<!-- ── Step 3: 預覽 30 人名單 ── -->
 <div class="lineup-screen" id="lineup-screen">
   <div class="ls-header">
     <div style="display:flex;justify-content:space-between;align-items:flex-start">
-      <div><div class="lsh-title">預覽 WBC 名單</div><div class="lsh-sub">確認你的 30 人初始名單</div></div>
+      <div><div class="lsh-title">預覽 WBC 名單</div><button class="dn-back" type="button" onclick="returnToLegends()">‹ 返回選擇</button></div>
       <div><div class="lsh-count"><span id="lineup-count">0</span>人</div></div>
     </div>
   </div>
+  <div class="dn-player dn-labels"><span>球員</span><span>年份</span><span>守位</span><span>OVR</span><span></span></div>
   <div class="ls-pool" id="ls-pool"></div>
   <div class="ls-footer">
     <div class="ls-footer-info" id="ls-footer-info">WBC 初始名單 0 / 30 人</div>
-    <button class="ls-start-btn icon-label" id="ls-start-btn" disabled onclick="finishSetup()">確認陣容・開始遊戲 <span data-ui-icon="ball"></span></button>
+    <button class="ls-start-btn icon-label" id="ls-start-btn" disabled onclick="finishSetup()">確認陣容・開始遊戲</button>
   </div>
 </div>
 
@@ -683,11 +685,16 @@
 </div><!-- /.phone-device -->
 </div><!-- /.device-stage -->
   <script src="data-loader.js?v=127"></script>
-<script src="bootstrap.js?v=152"></script>
+<script src="bootstrap.js?v=153"></script>
 <script>
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
 }
 </script>
+<dialog id="profile" aria-labelledby="player-title">
+ <div class="profile-top"><span class="context"></span><button type="button" autofocus>返回名單</button></div>
+ <div id="profile-content" aria-live="polite"></div>
+ <div class="profile-bottom"></div>
+</dialog>
 </body>
 </html>
