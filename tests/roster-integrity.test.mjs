@@ -937,6 +937,10 @@ test('combo tiers count only the active roster and take the best group',()=>{
     assert.equal(byId('champions').count,6,'only the 2023 champion Japan counts');
     roster=pick('🇯🇵',2023,14);
     assert(!byId('same-wbc').active,'one nation alone is not cross-nation chemistry');
+    roster=[...pick('🇯🇵',2023,14),...pick('🇺🇸',2023,3)];
+    assert(!byId('same-wbc').active,'three foreign cards are not enough');
+    roster=[...pick('🇯🇵',2023,8),...pick('🇺🇸',2023,4)];
+    assert(byId('same-wbc').active,'four from another nation qualify');
     // 板凳、牛棚未啟用的格子不算
     const extra=ALL_PLAYERS.find(p=>p.nat!==getNationConfig(myNation).flag&&!p.pit);
     bench[benchSlots]=extra;
@@ -993,6 +997,15 @@ test('combos raise my ratings, defense and clutch odds but never the opponent',(
     gs.comboFx={...gs.comboFx,def:0};const noDef=calcMatchSig().sig;
     gs.comboFx={...gs.comboFx,def:5};
     assert(calcMatchSig().sig<noDef,'my defense lowers the opponent batter edge');
+    closeGame();
+    comboEffects=real;
+    // 組合開啟時，預覽數字仍與開打第一球一致。
+    comboEffects=()=>({bat:3,all:2,def:1,clutch:1,total:7,raw:7});
+    const preview=getMyMatchPreviewRatings();
+    startGame(opp);
+    assert.equal(gs.myStr,preview.batOvr);
+    assert.equal(gs.myPitStr,preview.pitOvr);
+    assert.equal(gs.myTeamOvr,preview.overall);
     closeGame();
     comboEffects=real;
   `);

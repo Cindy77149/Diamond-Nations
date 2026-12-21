@@ -751,7 +751,7 @@ const COMBO_CAP=8;
 const COMBO_RULES=[
   {id:'year-team',kind:'natYear',name:'年度代表隊',tiers:[[9,{bat:2}],[15,{bat:3}],[20,{bat:5}]]},
   {id:'nation',kind:'nation',name:'國家隊',tiers:[[20,{all:2}],[30,{all:3}]]},
-  {id:'same-wbc',kind:'year',name:'同屆默契',tiers:[[12,{all:3}]]}, // 需混編至少兩國
+  {id:'same-wbc',kind:'year',name:'同屆默契',tiers:[[12,{all:3}]]}, // 其中至少 4 人來自其他國家
   {id:'keystone',kind:'keystone',name:'黃金二遊',tiers:[[2,{def:3}]]},
   {id:'champions',kind:'champion',name:'冠軍隊',tiers:[[15,{clutch:3}]]},
 ];
@@ -779,8 +779,11 @@ function comboGroups(rule,roster){
   if(rule.kind==='year'){
     // 同屆默契是跨國組合：同一屆只有一個國家時不成立。
     return count(p=>p.year,p=>p.year+' WBC').map(g=>{
-      const nations=new Set(roster.filter(p=>String(p.year)===String(g.key)).map(p=>p.nat));
-      return nations.size>=2?g:{...g,count:0,raw:g.count,label:g.label+' 只有單一國家'};
+      // 至少 4 人來自人數最多的國家以外，避免只放 1 張外國卡就成立。
+      const byNat=new Map();
+      for(const p of roster)if(String(p.year)===String(g.key))byNat.set(p.nat,(byNat.get(p.nat)||0)+1);
+      const others=g.count-Math.max(...byNat.values());
+      return others>=4?g:{...g,count:0,raw:g.count,label:g.label+' 跨國 '+others+'/4'};
     });
   }
   if(rule.kind==='champion'){
