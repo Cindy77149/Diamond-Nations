@@ -1040,6 +1040,14 @@ test('every training direction adds the same total per level and keeps OVR',()=>
         for(let i=0;i<n;i++)assert.equal(getAbilityValue(card,i),Math.min(99,getAbilityValue(base,i)+5*dir.gain[i]),id+' ability '+i);
       }
     }
+    const noPower=ALL_PLAYERS.find(p=>!p.pit&&!Number.isFinite(p.power)&&p.stats[0]<85);
+    assert(noPower,'catalog has batters without a power field');
+    const plain=trainedCard({...noPower},0,0,'power');
+    assert.equal(getAbilityValue(plain,1),noPower.stats[0],'Lv.1 still reads contact as power');
+    const strong=trainedCard({...noPower},TRAINING.thresholds[3],0,'power');
+    assert.equal(getAbilityValue(strong,1),Math.min(99,noPower.stats[0]+3*3),'power direction adds +3 power per level');
+    assert.equal(getAbilityValue(strong,0),Math.min(99,noPower.stats[0]+2*3));
+    assert.equal(trainedCard(strong,0,0,'bal').power,undefined,'reset keeps the fallback');
     assert.equal(cardTrain(bat,'stamina'),'bal','pitcher directions do not apply to batters');
     assert.equal(cardTrain(pit,'speed'),'bal');
     assert.equal(cardTrain(bat,'nonsense'),'bal');
@@ -1072,6 +1080,11 @@ test('direction changes are free at Lv.1, cost gems later, keep XP and stars, an
 
 test('a failed save restores the previous direction, stats and gems',()=>{
   matchCase(`
+    const fresh=lineup[5];delete fresh.train;
+    const freshCopy=JSON.stringify(fresh);
+    saveToSlot=()=>false;
+    assert.equal(setTrainingDirection(fresh,'speed'),false);
+    assert.equal(JSON.stringify(fresh),freshCopy,'keys added by the change are removed again');
     const card=rotation[0];
     Object.assign(card,trainedCard(card,TRAINING.thresholds[4]));
     const stats=card.stats.slice(),wallet=gems=500;

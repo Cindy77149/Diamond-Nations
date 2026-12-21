@@ -2312,6 +2312,7 @@ function setTrainingDirection(card,direction){
     for(const key of Object.keys(card))if(!(key in before))delete card[key];
     Object.assign(card,before);
     gems=wallet;
+    syncToState();
     showSaveToast('存檔失敗，未變更培養方向');
     return false;
   }

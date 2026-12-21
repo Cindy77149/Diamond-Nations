@@ -241,7 +241,10 @@ function trainedCard(card,xp,stars=card?.stars,train=card?.train){
     // 野手 stats 依序為 打擊、選球、速度、守備、心理；力量另存在 power。
     const order=[0,2,3,4,5];
     if(base.stats)result.stats=base.stats.map((v,i)=>up(v,order[i]??0));
+    // 部分傳奇卡沒有 power，畫面與比賽都以打擊力代替；有加點時才存一份自己的力量值。
     if(Number.isFinite(base.power))result.power=up(base.power,1);
+    else if(steps>0&&Number.isFinite(base.stats?.[0]))result.power=up(base.stats[0],1);
+    else delete result.power;
   }
   return result;
 }
