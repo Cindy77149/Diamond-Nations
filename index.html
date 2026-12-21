@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=90">
 <title>Diamond Nations</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=Shippori+Antique+B1&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=130">
+<link rel="stylesheet" href="style.css?v=152">
 </head>
 <body>
 <div class="device-stage">
@@ -31,11 +31,11 @@
 
 <!-- ── Step 1: 選國家 ── -->
 <div class="nation-screen" id="nation-screen">
-  <div class="ns-logo"><span data-ui-icon="ball"></span> DIAMOND NATIONS</div>
-  <div class="ns-sub">選擇你代表的國家<br>開始你的 WBC 之旅</div>
-  <div class="ns-step">STEP 1 · 選擇國家</div>
-  <div class="nation-grid" id="nation-grid"></div>
-  <button class="ns-confirm-btn" id="ns-confirm-btn" disabled onclick="goLegendStep()">下一步：選擇傳奇球員 →</button>
+  <div class="dn-wordmark">DIAMOND <b>NATIONS</b></div>
+  <div class="ns-heading"><h1>選擇代表隊</h1><div class="ns-step" aria-label="第 1 步，共 3 步"><b>01</b> / 03</div></div>
+  <div class="nation-options"><div class="nation-grid" id="nation-grid" role="group" aria-label="選擇代表隊"></div></div>
+  <div id="nation-benefit" aria-live="polite"></div>
+  <button class="ns-confirm-btn" id="ns-confirm-btn" disabled onclick="goLegendStep()">請先選擇代表隊</button>
 </div>
 
 <!-- ── Step 2: 傳奇三選一 ── -->
@@ -683,7 +683,7 @@
 </div><!-- /.phone-device -->
 </div><!-- /.device-stage -->
   <script src="data-loader.js?v=127"></script>
-<script src="bootstrap.js?v=128"></script>
+<script src="bootstrap.js?v=152"></script>
 <script>
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
