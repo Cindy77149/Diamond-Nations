@@ -175,5 +175,13 @@ test('hair, hairColor, headgear, neck and expanded face/eyewear normalize and re
   const figHtml = context.buildPlayerFigureHTML('icons/players/tw_pitcher.webp', 'tw_pitcher', clean);
   assert.ok(figHtml.indexOf('pf-back-svg') < figHtml.indexOf('<img'), 'back hair layer must render behind sprite img');
   assert.ok(figHtml.indexOf('<img') < figHtml.indexOf('pf-face-svg'), 'front overlay layer must render in front of sprite img');
+
+  // Hair-only and headband-only looks must render strictly behind the sprite (never on top of cap/helmet brim)
+  for (const hair of ['spiky', 'curtain', 'flow', 'mullet', 'dreads', 'ponytail', 'curly']) {
+    assert.match(context.buildBackOverlaySVG('tw_pitcher', { hair, hairColor: 'blonde' }), /class="pf-back-svg"/);
+    assert.equal(context.buildFaceOverlaySVG('tw_pitcher', { hair, hairColor: 'blonde' }), '');
+  }
+  assert.match(context.buildBackOverlaySVG('tw_pitcher', { headgear: 'headband' }), /class="pf-back-svg"/);
+  assert.equal(context.buildFaceOverlaySVG('tw_pitcher', { headgear: 'headband' }), '');
 });
 
