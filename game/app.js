@@ -2343,7 +2343,7 @@ function renderTrainDirections(panel,card){
     btn.onclick=()=>{
       if(id===current)return;
       if(!setTrainingDirection(card,id))return;
-      showDetail(card,detailContext);
+      showDetail(card,detailContext,'tab-growth');
       document.getElementById('ds-growth')?.scrollIntoView({block:'nearest'});
       showSaveToast(cardLabel(card)+' 改為'+dir.name+(cost?' · −'+cost+' 寶石':''));
     };
@@ -2385,7 +2385,7 @@ function renderCardTraining(card){
   const breakBtn=panel.querySelector('[data-act=break]');
   if(breakBtn)breakBtn.onclick=()=>{
     if(!breakthroughCard(card))return;
-    showDetail(card,detailContext);
+    showDetail(card,detailContext,'tab-growth');
     document.getElementById('ds-growth')?.scrollIntoView({block:'nearest'});
     renderHomeTraining();
     showSaveToast(cardLabel(card)+' 突破成功 · '+starText(cardStars(card)));
@@ -2412,7 +2412,7 @@ function renderCardTraining(card){
   };
 }
 
-function showDetail(p,context=null){
+function showDetail(p,context=null,initialTab='tab-base'){
   const owned=getOwnedPlayer(p);
   p=owned||p;
   detailContext=context;
@@ -2477,6 +2477,7 @@ function showDetail(p,context=null){
   const lookEditorHTML=buildLookEditorHTML(p);
   const stageOvrColor=isRetro?'#f4d092':rs.c;
   const wmText=curLook?.num||(p.year?String(p.year).slice(-2):String(p.ovr));
+  const gMeta=owned?cardGrowth(owned):null;
 
   document.getElementById('ds-content').innerHTML=`
     <div class="ds-hero-stage" style="background:${rs.stage};--ds-rar-bd:${rs.bd};--ds-pill-bg:${rs.pillBg||rs.bg};--ds-pill-c:${rs.pillC||rs.c}">
@@ -2490,7 +2491,7 @@ function showDetail(p,context=null){
           <span class="ds-hero-rar-pill">${rarLabelMap[p.rar]||rs.lbl}</span>
           ${p.year?`<span class="ds-hero-yr-pill">${cardSeasonLabel(p)}</span>`:''}
         </div>
-        <div class="ds-hero-name">${flagIcon(p.nat,{width:19})} ${displayName}</div>
+        <div class="ds-hero-name">${flagIcon(p.nat,{width:18})} ${displayName}</div>
         <div class="ds-hero-en">${p.en?`${p.en} · `:''}${posStr(p)}</div>
         <div class="ds-hero-meta">
           <div class="ds-hero-ovr-box">
@@ -2498,40 +2499,50 @@ function showDetail(p,context=null){
             <span class="ds-hero-ovrl">OVR</span>
           </div>
           <span class="ds-hero-role">${getPlayerArchetypeLabel(p)}</span>
+          ${gMeta?`<button type="button" class="ds-hero-lv-pill" onclick="openDetailGrowthTab()">Lv.${gMeta.level}${gMeta.stars?` ★${gMeta.stars}`:''}</button>`:''}
         </div>
       </div>
     </div>
     <div class="ds-hero-strip" style="background:${rs.bd}"></div>
-    ${owned?'<div id="ds-growth"></div>':''}
     <div class="ds-tabs">
-      <div class="ds-tab active icon-label" data-tab="tab-base" onclick="switchDetailTab(this,'tab-base')">${uiIcon('bolt')}能力值</div>
+      <div class="ds-tab active icon-label" data-tab="tab-base" onclick="switchDetailTab(this,'tab-base')">${uiIcon('bolt')}能力</div>
+      ${owned?`<div class="ds-tab icon-label" data-tab="tab-growth" onclick="switchDetailTab(this,'tab-growth')">${uiIcon('flame')}養成</div>`:''}
       <div class="ds-tab icon-label" data-tab="tab-adv" onclick="switchDetailTab(this,'tab-adv')">${uiIcon('chart')}進階</div>
       <div class="ds-tab icon-label" data-tab="tab-info" onclick="switchDetailTab(this,'tab-info')">${uiIcon('book')}故事</div>
       <div class="ds-tab icon-label" data-tab="tab-look" onclick="switchDetailTab(this,'tab-look')">${uiIcon('sparkle')}外觀</div>
     </div>
-    <div class="ds-tab-page show" id="tab-base">
-      <div class="ds-stat-list">${rows}</div>
-      ${summaryHTML}
-      <div class="ds-sk-sec">
-        <div class="ds-sk-head"><span>特殊技能</span>${skillCount?`<span class="ds-sk-cnt">${skillCount} 項生效</span>`:''}</div>
-        <div class="ds-skills">${skills}</div>
+    <div class="ds-body-scroll">
+      <div class="ds-tab-page show" id="tab-base">
+        <div class="ds-stat-list">${rows}</div>
+        ${summaryHTML}
+        <div class="ds-sk-sec">
+          <div class="ds-sk-head"><span>特殊技能</span>${skillCount?`<span class="ds-sk-cnt">${skillCount} 項生效</span>`:''}</div>
+          <div class="ds-skills">${skills}</div>
+        </div>
       </div>
-    </div>
-    <div class="ds-tab-page" id="tab-adv">${advHTML}</div>
-    <div class="ds-tab-page" id="tab-info">
-      <div class="ds-story-head">
-        <div class="ds-story-title">球員簡介</div>
-        <div class="ds-story-sub">${displayName} ・ ${getPlayerPeakLabel(p)}</div>
+      ${owned?'<div class="ds-tab-page" id="tab-growth"><div id="ds-growth"></div></div>':''}
+      <div class="ds-tab-page" id="tab-adv">${advHTML}</div>
+      <div class="ds-tab-page" id="tab-info">
+        <div class="ds-story-head">
+          <div class="ds-story-title">球員簡介</div>
+          <div class="ds-story-sub">${displayName} ・ ${getPlayerPeakLabel(p)}</div>
+        </div>
+        <div class="ds-story" style="padding:0;border:none">${story}</div>
       </div>
-      <div class="ds-story" style="padding:0;border:none">${story}</div>
+      <div class="ds-tab-page" id="tab-look">${lookEditorHTML}</div>
     </div>
-    <div class="ds-tab-page" id="tab-look">${lookEditorHTML}</div>
     <div class="ds-btns">
       <button class="ds-btn" onclick="window._closeDetail()">關閉</button>
       ${detailActionBtn}
     </div>`;
+  const bodyScroll=document.querySelector('.detail-sheet .ds-body-scroll');
+  if(bodyScroll)bodyScroll.scrollTop=0;
   if(sheet)sheet.scrollTop=0;
   renderCardTraining(owned);
+  if(initialTab&&initialTab!=='tab-base'){
+    const targetTab=document.querySelector(`#ds-content .ds-tab[data-tab="${initialTab}"]`);
+    if(targetTab)switchDetailTab(targetTab,initialTab);
+  }
   const action=document.getElementById('ds-team-action');
   if(action&&owned)action.onclick=()=>inTeam?removeFromTeam(owned):addFromDetail(owned);
   document.getElementById('detail-overlay').classList.add('show');
@@ -2541,6 +2552,10 @@ let detailPlayer=null;
 function openDetailLookTab(){
   const tab=document.querySelector('#ds-content .ds-tab[data-tab="tab-look"]');
   if(tab)switchDetailTab(tab,'tab-look');
+}
+function openDetailGrowthTab(){
+  const tab=document.querySelector('#ds-content .ds-tab[data-tab="tab-growth"]');
+  if(tab)switchDetailTab(tab,'tab-growth');
 }
 function buildLookPreviewCardHTML(p){
   const rs=RAR[p.rar]||RAR.c;
@@ -2677,10 +2692,13 @@ function refreshCustomizedViews(){
   if(typeof renderHome==='function')renderHome();
 }
 function switchDetailTab(tab,pageId){
-  tab.closest('.detail-sheet').querySelectorAll('.ds-tab').forEach(t=>t.classList.remove('active'));
+  const sheet=tab.closest('.detail-sheet');
+  sheet.querySelectorAll('.ds-tab').forEach(t=>t.classList.remove('active'));
   tab.classList.add('active');
-  tab.closest('.detail-sheet').querySelectorAll('.ds-tab-page').forEach(p=>p.classList.remove('show'));
+  sheet.querySelectorAll('.ds-tab-page').forEach(p=>p.classList.remove('show'));
   document.getElementById(pageId).classList.add('show');
+  const body=sheet.querySelector('.ds-body-scroll');
+  if(body)body.scrollTop=0;
 }
 window._closeDetail=()=>{detailContext=null;detailPlayer=null;_detailOverlay.classList.remove('show');};
 window.closeDetailBg=(e)=>{if(e.target===_detailOverlay)window._closeDetail();};

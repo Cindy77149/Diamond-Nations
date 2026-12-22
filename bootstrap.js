@@ -14,7 +14,7 @@
     'game/home.js?v=164',
     'game/team.js?v=162',
     'game/gacha.js?v=90',
-    'game/app.js?v=162',
+    'game/app.js?v=165',
     'game/match.js?v=162',
   ];
 
