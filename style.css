@@ -83,34 +83,39 @@ body{background:radial-gradient(circle at top,#2a334d 0,#121726 42%,#06070b 100%
 .ios-top-shield{display:none}
 .app{font-family:'Noto Sans TC',sans-serif;background:var(--hm-bg);color:var(--color-text-primary);width:100%;height:100%;display:flex;flex-direction:column;position:relative;overflow:hidden;padding-top:52px;border-radius:36px}
 
-/* ── 手機：全螢幕，隱藏外框 ── */
-@media(max-width:480px){
-  html,body{background:var(--ios-top-bg,var(--hm-header-bg));overscroll-behavior-y:none}
+/* ── 手機與 standalone PWA：全螢幕、消除 iOS 26/27 頂端毛玻璃 ── */
+@media(max-width:480px),(display-mode:standalone){
+  html,body{
+    background-color:var(--ios-top-bg,var(--hm-header-bg));
+    background-image:none;
+    overscroll-behavior-y:none;
+    overflow:visible;
+    min-height:100dvh;
+    height:100dvh;
+  }
   body{padding:0;align-items:stretch}
-  .ios-top-shield{display:block;position:fixed;top:0;left:0;right:0;height:max(12px,env(safe-area-inset-top));background:var(--ios-top-bg,var(--hm-header-bg));pointer-events:none;z-index:120}
+  .ios-top-shield{
+    display:block;
+    position:fixed;
+    top:0;left:0;right:0;
+    width:100%;
+    height:calc(env(safe-area-inset-top,0px) + 16px);
+    background-color:var(--ios-top-bg,var(--hm-header-bg));
+    -webkit-background-clip:text;
+    background-clip:text;
+    pointer-events:none;
+    z-index:2147483647;
+  }
   .device-stage{width:100%;height:100dvh}
   .stage-glow{display:none}
   .phone-device{padding:0;background:none;border-radius:0;box-shadow:none;width:100%;height:100dvh}
   .phone-device::before,.phone-device::after,.phone-frame::before,.phone-frame::after{display:none}
   .phone-frame{width:100%;height:100%;border-radius:0;box-shadow:none;border:none}
   .phone-speaker,.phone-notch,.phone-home-indicator{display:none}
-  .app{width:100%;height:100%;border-radius:0;padding-top:0;padding-bottom:max(16px,env(safe-area-inset-bottom))}
-}
-/* ── standalone PWA ── */
-@media(display-mode:standalone){
-  html,body{background:var(--ios-top-bg,var(--hm-header-bg));overscroll-behavior-y:none}
-  body{padding:0;align-items:stretch}
-  .ios-top-shield{display:block;position:fixed;top:0;left:0;right:0;height:max(12px,env(safe-area-inset-top));background:var(--ios-top-bg,var(--hm-header-bg));pointer-events:none;z-index:120}
-  .device-stage{width:100%;height:100dvh}
-  .stage-glow{display:none}
-  .phone-device{padding:0;background:none;border-radius:0;box-shadow:none;width:100%;height:100dvh}
-  .phone-device::before,.phone-device::after,.phone-frame::before,.phone-frame::after{display:none}
-  .phone-frame{width:100%;height:100%;border-radius:0;box-shadow:none;border:none}
-  .phone-speaker,.phone-notch,.phone-home-indicator{display:none}
-  .app{width:100%;height:100%;border-radius:0;padding-top:0;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+  .app{width:100%;height:100dvh;border-radius:0;padding-top:0;padding-bottom:max(16px,env(safe-area-inset-bottom))}
 }
 .screen{display:none;flex-direction:column;flex:1;overflow:hidden;background:var(--hm-bg)}.screen.show{display:flex}
-.top-bar{flex-shrink:0;background:var(--hm-top-bar);border-bottom:1px solid var(--hm-top-bar-bd);padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 10px;display:flex;align-items:center;justify-content:space-between}
+.top-bar{flex-shrink:0;position:sticky;top:0;z-index:20;background-color:var(--hm-top-bar);border-bottom:1px solid var(--hm-top-bar-bd);padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 10px;display:flex;align-items:center;justify-content:space-between}
 .back-btn{font-size:18px;cursor:pointer;color:rgba(255,255,255,.72);background:none;border:none;padding:0;line-height:1;font-family:inherit}
 .tb-title{font-family:'Bebas Neue',cursive;font-size:19px;color:var(--hm-top-title)}
 .tb-title-team{font-family:'Noto Serif TC','Noto Sans TC',sans-serif;font-size:20px;font-weight:700;letter-spacing:.02em}
@@ -130,7 +135,8 @@ body{background:radial-gradient(circle at top,#2a334d 0,#121726 42%,#06070b 100%
 /* ── Home Header（延續選卡頁競技風 + 支援深/白切換） ── */
 .home-header{
   flex-shrink:0;
-  background:var(--hm-header-bg);
+  position:sticky;top:0;z-index:20;
+  background-color:var(--hm-header-bg);
   padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 10px;
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   border-bottom:1px solid var(--hm-header-bd);

@@ -11,7 +11,7 @@
     'game/appearance.js?v=130',
     'game/core.js?v=162',
     'game/api.js?v=127',
-    'game/home.js?v=158',
+    'game/home.js?v=164',
     'game/team.js?v=162',
     'game/gacha.js?v=90',
     'game/app.js?v=162',

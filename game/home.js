@@ -226,8 +226,10 @@ function syncIosTopChrome(screenId){
   let color=null;
   try{color=sampleTopColor();}catch(e){}
   color=color||iosTopFallbackColor(screenId);
-  if(root.style.getPropertyValue('--ios-top-bg')===color)return;
+  const shield=document.getElementById('ios-top-shield');
+  if(root.style.getPropertyValue('--ios-top-bg')===color&&(!shield||shield.style.backgroundColor))return;
   root.style.setProperty('--ios-top-bg',color);
+  if(shield)shield.style.backgroundColor=color;
   const meta=document.querySelector('meta[name="theme-color"]');
   if(meta)meta.setAttribute('content',color);
 }
@@ -241,6 +243,9 @@ function syncIosTopChrome(screenId){
     requestAnimationFrame(()=>{queued=false;syncIosTopChrome();});
   };
   new MutationObserver(queue).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','hidden','style']});
+  window.addEventListener?.('resize',queue,{passive:true});
+  window.addEventListener?.('pageshow',queue,{passive:true});
+  document.addEventListener?.('visibilitychange',queue,{passive:true});
 })();
 function syncUiThemeControls(theme){
   const mode=theme==='dark'?'dark':'light';
