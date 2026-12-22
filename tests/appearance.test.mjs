@@ -139,3 +139,41 @@ test('v7 saves round-trip and sanitize playerLooks while staying backward-compat
   vm.runInContext('restoreSave(legacyPayload);', context);
   assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext('playerLooks', context))), {});
 });
+
+test('hair, hairColor, headgear, neck and expanded face/eyewear normalize and render cleanly', () => {
+  const { context } = loadAppearanceAndCore();
+  const clean = JSON.parse(JSON.stringify(context.normalizePlayerLook({
+    hair: 'dreads',
+    hairColor: 'blonde',
+    headgear: 'crown',
+    eyewear: 'pink_shades',
+    face: 'bubblegum',
+    neck: 'gold_chain',
+    aura: 'emerald',
+    tone: 'neon',
+  })));
+  assert.deepEqual(clean, {
+    hair: 'dreads',
+    hairColor: 'blonde',
+    headgear: 'crown',
+    eyewear: 'pink_shades',
+    face: 'bubblegum',
+    neck: 'gold_chain',
+    aura: 'emerald',
+    tone: 'neon',
+  });
+
+  const backRight = context.buildBackOverlaySVG('tw_pitcher', clean);
+  const backLeft = context.buildBackOverlaySVG('tw_outfielder', clean);
+  const front = context.buildFaceOverlaySVG('tw_pitcher', clean);
+  assert.match(backRight, /class="pf-back-svg"/);
+  assert.match(backLeft, /class="pf-back-svg"/);
+  assert.notEqual(backRight, backLeft);
+  assert.match(front, /class="pf-face-svg"/);
+  assert.doesNotMatch(backRight + backLeft + front, /\p{Extended_Pictographic}/u);
+
+  const figHtml = context.buildPlayerFigureHTML('icons/players/tw_pitcher.webp', 'tw_pitcher', clean);
+  assert.ok(figHtml.indexOf('pf-back-svg') < figHtml.indexOf('<img'), 'back hair layer must render behind sprite img');
+  assert.ok(figHtml.indexOf('<img') < figHtml.indexOf('pf-face-svg'), 'front overlay layer must render in front of sprite img');
+});
+

@@ -2581,41 +2581,52 @@ function buildLookPreviewCardHTML(p){
     </div>
   </div>`;
 }
+let lookEditorCat='hair';
+function setLookEditorCat(cat){
+  lookEditorCat=cat||'hair';
+  if(!detailPlayer)return;
+  const tabLook=document.getElementById('tab-look');
+  if(tabLook)tabLook.innerHTML=buildLookEditorHTML(detailPlayer);
+}
 function buildLookEditorHTML(p){
   const opts=window.PLAYER_LOOK_OPTIONS;
   if(!opts)return '<div class="look-empty">外觀系統載入中...</div>';
   const cur=getPlayerLook(p)||{};
   const info=getPlayerPoseInfo(p,cur);
   const hasCustom=Object.keys(cur).length>0;
+  const catDefs=[
+    {id:'hair',label:'髮型頭飾',fields:['hair','hairColor','headgear']},
+    {id:'face',label:'五官配件',fields:['eyewear','face','neck']},
+    {id:'gear',label:'球衣姿勢',fields:['variant','pose','num']},
+    {id:'fx',label:'氣場色調',fields:['aura','tone']},
+  ];
+  if(!catDefs.some(c=>c.id===lookEditorCat))lookEditorCat='hair';
   const renderChips=(field,title,items)=>`
     <div class="look-group">
       <div class="look-group-lbl">${title}</div>
       <div class="look-chips">
         ${items.map(item=>{
           const active=(cur[field]||'')===item.id;
-          return `<button type="button" class="look-chip${active?' active':''}" onclick="setCurrentPlayerLookField('${field}','${item.id}')">${item.label}</button>`;
+          const swatch=item.swatch?`<span class="look-swatch" style="background:${item.swatch}"></span>`:'';
+          return `<button type="button" class="look-chip${active?' active':''}${swatch?' has-swatch':''}" onclick="setCurrentPlayerLookField('${field}','${item.id}')">${swatch}${item.label}</button>`;
         }).join('')}
       </div>
     </div>`;
-  return `
-    <div class="look-editor">
-      <div class="look-hero">
-        <div class="look-preview-wrap" id="look-preview-wrap">${buildLookPreviewCardHTML(p)}</div>
-        <div class="look-hero-side">
-          <div class="look-status-pill${hasCustom?' is-custom':''}">${hasCustom?'已套用個人外觀':'預設基本款'}</div>
-          <div class="look-hint">自由搭配球衣款、動作、眼部配件、臉部造型與氣場，設定會即時同步到圖鑑與陣容並自動存檔。</div>
-          <div class="look-quick-btns">
-            <button type="button" class="look-act-btn primary icon-label" onclick="randomizeCurrentPlayerLook()">${uiIcon('sparkle',{size:13})}隨機造型</button>
-            <button type="button" class="look-act-btn icon-label" onclick="resetCurrentPlayerLook()"${hasCustom?'':' disabled'}>${uiIcon('refresh',{size:13})}恢復預設</button>
-          </div>
-        </div>
-      </div>
+  let activeBody='';
+  if(lookEditorCat==='hair'){
+    activeBody=`
+      ${renderChips('hair','髮型',opts.hair)}
+      ${renderChips('hairColor','髮色（同步套用於鬍型）',opts.hairColor)}
+      ${renderChips('headgear','頭飾與耳飾',opts.headgear)}`;
+  }else if(lookEditorCat==='face'){
+    activeBody=`
+      ${renderChips('eyewear','眼部配件',opts.eyewear)}
+      ${renderChips('face','臉部造型與鬍型',opts.face)}
+      ${renderChips('neck','頸部配件',opts.neck)}`;
+  }else if(lookEditorCat==='gear'){
+    activeBody=`
       ${info.team?renderChips('variant','球衣與臉型款',opts.variant):''}
       ${renderChips('pose','動作姿勢',opts.pose)}
-      ${renderChips('eyewear','眼部配件',opts.eyewear)}
-      ${renderChips('face','臉部造型',opts.face)}
-      ${renderChips('aura','卡面氣場',opts.aura)}
-      ${renderChips('tone','光影色調',opts.tone)}
       <div class="look-group">
         <div class="look-group-lbl">球衣背號水印（選填 0–99）</div>
         <div class="look-num-row">
@@ -2623,7 +2634,31 @@ function buildLookEditorHTML(p){
           <input type="text" inputmode="numeric" maxlength="2" class="look-num-input" id="look-num-input" placeholder="未設定" value="${cur.num||''}" oninput="setCurrentPlayerLookField('num',this.value,{keepInput:true})">
           <button type="button" class="look-chip" onclick="setCurrentPlayerLookField('num','')">清除</button>
         </div>
+      </div>`;
+  }else{
+    activeBody=`
+      ${renderChips('aura','卡面氣場',opts.aura)}
+      ${renderChips('tone','光影色調',opts.tone)}`;
+  }
+  const catTabsHTML=catDefs.map(c=>{
+    const cnt=c.fields.filter(f=>Boolean(cur[f])).length;
+    return `<button type="button" class="look-cat-btn${lookEditorCat===c.id?' active':''}" onclick="setLookEditorCat('${c.id}')">${c.label}${cnt?`<span class="look-cat-dot">${cnt}</span>`:''}</button>`;
+  }).join('');
+  return `
+    <div class="look-editor">
+      <div class="look-hero">
+        <div class="look-preview-wrap" id="look-preview-wrap">${buildLookPreviewCardHTML(p)}</div>
+        <div class="look-hero-side">
+          <div class="look-status-pill${hasCustom?' is-custom':''}">${hasCustom?'已套用個人外觀':'預設基本款'}</div>
+          <div class="look-hint">自由搭配髮型、髮色、頭飾、眼鏡、臉飾、項鍊與氣場，即時同步並自動存檔。</div>
+          <div class="look-quick-btns">
+            <button type="button" class="look-act-btn primary icon-label" onclick="randomizeCurrentPlayerLook()">${uiIcon('sparkle',{size:12})}隨機造型</button>
+            <button type="button" class="look-act-btn icon-label" onclick="resetCurrentPlayerLook()"${hasCustom?'':' disabled'}>${uiIcon('refresh',{size:12})}恢復預設</button>
+          </div>
+        </div>
       </div>
+      <div class="look-cat-tabs" role="tablist" aria-label="外觀分類">${catTabsHTML}</div>
+      <div class="look-cat-body">${activeBody}</div>
     </div>`;
 }
 function applyCurrentPlayerLook(nextRaw,{keepInput=false}={}){
@@ -2671,12 +2706,16 @@ function randomizeCurrentPlayerLook(){
   const nonEmpty=arr=>arr.filter(x=>x.id);
   const info=getPlayerPoseInfo(detailPlayer,null);
   const next={
+    hair:Math.random()<0.85?pick(nonEmpty(opts.hair)):'',
+    hairColor:Math.random()<0.7?pick(nonEmpty(opts.hairColor)):'',
+    headgear:Math.random()<0.55?pick(nonEmpty(opts.headgear)):'',
     variant:info.team?pick(nonEmpty(opts.variant)):'',
     pose:Math.random()<0.25?pick(nonEmpty(opts.pose)):'',
-    eyewear:Math.random()<0.75?pick(nonEmpty(opts.eyewear)):'',
-    face:Math.random()<0.75?pick(nonEmpty(opts.face)):'',
+    eyewear:Math.random()<0.6?pick(nonEmpty(opts.eyewear)):'',
+    face:Math.random()<0.7?pick(nonEmpty(opts.face)):'',
+    neck:Math.random()<0.65?pick(nonEmpty(opts.neck)):'',
     aura:Math.random()<0.65?pick(nonEmpty(opts.aura)):'',
-    tone:Math.random()<0.4?pick(nonEmpty(opts.tone)):'',
+    tone:Math.random()<0.35?pick(nonEmpty(opts.tone)):'',
     num:getPlayerLook(detailPlayer)?.num||'',
   };
   applyCurrentPlayerLook(next);
