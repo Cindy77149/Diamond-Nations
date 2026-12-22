@@ -305,20 +305,9 @@ function mkSlot(leftLbl,p,type,idx){
     const rs=RAR[p.rar];const body=document.createElement('div');body.className='slot-body';
     const effOvr=getEffectiveOvr(p,effectiveType,actualIdx);
     const penalty=getPositionPenalty(p,effectiveType,actualIdx);
-    const nameColor=p.rar==='x'?'#3a1a00':'#1f1b16';
-    const subColor=p.rar==='x'?'rgba(58,26,0,.72)':'#74685a';
-    slot.style.border=`2px solid ${rs.bd}`;
-    slot.style.background=`linear-gradient(180deg,#fffefa 0%,${p.rar==='x'?'#f8efe3':'#f9f6f0'} 100%)`;
-    slot.style.boxShadow=p.rar==='h'
-      ?'0 8px 18px rgba(212,160,23,.14)'
-      :p.rar==='l'
-        ?'0 8px 18px rgba(138,80,216,.12)'
-        :p.rar==='r'
-          ?'0 8px 18px rgba(74,106,204,.1)'
-          :p.rar==='c'
-            ?'0 8px 16px rgba(58,106,58,.08)'
-            :'0 8px 16px rgba(139,69,19,.08)';
-    body.innerHTML=`${getPoseSVG(p,20)}<div class="sl-inf" style="cursor:pointer"><div class="sl-name-wrap"><div class="sl-nm" style="color:${nameColor}">${p.nat} ${cardLabel(p)}</div><span class="sl-poschip">${posStr(p)}</span></div><div class="sl-sb" style="color:${subColor}">${p.en}${p.year?'・'+p.year:''}${penalty>0?` · 錯位 -${penalty}`:''}</div></div><span class="sl-ovr" style="color:${rs.c}">${effOvr}</span><span class="sl-rar" style="background:${rs.bg};color:${rs.c};border:1px solid ${rs.bd}">${rs.lbl}</span><span class="sl-rm">✕</span>`;
+    slot.style.border=`1.5px solid ${rs.bd}`;
+    slot.style.borderLeft=`4px solid ${rs.bd}`;
+    body.innerHTML=`${getPoseSVG(p,20)}<div class="sl-inf" style="cursor:pointer"><div class="sl-name-wrap"><div class="sl-nm">${flagIcon(p.nat,{width:15})} ${cardLabel(p)}</div><span class="sl-poschip">${posStr(p)}</span></div><div class="sl-sb">${p.en}${p.year?'・'+p.year:''}${penalty>0?` · 錯位 -${penalty}`:''}</div></div><span class="sl-ovr" style="color:${rs.c}">${effOvr}</span><span class="sl-rar" style="background:${rs.bg};color:${rs.c};border:1px solid ${rs.bd}">${rs.lbl}</span><span class="sl-rm">✕</span>`;
     body.querySelector('.sl-inf').onclick=(e)=>{e.stopPropagation();showDetail(p,buildTeamDetailContext(detailType,actualIdx));};
     body.querySelector('.sl-rm').onclick=(e)=>{
       e.stopPropagation();
@@ -558,21 +547,18 @@ function renderPlayerList(){
   list.forEach(p=>{
     const inTeam=teamKeys.has(getPlayerKey(p));const rs=RAR[p.rar]||RAR.c;
     const isX=p.rar==='x';
-    const nameColor=isX?'#3a1a00':'#1f1b16';
-    const metaColor=isX?'#8a6c4f':'#74685a';
     const row=document.createElement('div');
     row.className='pick-row'+(inTeam?' in-team':'');
-    row.style.background=`linear-gradient(180deg,#fffefa 0%,${isX?'#f8efe3':'#f9f6f0'} 100%)`;
-    row.style.border=`2px solid ${rs.bd}`;
+    row.style.border=`1px solid ${rs.bd}`;
     row.innerHTML=`
       <div class="pick-row-accent" style="background:${rs.bd}"></div>
       <div class="pick-row-av" onclick="showDetail(p)">${buildPoseMiniCard(p,'sm')}</div>
       <div class="pick-row-main" onclick="showDetail(p)">
         <div class="pick-row-name-wrap">
-          <div class="pick-row-name" style="color:${nameColor}">${p.nat} ${cardLabel(p)}</div>
+          <div class="pick-row-name">${flagIcon(p.nat,{width:15})} ${cardLabel(p)}</div>
           <span class="pick-row-poschip">${posStr(p)}</span>
         </div>
-        <div class="pick-row-sub" style="color:${metaColor}">${p.en}${p.year?'・'+p.year:''}</div>
+        <div class="pick-row-sub">${p.en}${p.year?'・'+p.year:''}</div>
       </div>
       <span class="pick-row-ovr" style="color:${rs.dk||rs.c}">${p.ovr}</span>
       <span class="pick-row-rar" style="background:${rs.pillBg||rs.bg};color:${rs.pillC||rs.c};border:1px solid ${rs.bd}">${isX?'RETRO':rs.lbl}</span>
@@ -645,7 +631,7 @@ function showCompare(current,incoming){
       <div class="cmp-player">
         <div class="cmp-tag">現有球員</div>
         <div class="cmp-name">${cardLabel(current)}</div>
-        <div class="cmp-pos">${current.nat} ${posStr(current)}</div>
+        <div class="cmp-pos">${flagIcon(current.nat,{width:14})} ${posStr(current)}</div>
         <div class="cmp-ovr-row">
           <div class="cmp-ovr" style="color:${rsA.c}">${current.ovr}</div>
           <div class="cmp-rar" style="background:${rsA.bg};color:${rsA.c};border:1px solid ${rsA.bd}">${rsA.lbl}</div>
@@ -658,7 +644,7 @@ function showCompare(current,incoming){
       <div class="cmp-player right">
         <div class="cmp-tag new">換入球員</div>
         <div class="cmp-name">${cardLabel(incoming)}</div>
-        <div class="cmp-pos">${incoming.nat} ${posStr(incoming)}</div>
+        <div class="cmp-pos">${flagIcon(incoming.nat,{width:14})} ${posStr(incoming)}</div>
         <div class="cmp-ovr-row">
           <div class="cmp-ovr" style="color:${rsB.c}">${incoming.ovr}</div>
           <div class="cmp-rar" style="background:${rsB.bg};color:${rsB.c};border:1px solid ${rsB.bd}">${rsB.lbl}</div>

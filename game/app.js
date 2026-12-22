@@ -258,8 +258,8 @@ function getNationStarterPlayers(nationId,legendName){
 
 function applyNationBranding(nation){
   if(!nation)return;
-  document.getElementById('home-flag').textContent=nation.flag;
-  document.getElementById('settings-flag').textContent=nation.flag;
+  document.getElementById('home-flag').innerHTML=flagIcon(nation.flag,{width:22});
+  document.getElementById('settings-flag').innerHTML=flagIcon(nation.flag,{width:28});
   document.getElementById('settings-nation-name').textContent=nation.name;
 }
 
@@ -716,7 +716,7 @@ function autoSetLineup(players){
 
 function showUnpackAnim(cards,nation){
   const overlay=document.getElementById('unpack-overlay');
-  document.getElementById('up-title').innerHTML=`${uiIcon('gift')} ${nation.flag} ${nation.name} WBC 初始名單`;
+  document.getElementById('up-title').innerHTML=`${uiIcon('gift')} ${flagIcon(nation.flag,{width:20})} ${nation.name} WBC 初始名單`;
   document.getElementById('up-sub').textContent=`獲得 ${cards.length} 張起始卡牌（WBC 30 人名單）！`;
   unpackAnimState.cards=cards.slice();
   unpackAnimState.nation={...nation};
@@ -743,7 +743,7 @@ function renderUnpackCards(cards,{animated=true}={}){
     const animation=animated?`cardIn .35s ease ${delay}s both`:'none';
     const isX2=card.rar==='x';
     c.style.cssText=`--card-bd:${rs.bd};--card-stage:${rs.stage};--card-accent:${rs.dk||rs.c};--card-pill-bg:${rs.pillBg||rs.bg};--card-pill-c:${rs.pillC||rs.c};border:2px solid ${rs.bd};animation:${animation};width:74px;opacity:1;transform:none;box-shadow:${isH?'0 0 12px rgba(212,160,23,.42)':'0 6px 14px rgba(0,0,0,.18)'}`;
-    c.innerHTML=`<div class="rc-body"><div class="rc-head-pills"><span class="rc-rar-pill">${isX2?'RTR':rs.lbl}</span></div>${buildPlayerPortraitHTML(card,{className:'rc-fig',compact:true})}</div><div class="rc-bot"><div class="rc-foot-row"><div class="rc-name">${card.nat} ${cleanName(card.name)}</div><span class="rc-ovr" style="color:${rs.dk||rs.c}">${card.ovr}</span></div><div class="rc-pos"><span class="card-dot" style="background:${rs.bd}"></span>${posStr(card)}${card.year?' · '+card.year:''}</div></div>`;
+    c.innerHTML=`<div class="rc-body"><div class="rc-head-pills"><span class="rc-rar-pill">${isX2?'RTR':rs.lbl}</span></div>${buildPlayerPortraitHTML(card,{className:'rc-fig',compact:true})}</div><div class="rc-bot"><div class="rc-foot-row"><div class="rc-name">${flagIcon(card.nat,{width:12})} ${cleanName(card.name)}</div><span class="rc-ovr" style="color:${rs.dk||rs.c}">${card.ovr}</span></div><div class="rc-pos"><span class="card-dot" style="background:${rs.bd}"></span>${posStr(card)}${card.year?' · '+card.year:''}</div></div>`;
     outer.appendChild(c);container.appendChild(outer);
   });
 }
@@ -1253,7 +1253,7 @@ function renderCollection(){
       </div>
       <div class="collection-card-foot">
         <div class="cc-name-row">
-          <div class="collection-card-name">${p.nat} ${cleanName(p.name)}</div>
+          <div class="collection-card-name">${flagIcon(p.nat,{width:13})} ${cleanName(p.name)}</div>
           <span class="cc-ovr-num" style="color:${rs.dk||rs.c}">${p.ovr}</span>
         </div>
         <div class="cc-sub-row">
@@ -1320,7 +1320,8 @@ function buildPacks(){
     c.setAttribute('aria-label',`選擇${p.name}卡包`);c.setAttribute('aria-pressed',String(selected));
     const upHtml=p.up?`<div style="display:flex;align-items:center;gap:4px;margin-top:5px"><span class="up-badge">UP</span><span style="font-size:8px;color:var(--color-text-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${p.up.name}</span></div>`:'';
     const rarHtml=p.rates.x?`<span class="rate-tag rate-retro">RETRO ${p.rates.x}%</span>`:'';
-    c.innerHTML=`<div class="pack-top" style="background:${p.bg}">${uiIconFromToken(p.emoji)}</div><div class="pack-info"><div class="pack-name">${p.name}</div><div class="pack-desc">${p.desc}</div><div class="pack-rates"><span class="rate-tag rate-hero">HERO ${p.rates.h}%</span><span class="rate-tag rate-leg">LEG ${p.rates.l}%</span>${rarHtml}</div>${upHtml}<div style="font-size:8px;color:var(--color-text-tertiary);margin-top:4px">天井 ${p.pity}抽 · 軟保底 ${p.softPity}抽</div></div>`;
+    const packArtHtml=typeof packCoverSVG==='function'?packCoverSVG(p.id):uiIconFromToken(p.emoji);
+    c.innerHTML=`<div class="pack-top">${packArtHtml}</div><div class="pack-info"><div class="pack-name">${p.name}</div><div class="pack-desc">${p.desc}</div><div class="pack-rates"><span class="rate-tag rate-hero">HERO ${p.rates.h}%</span><span class="rate-tag rate-leg">LEG ${p.rates.l}%</span>${rarHtml}</div>${upHtml}<div style="font-size:8px;color:var(--color-text-tertiary);margin-top:4px">天井 ${p.pity}抽 · 軟保底 ${p.softPity}抽</div></div>`;
     c.onclick=()=>{openPullChoice(p.id);};frag.appendChild(c);
   });
   g.appendChild(frag);
@@ -1342,11 +1343,11 @@ function openPullChoice(packId){
   const header=document.getElementById('pcb-header');
   const body=document.getElementById('pcb-body');
   header.style.background=_packHeaderBg(pack.color);
-  header.innerHTML=`<div style="font-size:52px;margin-bottom:8px;color:#fff">${uiIconFromToken(pack.emoji)}</div><div style="font-family:'Bebas Neue',cursive;font-size:24px;color:#fff;letter-spacing:.05em;text-shadow:0 1px 8px rgba(0,0,0,.6)">${pack.name}</div><div style="font-size:11px;color:rgba(255,255,255,.85);margin-top:5px;text-shadow:0 1px 4px rgba(0,0,0,.5)">${pack.desc}</div>`;
+  header.innerHTML=`<div class="pcb-pack-art" style="font-size:52px;margin-bottom:8px;color:#fff">${typeof packCoverSVG==='function'?packCoverSVG(pack.id):uiIconFromToken(pack.emoji)}</div><div style="font-family:'Bebas Neue','Noto Sans TC',sans-serif;font-size:22px;font-weight:900;color:#fff;letter-spacing:.04em;margin-top:10px;text-shadow:0 1px 8px rgba(0,0,0,.6)">${pack.name}</div><div style="font-size:11px;color:rgba(255,255,255,.85);margin-top:4px;text-shadow:0 1px 4px rgba(0,0,0,.5)">${pack.desc}</div>`;
   const cur=packPity[packId]||0;
   const pct=Math.min(100,Math.round(cur/pack.pity*100));
-  const upHtml=pack.up?`<div style="display:flex;align-items:center;gap:6px;padding:8px 12px;background:rgba(212,160,23,.08);border-radius:8px;border:.5px solid rgba(212,160,23,.3);margin-bottom:10px"><span class="up-badge">UP</span><span style="font-size:10px;color:rgba(255,255,255,.85);flex:1">${pack.up.name}</span><span style="font-size:9px;color:#d4a017">同稀有度中 ${pack.up.upBonus}%</span></div>`:'';
-  body.innerHTML=`<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px"><span class="rate-tag" style="background:rgba(212,160,23,.2);color:#f8d050">HERO ${pack.rates.h}%</span><span class="rate-tag" style="background:rgba(154,96,232,.2);color:#cc88ff">LEG ${pack.rates.l}%</span><span class="rate-tag" style="background:rgba(122,170,255,.2);color:#7aaaff">RARE ${pack.rates.r}%</span>${pack.rates.x?`<span class="rate-tag" style="background:rgba(139,69,19,.25);color:#c8783a">RETRO ${pack.rates.x}%</span>`:''}</div>${upHtml}<div><div style="display:flex;justify-content:space-between;font-size:10px;color:rgba(255,255,255,.7);margin-bottom:5px"><span>天井進度 ${cur} / ${pack.pity}</span><span>${cur>=pack.softPity?`${uiIcon('alert',{className:'warning-icon'})} 軟保底中`:'軟保底 '+pack.softPity+' 抽後'}</span></div><div style="height:5px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${cur>=pack.softPity?'linear-gradient(90deg,#f06070,#f8d050)':'linear-gradient(90deg,#d4a017,#f8d050)'};border-radius:3px"></div></div></div>`;
+  const upHtml=pack.up?`<div style="display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--hm-rew-bg);border-radius:8px;border:1px solid var(--hm-rew-bd);margin-bottom:10px"><span class="up-badge">UP</span><span style="font-size:10.5px;font-weight:700;color:var(--color-text-primary);flex:1">${pack.up.name}</span><span style="font-size:9px;font-weight:700;color:var(--hm-title-accent)">同稀有度中 ${pack.up.upBonus}%</span></div>`:'';
+  body.innerHTML=`<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px"><span class="rate-tag rate-hero">HERO ${pack.rates.h}%</span><span class="rate-tag rate-leg">LEG ${pack.rates.l}%</span><span class="rate-tag rate-rare">RARE ${pack.rates.r}%</span>${pack.rates.x?`<span class="rate-tag rate-retro">RETRO ${pack.rates.x}%</span>`:''}</div>${upHtml}<div><div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;color:var(--color-text-secondary);margin-bottom:5px"><span>天井進度 ${cur} / ${pack.pity}</span><span>${cur>=pack.softPity?`${uiIcon('alert',{className:'warning-icon'})} 軟保底中`:'軟保底 '+pack.softPity+' 抽後'}</span></div><div style="height:6px;background:var(--hm-track);border-radius:999px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${cur>=pack.softPity?'linear-gradient(90deg,#f06070,#f5ca52)':'linear-gradient(90deg,var(--hm-fill-own),var(--hm-accent))'};border-radius:999px"></div></div></div>`;
   document.getElementById('pull-choice-overlay').classList.add('show');
   updatePityUI();
 }
@@ -1361,8 +1362,8 @@ function updatePityUI(){
   const inSoft=cur>=pack.softPity;
   const pityLabel=pack.id==='retro'?'RETRO':'HERO';
   const fi=document.getElementById('pity-fi');
-  if(fi){fi.style.width=pct+'%';fi.style.background=inSoft?'linear-gradient(90deg,#f06070,#f8d050)':'linear-gradient(90deg,#d4a017,#f8d050)';}
-  const ct=document.getElementById('pity-count-txt');if(ct){ct.textContent=cur;ct.style.color=inSoft?'var(--ink-up)':'var(--ink-gold)';}
+  if(fi){fi.style.width=pct+'%';fi.style.background=inSoft?'linear-gradient(90deg,#f06070,#f5ca52)':'linear-gradient(90deg,var(--hm-fill-own),var(--hm-accent))';}
+  const ct=document.getElementById('pity-count-txt');if(ct){ct.textContent=cur;ct.style.color=inSoft?'var(--ink-up)':'var(--hm-title-accent)';}
   const mx=document.getElementById('pity-max-txt');if(mx)mx.textContent='/ '+pack.pity;
   const rm=document.getElementById('pity-remaining-txt');
   if(rm)rm.innerHTML=inSoft?`${uiIcon('alert',{className:'warning-icon'})} 軟保底中！每抽+${pack.softStep}% ${pityLabel}（距天井 ${remaining} 抽）`:`距天井 ${remaining} 抽・${pack.softPity-cur>0?pack.softPity-cur+'抽後軟保底':'已在軟保底'}`;
@@ -1438,7 +1439,7 @@ function renderPullHistory(){
     const item=document.createElement('div');item.className='ph-item';
     if(h.rar==='h'||h.rar==='x')item.style.background=RAR[h.rar].bg;
     item.style.borderLeft=`3px solid ${RAR[h.rar]?.bd||h.rarc}`;
-    item.innerHTML=`<span class="ph-num">${pullHistory.length-i}</span><span class="ph-name" style="color:${h.rarc}">${h.nat} ${h.name}</span><span class="ph-rar" style="background:${h.rarbg};color:${h.rarc};border:1px solid ${RAR[h.rar]?.bd||h.rarc}">${h.rarlbl}</span>`;
+    item.innerHTML=`<span class="ph-num">${pullHistory.length-i}</span><span class="ph-name" style="color:${h.rarc}">${flagIcon(h.nat,{width:14})} ${h.name}</span><span class="ph-rar" style="background:${h.rarbg};color:${h.rarc};border:1px solid ${RAR[h.rar]?.bd||h.rarc}">${h.rarlbl}</span>`;
     frag.appendChild(item);
   });
   if(list){list.innerHTML='';list.appendChild(frag);}
@@ -1508,7 +1509,7 @@ function buildCardElement(card,large=false){
     </div>
     <div class="pull-card-foot">
       <div class="pull-card-r1">
-        <div class="pull-card-name">${card.nat} ${dn}</div>
+        <div class="pull-card-name">${flagIcon(card.nat,{width:large?15:12})} ${dn}</div>
         <span class="pull-card-ovr" style="color:${rs.dk||rs.c}">${card.ovr}</span>
       </div>
       <div class="pull-card-r2">
@@ -1754,7 +1755,7 @@ function renderCoach(){
     card.innerHTML=`
       <div class="coach-card-accent" style="background:${ct.color}"></div>
       <div class="coach-card-header">
-        <div class="cc-av" style="background:${rs.bgC};border:1px solid ${rs.bd}">${uiIconFromToken(c.av)}</div>
+        <div class="cc-av" style="background:${rs.bgC};border:1px solid ${rs.bd};color:${rs.c}">${uiIconFromToken(c.av)}</div>
         <div class="cc-inf">
           <div class="cc-topline">
             <div class="cc-name">${c.name}</div>
@@ -1764,7 +1765,7 @@ function renderCoach(){
           <div class="cc-desc">${c.desc}</div>
         </div>
         <div class="cc-lv-wrap">
-          <div class="cc-lv" style="color:${rs.c}">Lv.${coach.level}</div>
+          <div class="cc-lv">Lv.${coach.level}</div>
           <div class="cc-lv-lbl">/${c.maxLv}</div>
         </div>
       </div>
@@ -1781,7 +1782,7 @@ function renderCoach(){
         <button class="cb upgrade icon-label" data-id="${c.id}" ${!isOwned||coach.level>=c.maxLv?'disabled':''}>升級 (${uiIcon('coin')} 500)</button>
       </div>`;
     const desc=card.querySelector('.cc-desc');
-    if(desc&&isEquipped)desc.insertAdjacentHTML('beforeend',' <span style="color:#4adb6a;font-weight:700">· 目前裝備中</span>');
+    if(desc&&isEquipped)desc.insertAdjacentHTML('beforeend',' <span style="color:var(--hm-title-accent);font-weight:800">· 目前裝備中</span>');
     card.querySelector('.cb.equip, .cb.unequip')?.addEventListener('click',()=>{
       if(isEquipped){delete equippedCoaches[c.type];}else{equippedCoaches[c.type]=c.id;rewardState().daily.coach=true;}
       renderCoach();autoSave();
@@ -1813,9 +1814,9 @@ function updateSettingsStats(){
   const sub=document.getElementById('position-penalty-sub');
   if(btn){
     btn.textContent=positionPenaltyEnabled?'已開啟':'關閉';
-    btn.style.background=positionPenaltyEnabled?'rgba(212,160,23,.12)':'var(--color-background-secondary)';
-    btn.style.borderColor=positionPenaltyEnabled?'#d4a017':'var(--color-border-tertiary)';
-    btn.style.color=positionPenaltyEnabled?'#7b5a0e':'var(--color-text-primary)';
+    btn.style.background=positionPenaltyEnabled?'#bdf469':'var(--color-background-secondary)';
+    btn.style.borderColor=positionPenaltyEnabled?'#8ad43b':'var(--color-border-tertiary)';
+    btn.style.color=positionPenaltyEnabled?'#102217':'var(--color-text-primary)';
   }
   if(sub){
     sub.textContent=positionPenaltyEnabled
@@ -2489,7 +2490,7 @@ function showDetail(p,context=null){
           <span class="ds-hero-rar-pill">${rarLabelMap[p.rar]||rs.lbl}</span>
           ${p.year?`<span class="ds-hero-yr-pill">${cardSeasonLabel(p)}</span>`:''}
         </div>
-        <div class="ds-hero-name">${p.nat} ${displayName}</div>
+        <div class="ds-hero-name">${flagIcon(p.nat,{width:19})} ${displayName}</div>
         <div class="ds-hero-en">${p.en?`${p.en} · `:''}${posStr(p)}</div>
         <div class="ds-hero-meta">
           <div class="ds-hero-ovr-box">
@@ -2555,7 +2556,7 @@ function buildLookPreviewCardHTML(p){
     </div>
     <div class="collection-card-foot">
       <div class="cc-name-row">
-        <div class="collection-card-name">${p.nat} ${cleanName(p.name)}</div>
+        <div class="collection-card-name">${flagIcon(p.nat,{width:13})} ${cleanName(p.name)}</div>
         <span class="cc-ovr-num" style="color:${rs.dk||rs.c}">${p.ovr}</span>
       </div>
       <div class="cc-sub-row">
@@ -2888,7 +2889,7 @@ function renderScoutSlots(){
       slot.className='scout-slot active';
       const reg=SCOUT_REGIONS.find(r=>r.id===scout.region);
       const modeLabel=scout.searchMode==='free'?'免費搜尋':'快速搜尋';
-      slot.innerHTML=`<div class="ss-icon">${reg?(reg.flag==='globe'?uiIcon('globe'):reg.flag):uiIcon('globe')}</div><div class="ss-name">${scout.name}</div><div class="ss-sub">${reg?reg.name:'搜尋中'} · ${modeLabel}</div><div class="ss-timer">剩 ${formatScoutEta(getScoutRemainingMs(scout))}</div>`;
+      slot.innerHTML=`<div class="ss-icon">${reg?(reg.flag==='globe'?uiIcon('globe'):flagIcon(reg.flag,{width:24})):uiIcon('globe')}</div><div class="ss-name">${scout.name}</div><div class="ss-sub">${reg?reg.name:'搜尋中'} · ${modeLabel}</div><div class="ss-timer">剩 ${formatScoutEta(getScoutRemainingMs(scout))}</div>`;
     }
     row.appendChild(slot);
   });
@@ -2897,21 +2898,20 @@ function renderScoutSlots(){
 function renderScoutList(){
   const sec=document.getElementById('stab-scouts');sec.innerHTML='';
   myScouts.forEach(scout=>{
-    const qualColor={1:'var(--ink-good)',2:'var(--ink-gem)',3:'var(--ink-gold)'}[Math.min(3,scout.lv)]||'var(--ink-good)';
     const card=document.createElement('div');card.className='scout-card';
     card.innerHTML=`
       <div class="sc-top">
-        <div class="sc-av" style="background:rgba(90,200,250,.1);border:1px solid rgba(90,200,250,.3)">${uiIcon(scout.icon)}</div>
+        <div class="sc-av">${uiIcon(scout.icon)}</div>
         <div class="sc-inf">
           <div class="sc-name">${scout.name}</div>
           <div class="sc-role">${scout.en} · ${scout.desc}</div>
         </div>
-        <div class="sc-lv"><div class="sc-lv-num" style="color:var(--ink-info)">Lv.${scout.lv}</div><div class="sc-lv-lbl">/${scout.maxLv}</div></div>
+        <div class="sc-lv"><div class="sc-lv-num">Lv.${scout.lv}</div><div class="sc-lv-lbl">/${scout.maxLv}</div></div>
       </div>
       <div class="sc-tags">
-        <span class="sc-tag" style="background:rgba(90,200,250,.1);color:var(--ink-info)">免費 ${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘回報</span>
-        <span class="sc-tag" style="background:rgba(106,219,106,.12);color:${qualColor}">${scout.quality}</span>
-        <span class="sc-tag icon-label" style="background:rgba(212,160,23,.1);color:var(--ink-gold)">快速完成 ${uiIcon('gem')} ${scout.cost}</span>
+        <span class="sc-tag time">免費 ${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘回報</span>
+        <span class="sc-tag qual">${scout.quality}</span>
+        <span class="sc-tag fast icon-label">快速完成 ${uiIcon('gem')} ${scout.cost}</span>
       </div>
       <div class="sc-actions">
         <button class="sc-btn dispatch" ${scout.dispatched?'disabled':''} onclick="openDispatch('${scout.id}')">${scout.dispatched&&scout.candidate?`${uiIcon('check')} 已有回報`:scout.dispatched?`${uiIcon('scout')} 搜尋中...`:`${uiIcon('scout')} 開始搜尋`}</button>
@@ -2935,7 +2935,9 @@ function openDispatch(scoutId){
     selRegionId=reg.id;
     grid.querySelectorAll('.region-btn').forEach(b=>b.classList.remove('selected'));
     btn.classList.add('selected');
-    infoEl.innerHTML=`<b style="color:var(--ink-info)">${reg.flag==='globe'?uiIcon('globe'):reg.flag} ${reg.name}</b><br>免費搜尋：${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘後回報<br>快速完成：${uiIcon('gem')} ${scout.cost}<br>搜尋區域：${reg.name}<br>搜尋國籍：${reg.nations.join(' ')}`;
+    const regFlagHtml=reg.flag==='globe'?uiIcon('globe'):flagIcon(reg.flag,{width:18});
+    const natFlagsHtml=reg.nations.map(f=>flagIcon(f,{width:15})).join(' ');
+    infoEl.innerHTML=`<b style="color:var(--hm-title-accent)">${regFlagHtml} ${reg.name}</b><br>免費搜尋：${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘後回報<br>快速完成：${uiIcon('gem')} ${scout.cost}<br>搜尋區域：${reg.name}<br>搜尋國籍：${natFlagsHtml}`;
     document.getElementById('dispatch-confirm-btn').disabled=false;
     document.getElementById('dispatch-free-btn').disabled=false;
     document.getElementById('dispatch-confirm-btn').innerHTML=`快速完成 ${uiIcon('gem')} ${scout.cost}`;
@@ -2943,7 +2945,7 @@ function openDispatch(scoutId){
   let firstBtn=null,firstRegion=null;
   SCOUT_REGIONS.forEach(reg=>{
     const btn=document.createElement('div');btn.className='region-btn';
-    btn.innerHTML=`<div class="rb-flag">${reg.flag==='globe'?uiIcon('globe'):reg.flag}</div><div class="rb-name">${reg.name}</div><div class="rb-qual">${reg.desc}</div><div style="font-size:9px;color:var(--ink-info);margin-top:3px">搜尋區域</div>`;
+    btn.innerHTML=`<div class="rb-flag">${reg.flag==='globe'?uiIcon('globe'):flagIcon(reg.flag,{width:26})}</div><div class="rb-name">${reg.name}</div><div class="rb-qual">${reg.desc}</div><div style="font-size:9px;font-weight:700;color:var(--hm-title-accent);margin-top:3px">搜尋區域</div>`;
     btn.onclick=()=>selectRegion(reg,btn);
     if(!firstBtn){firstBtn=btn;firstRegion=reg;}
     grid.appendChild(btn);
@@ -3017,7 +3019,7 @@ function renderCandidates(){
       <div class="nat-banner"></div>
       <div class="cand-body">
         <div class="cand-av" style="background:${rs.bgC};border:1.5px solid ${rs.bd}">
-          ${uiIconFromToken(p.av)}<span class="cand-nat-flag">${p.nat}</span>
+          ${uiIconFromToken(p.av)}<span class="cand-nat-flag">${flagIcon(p.nat,{width:16})}</span>
         </div>
         <div class="cand-inf">
           <div class="cand-name">${cardLabel(p)}</div>

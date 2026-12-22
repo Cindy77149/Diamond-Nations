@@ -4,6 +4,7 @@
    ============================================================ */
 
 /* ═══ STATE ═══ */
+if(typeof globalThis.flagIcon!=='function')globalThis.flagIcon=f=>f||'';
 /* ═══ GAMESTATE - Centralized State Management ═══ */
 const GameState={
   gems:3000,pity:0,

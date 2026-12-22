@@ -9,25 +9,26 @@
     'players-data.js?v=90',
     'nations-data.js?v=90',
     'game/appearance.js?v=130',
-    'game/core.js?v=161',
+    'game/core.js?v=162',
     'game/api.js?v=127',
     'game/home.js?v=158',
-    'game/team.js?v=160',
+    'game/team.js?v=162',
     'game/gacha.js?v=90',
-    'game/app.js?v=161',
-    'game/match.js?v=160',
+    'game/app.js?v=162',
+    'game/match.js?v=162',
   ];
 
   function ensureBootSplash() {
     let splash = document.getElementById('boot-splash');
     if (splash) return splash;
+    const isDark = document.documentElement.dataset.theme === 'dark';
     splash = document.createElement('div');
     splash.id = 'boot-splash';
-    splash.style.cssText = 'position:fixed;inset:0;z-index:9998;background:linear-gradient(180deg,#f6f2ea 0%,#ece6db 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:"Noto Sans TC",sans-serif;text-align:center;padding:24px';
+    splash.style.cssText = `position:fixed;inset:0;z-index:9998;background:${isDark ? '#101a30' : '#f3f6fb'};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:"Noto Sans TC",sans-serif;text-align:center;padding:24px`;
     splash.innerHTML =
-      '<div id="boot-splash-icon" style="width:42px;height:42px;color:#0f4a28"></div>' +
-      '<div style="font-size:20px;font-weight:800;color:#0f4a28">Diamond Nations</div>' +
-      '<div id="boot-splash-text" style="font-size:12px;color:#786b55;line-height:1.7">正在載入球員資料與遊戲系統...</div>';
+      `<div id="boot-splash-icon" style="width:44px;height:44px;color:${isDark ? '#bdf469' : '#127858'}"></div>` +
+      `<div style="font-size:20px;font-weight:900;letter-spacing:.03em;color:${isDark ? '#f4f8ff' : '#152640'}">DIAMOND NATIONS</div>` +
+      `<div id="boot-splash-text" style="font-size:12px;color:${isDark ? '#9cb1d0' : '#5c6f8c'};line-height:1.7">正在載入球員資料與遊戲系統...</div>`;
     document.body.appendChild(splash);
     return splash;
   }
