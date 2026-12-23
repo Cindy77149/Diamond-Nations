@@ -1679,6 +1679,11 @@ html[data-theme="dark"] .up-badge{background:rgba(255,107,122,.16);border-color:
 #gs-options small{display:block;margin-top:4px;color:#bdd6c9;font-weight:400;font-size:13px;line-height:1.45}
 #gs-tactic-close{background:transparent;color:#cbdace}
 .gs-team{min-width:0}
+#gs-leave-title{font-size:18px;line-height:1.35;color:#f8d57d}
+#gs-leave-text{margin:0;font-size:14.5px;line-height:1.6}
+.leave-btns{display:flex;gap:8px;margin-top:4px}
+.leave-btns button{flex:1;min-height:46px;border-radius:10px;border:1px solid #bdf469;background:#bdf469;color:#102217;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.leave-btns .leave-go{background:transparent;border-color:#a35560;color:#ffb3ba}
 .gs-btns .gb-key{flex:1.22}
 .gs-formula .gf-l{color:#8eb9a0}
 

@@ -435,7 +435,7 @@
     </div>
   </div>
   <div class="game-screen" id="game-screen">
-    <div class="gs-header"><div class="gs-title" id="gs-title">比賽進行中</div><button class="gs-close" type="button" onclick="closeGame()" aria-label="離開比賽">× 離開</button></div>
+    <div class="gs-header"><div class="gs-title" id="gs-title">比賽進行中</div><button class="gs-close" type="button" onclick="leaveGame()" aria-label="離開比賽">× 離開</button></div>
     <div class="gs-score">
       <div class="gs-team">
         <div class="gs-flag" id="gs-my-flag" data-flag-icon="tw" data-flag-width="30"></div>
@@ -502,6 +502,16 @@
         <div id="gs-duel"></div>
         <div id="gs-options"></div>
         <button id="gs-tactic-close" type="button">返回比賽</button>
+      </div>
+    </section>
+    <section id="gs-leave" class="gs-tactics" role="alertdialog" aria-labelledby="gs-leave-title" aria-describedby="gs-leave-text" hidden>
+      <div class="tactic-panel">
+        <h2 id="gs-leave-title">確定要離開嗎？</h2>
+        <p id="gs-leave-text"></p>
+        <div class="leave-btns">
+          <button type="button" class="leave-go" onclick="closeGame()">離開比賽</button>
+          <button type="button" id="gs-leave-stay" onclick="stayInGame()">繼續比賽</button>
+        </div>
       </div>
     </section>
     <!-- 比賽結果 -->

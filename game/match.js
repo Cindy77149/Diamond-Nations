@@ -1448,8 +1448,10 @@ function chooseTactic(action,index){
   simNext(action);
   if(resume&&!gs.done)simAuto(true);
 }
+let simKeyOnly=false;
 function simAuto(keyOnly=false){
   if(!gs||gs.done||gs.decision||simTimer!==null)return;
+  simKeyOnly=keyOnly;
   setGameControls(true);
   const game=gs;
   const tick=()=>{
@@ -1675,7 +1677,29 @@ function endGame(){
     if(!saveToSlot(AUTO_SLOT))showSaveToast('本場未能存檔，請先手動存檔再離開');
   }else autoSave();
 }
+// 離開前先確認，避免誤觸。快速模擬會先暫停，選「繼續比賽」後接著跑。
+let leaveResume=null;
+function leaveGame(){
+  if(!gs||gs.done||![...gs.myPitchers,...gs.oppPitchers].some(p=>p.faced>0)){closeGame();return;}
+  const sheet=document.getElementById('gs-leave');
+  if(!sheet.hidden)return;
+  leaveResume=simTimer===null?null:{keyOnly:simKeyOnly};
+  stopSimulation();
+  document.getElementById('gs-leave-text').textContent=
+    (gs.opp._challengeType==='wbc'?'這場不會存檔，下次要從頭重打。':'這場不算成績，也沒有獎勵。')+
+    (gs.myPitchers.some(p=>p.faced>0)?'已上場的投手仍會消耗體力。':'');
+  sheet.hidden=false;
+  document.getElementById('gs-leave-stay').focus?.();
+}
+function stayInGame(){
+  document.getElementById('gs-leave').hidden=true;
+  const resume=leaveResume;
+  leaveResume=null;
+  if(resume)simAuto(resume.keyOnly);
+}
 function closeGame(){
+  document.getElementById('gs-leave').hidden=true;
+  leaveResume=null;
   hideTactics();
   stopSimulation();
   // 比賽中途離開：已經投的球還是算疲勞，輪值也往下走；一球都沒投就不算
