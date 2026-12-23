@@ -385,7 +385,6 @@ html[data-theme="dark"] .pack-card.selected{border-color:#bdf469;box-shadow:0 0 
 .pcb-pack-art{width:180px;height:86px;margin:0 auto;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.22);box-shadow:0 10px 24px rgba(0,0,0,.38)}
 .pack-info{padding:9px 10px 10px;flex:1;display:flex;flex-direction:column;gap:2px}
 .pack-name{font:800 15px/1.2 'Noto Sans TC',sans-serif;color:var(--color-text-primary)}
-.pack-desc{font-size:12px;color:var(--color-text-tertiary);margin-top:1px;line-height:1.4}
 .pack-rates{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
 .rate-tag{font-size:11px;padding:2px 6px;border-radius:5px;font-weight:700;border:1px solid transparent}
 .rate-tag.rate-hero{background:rgba(212,160,23,.16);color:var(--ink-hero);border-color:rgba(212,160,23,.24)}
@@ -807,7 +806,6 @@ html[data-theme="dark"] #match-mode-special .mmc-k{color:#7fb2ff}
 .match-detail-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .match-detail-close{width:28px;height:28px;border:1px solid var(--color-border-tertiary);border-radius:8px;background:var(--color-background-secondary);color:var(--color-text-secondary);font-size:16px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .match-detail-title{font-family:'Bebas Neue','Noto Sans TC',sans-serif;font-size:21px;font-weight:800;color:var(--color-text-primary);line-height:1.1}
-.match-detail-sub{font-size:12.5px;color:var(--color-text-tertiary);margin-top:4px;line-height:1.55}
 .special-event-card{background:var(--hm-card-bg);border:1px solid var(--hm-card-bd);border-radius:14px;padding:16px 14px;box-shadow:var(--hm-card-shadow)}
 .special-event-kicker{font-size:11.5px;font-weight:800;letter-spacing:.14em;color:var(--hm-title-accent);margin-bottom:5px}
 .special-event-title{font-size:16px;font-weight:800;color:var(--color-text-primary)}
@@ -883,13 +881,11 @@ html[data-theme="dark"] .journey-stars.cleared{background:rgba(240,192,48,.16);c
 .dynasty-status{position:absolute;top:10px;right:10px;font-size:11px;font-weight:800;padding:2.5px 7px;border-radius:999px;z-index:1;letter-spacing:.04em}
 .dynasty-status.pending{background:rgba(255,255,255,.08);color:#c1d4fc;border:1px solid rgba(255,255,255,.14)}
 .dynasty-status.cleared{top:50px;right:10px;background:rgba(189,244,105,.16);color:#bdf469;border:1px solid rgba(189,244,105,.34)}
-.dynasty-card.cleared .dynasty-kicker,.dynasty-card.cleared .dynasty-copy,.dynasty-card.cleared .dynasty-meta,.dynasty-card.cleared .dynasty-head{opacity:.94}
-.dynasty-kicker{font-size:11px;font-weight:800;letter-spacing:.1em;color:#bdf469;margin-bottom:10px;padding-right:58px;line-height:1.35;position:relative}
+.dynasty-card.cleared .dynasty-meta,.dynasty-card.cleared .dynasty-head{opacity:.94}
 .dynasty-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;position:relative;margin-top:2px}
 .dynasty-flag{font-size:28px;line-height:1}
 .dynasty-year{font-family:'Bebas Neue',cursive;font-size:28px;line-height:1;color:#ffffff}
 .dynasty-name{font-size:13px;font-weight:800;color:#ffffff;margin-top:4px}
-.dynasty-copy{font-size:11.5px;line-height:1.5;color:#b6c9e5;margin-top:7px;min-height:38px;position:relative}
 .dynasty-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-top:10px;position:relative}
 .dynasty-str{font-family:'Bebas Neue',cursive;font-size:23px;color:#f5ca52;line-height:1;white-space:nowrap}
 .dynasty-tag{white-space:nowrap;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(245,202,82,.14);color:#f5ca52;border:1px solid rgba(245,202,82,.3)}
@@ -911,7 +907,6 @@ html[data-theme="light"] .jec{background:#ffffff;box-shadow:0 3px 10px rgba(21,3
 .jec-champ{font-size:18px;line-height:1}
 .jec-body{flex:1;min-width:0}
 .jec-label{font-size:14px;font-weight:800;color:var(--color-text-primary);margin-bottom:3px}
-.jec-desc{font-size:12px;color:var(--color-text-tertiary);line-height:1.4;margin-bottom:7px}
 .jec-prog-row{display:flex;align-items:center;gap:7px}
 .jec-prog-bar{flex:1;height:5px;background:var(--hm-track);border-radius:999px;overflow:hidden}
 .jec-prog-fill{height:100%;background:linear-gradient(90deg,var(--hm-fill-own),var(--hm-accent));border-radius:999px}
@@ -934,7 +929,6 @@ html[data-theme="dark"] .champ-tag{background:rgba(245,202,82,.16);color:#f5ca52
 .era-champ-flag{font-size:32px;flex-shrink:0}
 .era-info{flex:1;min-width:0}
 .era-title{font-family:'Bebas Neue','Noto Sans TC',sans-serif;font-size:19px;font-weight:800;color:var(--color-text-primary)}
-.era-desc{font-size:12px;color:var(--color-text-tertiary);margin-top:2px;line-height:1.5}
 .era-mvp{font-size:12px;font-weight:800;color:var(--hm-title-accent);margin-top:5px}
 
 /* ── 實況比賽計分板（夜賽轉播風） ── */
@@ -1407,6 +1401,11 @@ html[data-theme="dark"] .champ-tag{background:rgba(245,202,82,.16);color:#f5ca52
 .confirm-sub{font-size:12.5px;color:var(--color-text-tertiary);line-height:1.65;margin-bottom:16px}
 .confirm-btns{display:flex;gap:8px}
 .conf-btn{flex:1;padding:10px;border-radius:9px;border:1px solid var(--color-border-tertiary);background:var(--color-background-secondary);font-size:13px;font-weight:800;cursor:pointer;font-family:'Noto Sans TC',sans-serif;color:var(--color-text-primary)}
+.conf-btn.ok{background:#bdf469;border-color:#8ad43b;color:#102217}
+.spend-cost{justify-content:center;gap:5px;font-size:22px;color:var(--color-text-primary);margin:6px 0 18px}
+#spend-title{font-size:17px}
+#spend-overlay .conf-btn{min-height:46px;font-size:15px}
+.wc-rules ul,#ds-growth ul{margin:4px 0;padding-left:1.2em;line-height:1.8}
 .conf-btn.danger{background:rgba(216,74,88,.12);border-color:rgba(216,74,88,.45);color:#d84a58}
 html[data-theme="dark"] .conf-btn.danger{color:#ff8694}
 /* ── 球員比較 ── */
@@ -1442,11 +1441,8 @@ html[data-theme="dark"] .conf-btn.danger{color:#ff8694}
   padding:14px 16px 13px;flex-shrink:0;border-bottom:1px solid #263b5e;
 }
 .coach-header-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.ch-kicker{font-family:'Bebas Neue',cursive;font-size:13px;letter-spacing:.16em;color:#bdf469;line-height:1;display:inline-flex;align-items:center;gap:5px}
-.ch-kicker::before{content:'';width:5px;height:5px;background:#bdf469;transform:rotate(45deg);display:inline-block}
 .ch-title{font-family:'Noto Sans TC',sans-serif;font-size:18px;font-weight:800;color:#ffffff;margin-top:4px;line-height:1.2;letter-spacing:.01em}
 .ch-meta{padding:5px 10px;border-radius:999px;border:1px solid rgba(189,244,105,.38);background:rgba(189,244,105,.12);font-size:12px;font-weight:800;color:#bdf469;white-space:nowrap}
-.ch-sub{font-size:12.5px;color:#c1d4fc;margin-top:6px;line-height:1.5}
 .ch-bonus-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .coach-bonus-chip{font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;line-height:1.2;backdrop-filter:blur(6px)}
 .coach-tabs{display:flex;gap:6px;background:var(--hm-header-bg);padding:9px 14px;flex-shrink:0;border-bottom:1px solid var(--hm-header-bd);overflow-x:auto}
@@ -1467,7 +1463,6 @@ html[data-theme="dark"] .coach-card.equipped{box-shadow:inset 0 0 0 1px rgba(189
 .cc-name{font-size:15px;font-weight:800;color:var(--color-text-primary);line-height:1.25}
 .cc-badge{padding:3px 7px;border-radius:999px;font-size:11px;font-weight:800;line-height:1;flex-shrink:0}
 .cc-role{font-size:12px;color:var(--color-text-tertiary);margin-top:3px;line-height:1.4}
-.cc-desc{font-size:12px;color:var(--color-text-secondary);margin-top:4px;line-height:1.45}
 .cc-lv-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:42px;padding:4px 6px;border-radius:8px;background:var(--hm-mini-bg);border:1px solid var(--hm-mini-bd)}
 .cc-lv{font-family:'Bebas Neue',cursive;font-size:21px;flex-shrink:0;text-align:center;line-height:1}
 .cc-lv-lbl{font-size:11px;color:var(--color-text-tertiary);text-align:center;margin-top:1px}
@@ -1491,21 +1486,6 @@ html[data-theme="dark"] .cb.unequip{color:#ff8694}
 .ch-bonus-row[hidden],.scout-slots-row[hidden]{display:none}
 
 /* ══ 球探中心（競技雙主題） ══ */
-.scout-hero{
-  position:relative;overflow:hidden;
-  background:
-    repeating-linear-gradient(112deg,transparent 0 12px,rgba(255,255,255,.024) 12px 13px),
-    radial-gradient(ellipse at 85% 40%,rgba(189,244,105,.16) 0%,transparent 55%),
-    linear-gradient(135deg,#111d34 0%,#1a2f52 60%,#13223b 100%);
-  padding:16px 16px;display:flex;align-items:center;gap:14px;flex-shrink:0;border-bottom:1px solid #263b5e;
-}
-.scout-hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 12% 85%,rgba(81,119,203,.18) 0%,transparent 52%);pointer-events:none}
-.scout-hero::after{content:'';position:absolute;right:12px;bottom:4px;width:68px;height:68px;opacity:.09;color:#bdf469;pointer-events:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5M10.5 7v7M7 10.5h7'/%3E%3C/svg%3E") center/contain no-repeat}
-.scout-hero-icon{font-size:34px;flex-shrink:0;position:relative;z-index:1;color:#bdf469}
-.scout-hero-inf{flex:1;position:relative;z-index:1}
-.scout-hero-title{font-family:'Noto Sans TC',sans-serif;font-size:17px;font-weight:800;color:#ffffff;letter-spacing:.01em;display:flex;align-items:center;gap:7px}
-.scout-hero-title::before{content:'';width:6px;height:6px;background:#bdf469;transform:rotate(45deg);display:inline-block}
-.scout-hero-sub{font-family:'Noto Sans TC',sans-serif;font-size:12.5px;color:#c1d4fc;margin-top:4px;line-height:1.45}
 .scout-slots-row{display:flex;gap:7px;padding:11px 14px;flex-shrink:0;border-bottom:1px solid var(--color-border-tertiary);background:var(--hm-bg)}
 .scout-slot{flex:1;border-radius:11px;border:1.5px dashed var(--color-border-secondary);background:var(--hm-card-bg);padding:10px 6px;text-align:center;cursor:pointer;transition:all .2s;min-height:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative}
 .scout-slot.active{border-style:solid;border-color:var(--hm-pct-all);background:var(--hm-rew-bg)}
@@ -1521,10 +1501,6 @@ html[data-theme="dark"] .scout-tab.active{background:#203d42;border-color:#bdf46
 .scout-section{padding:12px 14px;display:flex;flex-direction:column;gap:9px}
 .scout-scroll-sections{padding-bottom:14px}
 .scout-coach-recruit-wrap{padding:2px 14px 12px;display:flex;flex-direction:column;gap:8px}
-.scr-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
-.scr-title{font-size:13px;font-weight:800;color:var(--color-text-primary);letter-spacing:.04em;display:inline-flex;align-items:center;gap:6px}
-.scr-title::before{content:'';width:3px;height:11px;background:var(--hm-accent);display:inline-block}
-.scr-sub{font-size:12px;color:var(--color-text-tertiary)}
 .scout-coach-recruit{
   width:100%;display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:12px;
   border:1px solid var(--hm-feat-bd);background:var(--hm-feat-bg);
@@ -1534,7 +1510,6 @@ html[data-theme="dark"] .scout-tab.active{background:#203d42;border-color:#bdf46
 .scr-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:21px;background:var(--hm-ready-ico-bg);border:1px solid var(--hm-ready-ico-bd);color:var(--hm-ready-ico-fg)}
 .scr-copy{flex:1;min-width:0}
 .scr-name{font-size:15px;font-weight:800;color:var(--color-text-primary);line-height:1.2}
-.scr-desc{font-size:12px;color:var(--color-text-secondary);line-height:1.45;margin-top:3px}
 .scr-cost{font-family:'Bebas Neue',cursive;font-size:23px;line-height:1;color:var(--hm-feat-ovr);flex-shrink:0}
 .scout-coach-cta-wrap{padding:2px 14px 14px}
 .scout-coach-cta{width:100%;display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:12px;border:1px solid var(--hm-card-bd);background:var(--hm-card-bg);box-shadow:var(--hm-card-shadow);cursor:pointer;font-family:'Noto Sans TC',sans-serif;text-align:left}
@@ -1856,3 +1831,5 @@ html[data-theme="dark"] #ds-growth .bt-stars{color:#f2c860}
 .match-staff .ms-head b{color:var(--color-text-primary);font-size:14.5px;flex:1;min-width:0;overflow-wrap:anywhere}
 .match-staff .ms-head em{font-style:normal;color:var(--ink-good,#1f7a3c);font-weight:700;font-size:12px;white-space:nowrap}
 .match-staff .ms-tired{color:var(--color-text-secondary);font-size:12px;line-height:1.5}
+.train-dir small span{display:block;white-space:nowrap}
+.dynasty-card .dynasty-head{padding-top:26px}

@@ -155,7 +155,7 @@ function renderRewards(){
 }
 
 const ACTS=[
-  {i:'sparkle',t:'歡迎加入 Diamond Nations！',s:'選擇了你的國家，開始收集卡牌吧',tm:'剛才'},
+  {i:'sparkle',t:'歡迎加入 Diamond Nations！',s:'',tm:'剛才'},
 ];
 
 function addActivity(i,t,s){
@@ -262,10 +262,6 @@ function syncUiThemeControls(theme){
   const lightBtn=document.getElementById('theme-opt-light');
   if(darkBtn)darkBtn.setAttribute('aria-pressed',mode==='dark'?'true':'false');
   if(lightBtn)lightBtn.setAttribute('aria-pressed',mode==='light'?'true':'false');
-  const sub=document.getElementById('theme-switch-sub');
-  if(sub)sub.textContent=mode==='dark'
-    ?'目前使用深色競技風，可隨時切換白色清爽介面。'
-    :'目前使用白色清爽風，可隨時切回深色競技介面。';
 }
 function setUiTheme(theme){
   const mode=theme==='dark'?'dark':'light';

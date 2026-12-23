@@ -1559,3 +1559,29 @@ test('a player removed by hand leaves the slot empty and the removal is saved',(
     assert.equal(layout(),now,'same after reload');
   `);
 });
+test('nothing outside the pack and scout pickers spends gems on one tap',()=>{
+  const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
+  const app=read('game/app.js'),html=read('index.html');
+  assert.match(html,/onclick="confirmSpend\('招募新教練？',300,recruitCoach\)"/);
+  assert.match(app,/onclick="askUpgradeScout\(/);
+  assert.match(app,/confirmSpend\(c\.name\+' 升到/);
+  assert.match(app,/if\(cost\)confirmSpend\('改為'/);
+  game()(`
+    startTaiwan();
+    const els={};
+    document.getElementById=id=>els[id]??={textContent:'',style:{},classList:{on:false,add(){this.on=true},remove(){this.on=false}}};
+    let ran=0;
+    gems=300;
+    confirmSpend('a',300,()=>ran++);
+    assert.equal(ran,0,'asks first');
+    assert.ok(els['spend-overlay'].classList.on);
+    closeSpend();acceptSpend();
+    assert.equal(ran,0,'cancel does nothing');
+    confirmSpend('a',300,()=>ran++);acceptSpend();acceptSpend();
+    assert.equal(ran,1,'a double tap runs once');
+    confirmSpend('a',301,()=>ran++);
+    assert.ok(!els['spend-overlay'].classList.on,'not opened when gems are short');
+    acceptSpend();
+    assert.equal(ran,1);
+  `);
+});

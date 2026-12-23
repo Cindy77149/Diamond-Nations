@@ -982,8 +982,8 @@ function refreshSeasonBannerSub(){
 
 const BANNERS=[
   {kind:'wbc',panelBg:'#13223d',kicker:'世界棒球經典賽',title:'WBC 2026',sub:null,cta:'前往賽季 →',page:'match',mode:'wbc'},
-  {kind:'gacha',panelBg:'#15233f',kicker:'球員招募中心',title:'招募球員',sub:'抽卡與球探 · 網羅世界巨星',cta:'前往招募 →',page:'gacha'},
-  {kind:'coach',panelBg:'#17273b',kicker:'球隊教練團',title:'招募教練',sub:'強化投打守備 · 打造冠軍體系',cta:'前往教練 →',page:'coach'},
+  {kind:'gacha',panelBg:'#15233f',kicker:'球員招募中心',title:'招募球員',sub:'',cta:'前往招募 →',page:'gacha'},
+  {kind:'coach',panelBg:'#17273b',kicker:'球隊教練團',title:'招募教練',sub:'',cta:'前往教練 →',page:'coach'},
 ];
 let curBanner=0,bannerTimer=null;
 function buildBanner(){
@@ -1268,7 +1268,7 @@ function renderCollection({fromTop=false}={}){
   const grid=document.getElementById('collection-grid');
   if(!grid)return;
   if(!list.length){
-    grid.innerHTML=`<div class="collection-empty" style="grid-column:1/-1">目前這個分類還沒有球員卡<br>去招募中心或比賽頁收集更多球員吧。</div>`;
+    grid.innerHTML=`<div class="collection-empty" style="grid-column:1/-1">沒有符合的球員</div>`;
     return;
   }
   const buildCard=p=>{
@@ -1373,7 +1373,7 @@ function buildPacks(){
     const upHtml=p.up?`<div style="display:flex;align-items:center;gap:4px;margin-top:5px"><span class="up-badge">UP</span><span style="font-size:11px;color:var(--color-text-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${p.up.name}</span></div>`:'';
     const rarHtml=p.rates.x?`<span class="rate-tag rate-retro">RETRO ${p.rates.x}%</span>`:'';
     const packArtHtml=typeof packCoverSVG==='function'?packCoverSVG(p.id):uiIconFromToken(p.emoji);
-    c.innerHTML=`<div class="pack-top">${packArtHtml}</div><div class="pack-info"><div class="pack-name">${p.name}</div><div class="pack-desc">${p.desc}</div><div class="pack-rates"><span class="rate-tag rate-hero">HERO ${p.rates.h}%</span><span class="rate-tag rate-leg">LEG ${p.rates.l}%</span>${rarHtml}</div>${upHtml}<div style="font-size:11px;color:var(--color-text-tertiary);margin-top:4px">天井 ${p.pity}抽 · 軟保底 ${p.softPity}抽</div></div>`;
+    c.innerHTML=`<div class="pack-top">${packArtHtml}</div><div class="pack-info"><div class="pack-name">${p.name}</div><div class="pack-rates"><span class="rate-tag rate-hero">HERO ${p.rates.h}%</span><span class="rate-tag rate-leg">LEG ${p.rates.l}%</span>${rarHtml}</div>${upHtml}<div style="font-size:11px;color:var(--color-text-tertiary);margin-top:4px">天井 ${p.pity}抽 · 軟保底 ${p.softPity}抽</div></div>`;
     c.onclick=()=>{openPullChoice(p.id);};frag.appendChild(c);
   });
   g.appendChild(frag);
@@ -1419,7 +1419,6 @@ function updatePityUI(){
   const mx=document.getElementById('pity-max-txt');if(mx)mx.textContent='/ '+pack.pity;
   const rm=document.getElementById('pity-remaining-txt');
   if(rm)rm.innerHTML=inSoft?`${uiIcon('alert',{className:'warning-icon'})} 軟保底中！每抽+${pack.softStep}% ${pityLabel}（距天井 ${remaining} 抽）`:`距天井 ${remaining} 抽・${pack.softPity-cur>0?pack.softPity-cur+'抽後軟保底':'已在軟保底'}`;
-  const sm=document.getElementById('soft-pity-marker');if(sm)sm.textContent=pack.softPity+' 抽';
   updateGemDisp();
 }
 function renderUPInfo(){
@@ -1751,6 +1750,24 @@ function rollCoachRecruit(){
   });
   return weighted[Math.floor(Math.random()*weighted.length)]||pool[0];
 }
+// 花寶石前一律先問。數量不夠時直接提示，不開視窗。
+let pendingSpend=null;
+function confirmSpend(title,cost,action){
+  if(gems<cost){showSaveToast('寶石不足！需要 '+cost);return;}
+  pendingSpend=action;
+  document.getElementById('spend-title').textContent=title;
+  document.getElementById('spend-cost').textContent=cost.toLocaleString();
+  document.getElementById('spend-overlay').classList.add('show');
+}
+function closeSpend(){
+  pendingSpend=null;
+  document.getElementById('spend-overlay').classList.remove('show');
+}
+function acceptSpend(){
+  const action=pendingSpend;
+  closeSpend();
+  action?.();
+}
 function recruitCoach(){
   const cost=300;
   const coach=rollCoachRecruit();
@@ -1799,8 +1816,6 @@ function renderCoach(){
   const tabs=document.getElementById('coach-tabs');tabs.innerHTML='';tabs.appendChild(tabFrag);
   const coaches=ALL_COACHES.filter(c=>c.type===coachTab);
   const ct=COACH_TYPES.find(t=>t.id===coachTab);
-  const typeCopy=document.getElementById('coach-type-copy');
-  if(typeCopy)typeCopy.innerHTML=ct?`${uiIconFromToken(ct.icon)} ${ct.label}：${ct.desc}`:'裝備教練後自動套用到比賽';
   const cardFrag=document.createDocumentFragment();
   const list=document.getElementById('coach-list');
   coaches.forEach(c=>{
@@ -1818,7 +1833,6 @@ function renderCoach(){
             <div class="cc-badge" style="background:${rs.bgC};border:1px solid ${rs.bd};color:${rs.c}">${isOwned?(rs.lbl||''):'未持有'}</div>
           </div>
           <div class="cc-role">${plainName(c.en)===plainName(c.name)?'':c.en+' · '}${ct.label}</div>
-          <div class="cc-desc">${c.desc}</div>
         </div>
         <div class="cc-lv-wrap">
           <div class="cc-lv">Lv.${coach.level}</div>
@@ -1837,8 +1851,6 @@ function renderCoach(){
             :`<button class="cb equip" data-id="${c.id}">裝備教練</button>`}
         <button class="cb upgrade icon-label" data-id="${c.id}" ${!isOwned||coach.level>=c.maxLv?'disabled':''}>升級 (${uiIcon('gem',{className:'currency-icon'})} 500)</button>
       </div>`;
-    const desc=card.querySelector('.cc-desc');
-    if(desc&&isEquipped)desc.insertAdjacentHTML('beforeend',' <span style="color:var(--hm-title-accent);font-weight:800">· 目前裝備中</span>');
     card.querySelector('.cb.equip, .cb.unequip')?.addEventListener('click',()=>{
       if(isEquipped){delete equippedCoaches[c.type];}else{equippedCoaches[c.type]=c.id;rewardState().daily.coach=true;}
       renderCoach();autoSave();
@@ -1846,9 +1858,10 @@ function renderCoach(){
     card.querySelector('.cb.upgrade')?.addEventListener('click',()=>{
       const currentLevel=getCoachLevel(c);
       if(currentLevel>=c.maxLv)return;
-      if(gems<500){showSaveToast('寶石不足！升級需要 500');return;}
-      gems-=500;updateGemDisp();setCoachLevel(c,currentLevel+1);
-      renderCoach();autoSave();
+      confirmSpend(c.name+' 升到 Lv.'+(currentLevel+1)+'？',500,()=>{
+        gems-=500;updateGemDisp();setCoachLevel(c,currentLevel+1);
+        renderCoach();autoSave();
+      });
     });
     cardFrag.appendChild(card);
   });
@@ -1880,8 +1893,8 @@ function updateSettingsStats(){
   }
   if(sub){
     sub.textContent=positionPenaltyEnabled
-      ?'開啟中：站錯守位或投手角色時，組隊顯示與比賽會套用降幅。'
-      :'關閉中：目前仍依卡片原始 OVR 計算。';
+      ?'站錯守位會降低能力'
+      :'站錯守位不影響能力';
   }
   updateInstallPromptUI();
   if(typeof updateBackendSyncUI==='function')updateBackendSyncUI();
@@ -1947,14 +1960,12 @@ function isStandalonePWA(){
 function updateInstallPromptUI(){
   const btn=document.getElementById('install-app-btn');
   const sub=document.getElementById('install-app-sub');
-  const note=document.getElementById('install-app-note');
-  if(!btn||!sub||!note)return;
+  if(!btn||!sub)return;
   btn.classList.remove('ready');
   if(isStandalonePWA()){
     btn.disabled=true;
     btn.textContent='已安裝';
-    sub.textContent='目前已經是安裝版 App。';
-    note.textContent='你現在開的是主畫面安裝版本。';
+    sub.textContent='';
     return;
   }
   const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -1962,21 +1973,18 @@ function updateInstallPromptUI(){
     btn.disabled=false;
     btn.classList.add('ready');
     btn.textContent='安裝 App';
-    sub.textContent='可像 app 一樣從手機桌面直接開啟。';
-    note.textContent='按下安裝後即可加入主畫面。';
+    sub.textContent='';
     return;
   }
   if(isIOS){
     btn.disabled=true;
     btn.textContent='Safari 安裝';
-    sub.textContent='iPhone / iPad 請用 Safari 開啟。';
-    note.textContent='打開分享選單後選「加入主畫面」，即可安裝成 App。';
+    sub.textContent='Safari → 分享 → 加入主畫面';
     return;
   }
   btn.disabled=true;
   btn.textContent='無法安裝';
-  sub.textContent='目前裝置或瀏覽器沒有提供安裝提示。';
-  note.textContent='請使用支援 PWA 安裝的瀏覽器重新開啟。';
+  sub.textContent='請改用 Chrome 或 Safari';
 }
 async function promptInstallApp(){
   if(!deferredInstallPrompt)return;
@@ -2407,7 +2415,7 @@ function renderTrainDirections(panel,card){
   box.className='train-dirs';
   const head=document.createElement('div');
   head.className='xp-line';
-  head.innerHTML=`<b>培養方向</b><span>${cost?'變更需 '+cost+' 寶石':'Lv.1 可免費變更'}</span>`;
+  head.innerHTML=`<b>培養方向（每級）</b><span class="icon-label">${cost?'變更 '+uiIcon('gem',{className:'currency-icon'})+' '+cost:'可免費變更'}</span>`;
   box.appendChild(head);
   const row=document.createElement('div');
   row.className='train-dir-row';
@@ -2418,13 +2426,16 @@ function renderTrainDirections(panel,card){
     btn.type='button';
     btn.className='train-dir';
     btn.setAttribute('aria-pressed',String(id===current));
-    btn.innerHTML=`<b>${dir.name}</b><small>每級 ${dir.desc}</small>`;
+    btn.innerHTML=`<b>${dir.name}</b><small>${dir.desc.replace(/(\S+) (\+\d)/g,'<span>$1 $2</span>')}</small>`;
     btn.onclick=()=>{
       if(id===current)return;
-      if(!setTrainingDirection(card,id))return;
-      showDetail(card,detailContext,'tab-growth');
-      document.getElementById('ds-growth')?.scrollIntoView({block:'nearest'});
-      showSaveToast(cardLabel(card)+' 改為'+dir.name+(cost?' · −'+cost+' 寶石':''));
+      const change=()=>{
+        if(!setTrainingDirection(card,id))return;
+        showDetail(card,detailContext,'tab-growth');
+        document.getElementById('ds-growth')?.scrollIntoView({block:'nearest'});
+        showSaveToast(cardLabel(card)+' 改為'+dir.name);
+      };
+      if(cost)confirmSpend('改為'+dir.name+'？',cost,change);else change();
     };
     row.appendChild(btn);
   }
@@ -2457,8 +2468,12 @@ function renderCardTraining(card){
       <span class="bt-info">${cost===null?'已滿星':`${rarLabel} 碎片 ${owned} / ${cost}`}</span>
       ${cost===null?'':`<button type="button" data-act="break" ${owned>=cost?'':'disabled'}>突破</button>`}
     </div>
-    <details><summary>如何養成與突破？</summary><p>完成比賽後，完成打席的打者及面對過打者的投手可得 ${TRAINING.appearance} XP，勝場再加 ${TRAINING.win} XP。可指定 1 人重點培養，每場另得 ${TRAINING.focus} XP，沒上場也能拿。每級 OVR 與各項能力 +1，最高 99。</p>
-      <p>等級上限 Lv.${TRAINING.baseLevels}，每突破 1 星上限 +${TRAINING.levelsPerStar} 級、技能效果 +${BREAKTHROUGH.skillPerStar}%，最高 ★${BREAKTHROUGH.maxStars}（Lv.${TRAINING.baseLevels+BREAKTHROUGH.maxStars*TRAINING.levelsPerStar}）。抽到重複卡時該卡自動 +1 星，並得到 1 個同稀有度碎片；碎片可突破同稀有度的任何球員。已滿星的卡再重複時，以寶石取代星級，碎片照發。</p>
+    <details><summary>如何養成與突破？</summary><ul>
+        <li>出賽 +${TRAINING.appearance} XP，贏球再 +${TRAINING.win}</li>
+        <li>重點培養（1 人）每場再 +${TRAINING.focus}，沒上場也有</li>
+        <li>每突破 1 星，等級上限 +${TRAINING.levelsPerStar}、技能 +${BREAKTHROUGH.skillPerStar}%，最高 ★${BREAKTHROUGH.maxStars}</li>
+        <li>重複卡：+1 星和 1 個同稀有度碎片，滿星改給寶石</li>
+      </ul>
       <p>目前碎片：${['x','h','l','r','c'].map(r=>RAR[r].lbl+' '+shardCount(r)).join('　')}</p></details>
   `;
   renderTrainDirections(panel,card);
@@ -2695,7 +2710,7 @@ function buildLookEditorHTML(p){
   if(lookEditorCat==='face'){
     const masked=typeof isMaskedSprite==='function'&&isMaskedSprite(info.spriteKey);
     activeBody=`
-      ${masked?'<div class="look-note">捕手戴著面罩，眼部配件和臉部彩繪不會顯示。</div>':''}
+      ${masked?'<div class="look-note">捕手面罩會遮住眼部與臉部造型</div>':''}
       ${renderChips('eyewear','眼部配件',opts.eyewear)}
       ${renderChips('face','臉部彩繪',opts.face)}`;
   }else if(lookEditorCat==='acc'){
@@ -3007,18 +3022,18 @@ function renderScoutList(){
         <div class="sc-av">${uiIcon(scout.icon)}</div>
         <div class="sc-inf">
           <div class="sc-name">${scout.name}</div>
-          <div class="sc-role">${scout.en} · ${scout.desc}</div>
+          ${scout.en===scout.name?'':`<div class="sc-role">${scout.en}</div>`}
         </div>
         <div class="sc-lv"><div class="sc-lv-num">Lv.${scout.lv}</div><div class="sc-lv-lbl">/${scout.maxLv}</div></div>
       </div>
       <div class="sc-tags">
-        <span class="sc-tag time">免費 ${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘回報</span>
+        <span class="sc-tag time">免費 ${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘</span>
         <span class="sc-tag qual">${scout.quality}</span>
         <span class="sc-tag fast icon-label">快速完成 ${uiIcon('gem')} ${scout.cost}</span>
       </div>
       <div class="sc-actions">
         <button class="sc-btn dispatch" ${scout.dispatched?'disabled':''} onclick="openDispatch('${scout.id}')">${scout.dispatched&&scout.candidate?`${uiIcon('check')} 已有回報`:scout.dispatched?`${uiIcon('scout')} 搜尋中...`:`${uiIcon('scout')} 開始搜尋`}</button>
-        <button class="sc-btn upgrade" ${scout.lv>=scout.maxLv?'disabled':''} onclick="upgradeScout('${scout.id}')">升級 ${uiIcon('gem')} ${scout.upgCost}</button>
+        <button class="sc-btn upgrade" ${scout.lv>=scout.maxLv?'disabled':''} onclick="askUpgradeScout('${scout.id}')">升級 ${uiIcon('gem')} ${scout.upgCost}</button>
       </div>`;
     sec.appendChild(card);
   });
@@ -3089,6 +3104,10 @@ function confirmDispatch(mode='free'){
   updateGemDisp();autoSave();
 }
 
+function askUpgradeScout(scoutId){
+  const scout=myScouts.find(s=>s.id===scoutId);
+  if(scout&&scout.lv<scout.maxLv)confirmSpend(scout.name+' 升到 Lv.'+(scout.lv+1)+'？',scout.upgCost,()=>upgradeScout(scoutId));
+}
 function upgradeScout(scoutId){
   const scout=myScouts.find(s=>s.id===scoutId);
   if(!scout||scout.lv>=scout.maxLv)return;
