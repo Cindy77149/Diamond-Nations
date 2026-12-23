@@ -2238,7 +2238,9 @@ function getAbilityGrade(val){
 }
 
 function buildDetailSummaryHTML(player){
-  const excel=player.excel||{};
+  // 和「進階」頁用同一個來源，傳奇卡才不會一頁有數據、一頁是 --
+  const src=advStatsSource(player)?.card;
+  const excel=src&&!!src.pit===!!player.pit?src.excel:{};
   const metrics=player.pit
     ?[
         excel.era?{lbl:'防禦率 ERA',val:excel.era}:excel.so9?{lbl:'壓制力 SO/9',val:excel.so9}:{lbl:'三振數 SO',val:excel.so||'--'},
