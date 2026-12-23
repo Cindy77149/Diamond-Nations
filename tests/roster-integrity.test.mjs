@@ -1109,7 +1109,7 @@ test('legend cards show the same-year WBC stats of their original card',()=>{
     const html=buildAdvHTML(peng);
     const empty=legends.filter(p=>!advStatsSource(p)).map(p=>p.name);
     const sameYear=legends.every(p=>!advStatsSource(p)||advStatsSource(p).card.year===p.year);
-    ({hasOps:html.includes('.950'),hasNote:html.includes('2013 WBC 實際成績'),total:legends.length,empty,
+    ({hasOps:html.includes('.950'),hasNote:!html.includes('與原卡相同'),total:legends.length,empty,
       sameYear,ryu:buildAdvHTML(legends.find(p=>p.name.startsWith('柳賢振'))).includes('沒有這位球員的出賽紀錄')})
   `);
   assert.equal(r.total,24);

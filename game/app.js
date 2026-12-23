@@ -2143,11 +2143,7 @@ function advStatsSource(p){
 function buildAdvHTML(p){
   const src=advStatsSource(p);
   const html=src&&buildExcelAdvHTML(src.card);
-  if(html){
-    return src.borrowed
-      ?`<div class="adv-note">${p.year} WBC 實際成績（與原卡相同）</div>${html}`
-      :html;
-  }
+  if(html)return html;
   const msg=p?.rar==='x'
     ?`${p.year} WBC 沒有這位球員的出賽紀錄。`
     :`這張卡目前沒有 ${p?.year||''} WBC 出賽數據。`;

@@ -1081,7 +1081,6 @@ html[data-theme="dark"] .champ-tag{background:rgba(245,202,82,.16);color:#f5ca52
 .adv-hero-val{font-family:'Bebas Neue',cursive;font-size:24px;line-height:1;color:var(--ds-text)}
 .adv-hero-sub{font-size:8px;line-height:1.4;color:#93806c;margin-top:5px}
 .adv-empty{padding:10px 9px;border-radius:10px;background:#fffaf2;border:1px dashed rgba(130,105,72,.2);font-size:10px;line-height:1.55;color:var(--ds-text3);text-align:center}
-.adv-note{font-size:10px;font-weight:700;color:var(--ds-text3);margin:0 2px 6px;letter-spacing:.02em}
 .war-bar-wrap{background:var(--color-background-secondary);border:.5px solid var(--color-border-tertiary);border-radius:9px;padding:8px 10px;margin-bottom:7px}
 .war-bar-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
 .war-val{font-family:'Bebas Neue',cursive;font-size:24px;color:#d4a017}
