@@ -653,7 +653,7 @@ html[data-theme="dark"] .ftab.active{border-color:#bdf469;background:#203d42;col
 .player-figure{position:relative;aspect-ratio:4/5;display:flex;align-items:flex-end;justify-content:center;flex-shrink:0;pointer-events:none;z-index:4}
 .player-figure img{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;object-position:center bottom;display:block;pointer-events:none}
 .pf-back-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:visible}
-.pf-face-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
+.pf-face-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible;filter:drop-shadow(0 1px 1.2px rgba(0,0,0,.35))}
 .player-figure[class*="pf-aura-"]::before{content:'';position:absolute;inset:-24% -46%;z-index:-1;pointer-events:none}
 .pf-aura-gold::before{background:radial-gradient(circle at 50% 48%,rgba(255,214,74,.48) 0%,rgba(212,160,23,.18) 38%,transparent 66%)}
 .pf-aura-flame::before{background:radial-gradient(circle at 50% 52%,rgba(255,94,38,.5) 0%,rgba(255,178,36,.2) 38%,transparent 66%)}
