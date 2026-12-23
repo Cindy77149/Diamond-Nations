@@ -51,14 +51,23 @@ function setMatchMode(mode){
   if(!selMatchMode)expandedMatchRosterKey=null;
   renderMatchSetup();
 }
-function matchPlayerOvr(player,type,index,coachPercent=0){
+// 國家與組合加成（百分比）。relief：這場以後援登板（牛棚或長中繼）。
+function matchPlayerBonus(player,type,{relief=type==='bullpen'}={}){
   const team=NATION_EFFECTS[myNation]||{};
   const local=player.nat===getNationConfig(myNation)?.flag;
   const combo=comboEffects();
-  const bonus=(local?team.home||0:0)+
-    (type==='bullpen'?team.relief||0:!isPitcherPlayer(player)?team.bat||0:0)+
+  return (local?team.home||0:0)+
+    (relief?team.relief||0:!isPitcherPlayer(player)?team.bat||0:0)+
     combo.all+(!isPitcherPlayer(player)||type==='lineup'||type==='bench'?combo.bat:0);
-  return applyCoachRating(getEffectiveOvr(player,type,index),coachPercent+bonus);
+}
+function matchPlayerOvr(player,type,index,coachPercent=0,opts){
+  return applyCoachRating(getEffectiveOvr(player,type,index),coachPercent+matchPlayerBonus(player,type,opts));
+}
+// 個別能力值也吃國家與組合加成，不然加成只改 OVR、打席結算卻看不到。
+// 打席結算對能力值很敏感：全額套用勝率高 7–21 個百分點、三分之一約 +6，六分之一約 +2，採六分之一。
+const ABILITY_BONUS_SHARE=1/6;
+function boostAbility(value,percent){
+  return percent?applyCoachRating(value,percent*ABILITY_BONUS_SHARE):value;
 }
 
 // type 是結算事件，值為相對權重百分比。原本沒有量化的傳奇技能使用有限值。
@@ -427,7 +436,8 @@ function startGame(opp){
   const myBatters=battingOrder.map((idx,orderIdx)=>{
     const player=lineup[idx];
     return buildBatterProfile({name:player.name,pos:player.pos,
-      ovr:matchPlayerOvr(player,'lineup',idx,batBonus+mgrBonus),player,slotIndex:orderIdx});
+      ovr:matchPlayerOvr(player,'lineup',idx,batBonus+mgrBonus),player,slotIndex:orderIdx,
+      boost:matchPlayerBonus(player,'lineup')});
   });
   const myBenchProfiles=getActiveBench()
     .filter(Boolean)
@@ -437,13 +447,20 @@ function startGame(opp){
       ovr:matchPlayerOvr(player,'bench',i,batBonus+mgrBonus),
       player,
       slotIndex:9+i,
+      boost:matchPlayerBonus(player,'bench'),
     }));
-  const mySP=rotation.map((p,i)=>p?buildPitcherProfile({name:p.name,ovr:matchPlayerOvr(p,'rotation',i,pitBonus+mgrBonus),type:'SP',player:p}):null).filter(Boolean);
-  const myRP=getActiveBullpen().map((p,i)=>p?buildPitcherProfile({name:p.name,ovr:matchPlayerOvr(p,'bullpen',i,pitBonus+mgrBonus),type:hasPos(p,'CP')?'CP':'RP',player:p}):null).filter(Boolean);
+  // 第一位先發投手先發；其餘先發投手這場當長中繼，吃牛棚加成
+  const mySP=rotation.map((p,i)=>{
+    if(!p)return null;
+    const relief=i>0;
+    return buildPitcherProfile({name:p.name,ovr:matchPlayerOvr(p,'rotation',i,pitBonus+mgrBonus,{relief}),
+      type:relief?'LR':'SP',player:p,boost:matchPlayerBonus(p,'rotation',{relief})});
+  }).filter(Boolean);
+  const myRP=getActiveBullpen().map((p,i)=>p?buildPitcherProfile({name:p.name,ovr:matchPlayerOvr(p,'bullpen',i,pitBonus+mgrBonus),type:hasPos(p,'CP')?'CP':'RP',player:p,boost:matchPlayerBonus(p,'bullpen')}):null).filter(Boolean);
   const myPitchers=[
     ...(mySP[0]?[mySP[0]]:[]),
     ...myRP,
-    ...mySP.slice(1).map(p=>({...p,type:'LR'})),
+    ...mySP.slice(1),
   ];
 
   const oppRoster=buildOpponentTeamFromYear(opp);
@@ -541,13 +558,13 @@ function getOpponentYearPool(opp){
   const fallbackYear=sameNation[0]?.year;
   return fallbackYear==null?sameNation:sameNation.filter(player=>player.year===fallbackYear);
 }
-function buildBatterProfile({name,pos='',ovr=72,player=null,slotIndex=0}){
+function buildBatterProfile({name,pos='',ovr=72,player=null,slotIndex=0,boost=0}){
   if(player){
-    const contact=getAbilityValue(player,0)||ovr;
-    const power=getAbilityValue(player,1)||ovr;
-    const eye=getAbilityValue(player,2)||ovr;
-    const speed=getAbilityValue(player,3)||ovr;
-    const mental=getAbilityValue(player,5)||ovr;
+    const contact=boostAbility(getAbilityValue(player,0)||ovr,boost);
+    const power=boostAbility(getAbilityValue(player,1)||ovr,boost);
+    const eye=boostAbility(getAbilityValue(player,2)||ovr,boost);
+    const speed=boostAbility(getAbilityValue(player,3)||ovr,boost);
+    const mental=boostAbility(getAbilityValue(player,5)||ovr,boost);
     return {
       name,pos,ovr,cardId:getPlayerKey(player),year:player.year,skills:playerSkills(player),
       contact,power,eye,speed,mental,
@@ -578,12 +595,12 @@ function buildBatterProfile({name,pos='',ovr=72,player=null,slotIndex=0}){
     ab:0,h:0,hr:0,rbi:0,
   };
 }
-function buildPitcherProfile({name,ovr=75,type='SP',player=null}){
-  const stuff=player?(getAbilityValue(player,0)||ovr):clampRating(ovr+3);
-  const control=player?(getAbilityValue(player,1)||ovr):clampRating(ovr);
-  const breakBall=player?(getAbilityValue(player,2)||ovr):clampRating(ovr+1);
+function buildPitcherProfile({name,ovr=75,type='SP',player=null,boost=0}){
+  const stuff=player?boostAbility(getAbilityValue(player,0)||ovr,boost):clampRating(ovr+3);
+  const control=player?boostAbility(getAbilityValue(player,1)||ovr,boost):clampRating(ovr);
+  const breakBall=player?boostAbility(getAbilityValue(player,2)||ovr,boost):clampRating(ovr+1);
   const endurance=player?(getAbilityValue(player,3)||ovr):clampRating(ovr);
-  const mental=player?(getAbilityValue(player,4)||ovr):clampRating(ovr);
+  const mental=player?boostAbility(getAbilityValue(player,4)||ovr,boost):clampRating(ovr);
   return {
     name,ovr,stamina:100,type,cardId:player?getPlayerKey(player):null,faced:0,year:player?.year,skills:playerSkills(player),
     stuff,control,breakBall,endurance,mental,
