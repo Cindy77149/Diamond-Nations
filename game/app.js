@@ -2646,15 +2646,11 @@ function buildLookEditorHTML(p){
   }).join('');
   return `
     <div class="look-editor">
-      <div class="look-hero">
-        <div class="look-preview-wrap" id="look-preview-wrap">${buildLookPreviewCardHTML(p)}</div>
-        <div class="look-hero-side">
-          <div class="look-status-pill${hasCustom?' is-custom':''}">${hasCustom?'已套用個人外觀':'預設基本款'}</div>
-          <div class="look-hint">自由搭配髮型、髮色、頭飾、眼鏡、臉飾、項鍊與氣場，即時同步並自動存檔。</div>
-          <div class="look-quick-btns">
-            <button type="button" class="look-act-btn primary icon-label" onclick="randomizeCurrentPlayerLook()">${uiIcon('sparkle',{size:12})}隨機造型</button>
-            <button type="button" class="look-act-btn icon-label" onclick="resetCurrentPlayerLook()"${hasCustom?'':' disabled'}>${uiIcon('refresh',{size:12})}恢復預設</button>
-          </div>
+      <div class="look-toolbar">
+        <div class="look-status-pill${hasCustom?' is-custom':''}">${hasCustom?'已自訂外觀':'預設外觀'}</div>
+        <div class="look-quick-btns">
+          <button type="button" class="look-act-btn primary icon-label" onclick="randomizeCurrentPlayerLook()">${uiIcon('sparkle',{size:12})}隨機造型</button>
+          <button type="button" class="look-act-btn icon-label" onclick="resetCurrentPlayerLook()"${hasCustom?'':' disabled'}>${uiIcon('refresh',{size:12})}恢復預設</button>
         </div>
       </div>
       <div class="look-cat-tabs" role="tablist" aria-label="外觀分類">${catTabsHTML}</div>
@@ -2680,10 +2676,8 @@ function applyCurrentPlayerLook(nextRaw,{keepInput=false}={}){
   const wm=document.getElementById('ds-hero-wm');
   if(wm)wm.textContent=clean?.num||(detailPlayer.year?String(detailPlayer.year).slice(-2):String(detailPlayer.ovr));
   if(keepInput){
-    const prevWrap=document.getElementById('look-preview-wrap');
-    if(prevWrap)prevWrap.innerHTML=buildLookPreviewCardHTML(detailPlayer);
     const pill=document.querySelector('#tab-look .look-status-pill');
-    if(pill){pill.textContent=clean?'已套用個人外觀':'預設基本款';pill.classList.toggle('is-custom',Boolean(clean));}
+    if(pill){pill.textContent=clean?'已自訂外觀':'預設外觀';pill.classList.toggle('is-custom',Boolean(clean));}
     const resetBtn=document.querySelector('#tab-look .look-quick-btns .look-act-btn:last-child');
     if(resetBtn)resetBtn.disabled=!clean;
   }else{

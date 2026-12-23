@@ -183,5 +183,11 @@ test('hair, hairColor, headgear, neck and expanded face/eyewear normalize and re
   }
   assert.match(context.buildBackOverlaySVG('tw_pitcher', { headgear: 'headband' }), /class="pf-back-svg"/);
   assert.equal(context.buildFaceOverlaySVG('tw_pitcher', { headgear: 'headband' }), '');
+
+  // Fallback pose_*.png sprites for non-8-nation players get dedicated calibrated spriteKeys
+  const mxCatcher = context.resolvePlayerPoseInfo({ name: 'Test', nat: '🇲🇽', pos: ['C'] }, null, { nations: context.NATIONS });
+  assert.equal(mxCatcher.spriteKey, 'pose_catcher');
+  assert.match(context.buildBackOverlaySVG('pose_catcher', { hair: 'spiky', hairColor: 'blonde' }), /class="pf-back-svg"/);
+  assert.match(context.buildFaceOverlaySVG('pose_catcher', { headgear: 'crown' }), /class="pf-face-svg"/);
 });
 

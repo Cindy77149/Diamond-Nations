@@ -1771,16 +1771,12 @@ html[data-theme="dark"] #ds-growth .bt-stars{color:#f2c860}
 .wc-pending{padding:9px 0;border-bottom:1px solid var(--color-border-tertiary)}
 #wc-result{color:#f9d788;font-size:13px;font-weight:700;text-align:center}
 /* ══ 球員外觀自訂器 ══ */
-.look-editor{display:flex;flex-direction:column;gap:7px}
-.look-hero{display:flex;gap:9px;align-items:center;background:var(--ds-bg2,#f7f2ea);border:1px solid var(--ds-border,rgba(30,20,10,.08));border-radius:11px;padding:7px}
-.look-preview-wrap{width:88px;flex-shrink:0}
-.look-preview-card{cursor:default;pointer-events:none}
-.look-hero-side{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:5px}
-.look-status-pill{align-self:flex-start;font-size:8.5px;font-weight:700;padding:2.5px 7px;border-radius:999px;background:rgba(120,104,84,.12);color:var(--ds-text2,#6f6254);border:1px solid rgba(120,104,84,.2)}
+.look-editor{display:flex;flex-direction:column;gap:8px}
+.look-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.look-status-pill{font-size:9px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(120,104,84,.12);color:var(--ds-text2,#6f6254);border:1px solid rgba(120,104,84,.2);white-space:nowrap}
 .look-status-pill.is-custom{background:rgba(212,160,23,.16);color:#8f6400;border-color:rgba(212,160,23,.45)}
-.look-hint{font-size:9px;line-height:1.45;color:var(--ds-text2,#6f6254)}
 .look-quick-btns{display:flex;gap:5px}
-.look-act-btn{flex:1;padding:6px 7px;border-radius:8px;border:1px solid var(--ds-border2,#d8c9b4);background:#ffffff;color:var(--ds-text,#1f1b16);font-size:10px;font-weight:700;cursor:pointer;font-family:'Noto Sans TC',sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:4px;transition:all .15s;white-space:nowrap}
+.look-act-btn{padding:5px 9px;border-radius:8px;border:1px solid var(--ds-border2,#d8c9b4);background:#ffffff;color:var(--ds-text,#1f1b16);font-size:10px;font-weight:700;cursor:pointer;font-family:'Noto Sans TC',sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:4px;transition:all .15s;white-space:nowrap}
 .look-act-btn.primary{background:linear-gradient(135deg,#2b1c06,#4a310a);color:#ffe07a;border-color:#d4a017}
 .look-act-btn:disabled{opacity:.4;cursor:not-allowed}
 .look-cat-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--ds-bg2,#f7f2ea);padding:3px;border-radius:10px;border:1px solid var(--ds-border,rgba(30,20,10,.08))}
