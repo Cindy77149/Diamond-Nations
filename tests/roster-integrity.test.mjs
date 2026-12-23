@@ -1100,3 +1100,20 @@ test('a failed save restores the previous direction, stats and gems',()=>{
     assert(collection.filter(c=>!c.pit).every(c=>c.train==='speed'));
   `);
 });
+
+test('legend cards show the same-year WBC stats of their original card',()=>{
+  const run=game();
+  const r=run(`
+    const legends=ALL_PLAYERS.filter(p=>p.rar==='x');
+    const peng=legends.find(p=>p.name.startsWith('彭政閔'));
+    const html=buildAdvHTML(peng);
+    const empty=legends.filter(p=>!advStatsSource(p)).map(p=>p.name);
+    const sameYear=legends.every(p=>!advStatsSource(p)||advStatsSource(p).card.year===p.year);
+    ({hasOps:html.includes('.950'),hasNote:html.includes('2013 WBC 實際成績'),total:legends.length,empty,
+      sameYear,ryu:buildAdvHTML(legends.find(p=>p.name.startsWith('柳賢振'))).includes('沒有這位球員的出賽紀錄')})
+  `);
+  assert.equal(r.total,24);
+  assert.ok(r.hasOps&&r.hasNote);
+  assert.deepEqual([...r.empty],['柳賢振 [2013 傳奇]']);
+  assert.ok(r.ryu&&r.sameYear);
+});

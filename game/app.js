@@ -2129,8 +2129,29 @@ function buildExcelAdvHTML(p){
   </div>`;
 }
 
+// 傳奇卡沒有自己的數據，改用同一位球員同一屆 WBC 的原卡數據
+function advStatsSource(p){
+  if(p?.excel&&Object.keys(p.excel).length)return {card:p,borrowed:false};
+  const base=String(p?.name||'').replace(/\s*\[[^\]]*\]\s*$/,'');
+  const same=(typeof ALL_PLAYERS!=='undefined'?ALL_PLAYERS:[]).filter(q=>q!==p&&q.excel&&Object.keys(q.excel).length
+    &&q.nat===p.nat&&q.year===p.year&&(q.name===base||(q.en&&q.en===p.en)));
+  // 二刀流（例如大谷）若沒有同類型的原卡，就用另一張
+  const twin=same.find(q=>!!q.pit===!!p.pit)||same[0];
+  return twin?{card:twin,borrowed:true}:null;
+}
+
 function buildAdvHTML(p){
-  return buildExcelAdvHTML(p) || `<div class="adv-excel-wrap"><div class="adv-empty">這張卡目前沒有可顯示的 Excel 原始進階數據。</div></div>`;
+  const src=advStatsSource(p);
+  const html=src&&buildExcelAdvHTML(src.card);
+  if(html){
+    return src.borrowed
+      ?`<div class="adv-note">${p.year} WBC 實際成績（與原卡相同）</div>${html}`
+      :html;
+  }
+  const msg=p?.rar==='x'
+    ?`${p.year} WBC 沒有這位球員的出賽紀錄。`
+    :`這張卡目前沒有 ${p?.year||''} WBC 出賽數據。`;
+  return `<div class="adv-excel-wrap"><div class="adv-empty">${msg}</div></div>`;
 }
 
 function getPlayerArchetypeLabel(player){
