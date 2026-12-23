@@ -15,7 +15,7 @@
     'game/team.js?v=174',
     'game/gacha.js?v=90',
     'game/app.js?v=176',
-    'game/match.js?v=176',
+    'game/match.js?v=177',
   ];
 
   function ensureBootSplash() {

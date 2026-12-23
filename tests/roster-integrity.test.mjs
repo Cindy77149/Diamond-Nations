@@ -1281,3 +1281,58 @@ test('benching a tired pitcher or leaving mid-game does not wipe fatigue',()=>{
     assert.equal(JSON.stringify(GameState.pitching),before,'quitting before a pitch changes nothing');
   `);
 });
+
+test('pinch runner takes the lead runner and his batting slot',()=>{
+  matchCase(`
+    startGame(opp);stopSimulation();
+    gs.half='top';gs.outs=0;
+    const runner=gs.myBatters[4];
+    gs.bases=[null,{...runner},null];
+    const before=gs.myBench.length;
+    const fastest=[...gs.myBench].sort((a,b)=>(b.speed??0)-(a.speed??0))[0];
+    openTactics();
+    assert.ok(tacticOptions().some(o=>o.key==='pinchrun'));
+    chooseTactic('pinchrun',gs.myBench.indexOf(fastest));
+    assert.equal(gs.myBatters[4],fastest);
+    assert.equal(gs.bases[1].cardId,fastest.cardId);
+    assert.equal(gs.myBench.length,before-1);
+    assert.ok(fastest._pinchRun);
+    assert.ok(gs.decision,'still deciding the plate appearance after the substitution');
+    hideTactics();closeGame();
+  `);
+});
+
+test('hit-and-run, squeeze and alignments resolve as described',()=>{
+  matchCase(`
+    startGame(opp);stopSimulation();
+    gs.half='top';gs.outs=0;gs.bases=[{...gs.myBatters[5]},null,null];
+    pickPlayAdvanced=()=>'h1';
+    simNext('hitrun');
+    assert.ok(gs.bases[0]&&!gs.bases[1]&&gs.bases[2],'single on hit-and-run sends the runner to third');
+    gs.outs=0;gs.bases=[{...gs.myBatters[5]},null,null];
+    pickPlayAdvanced=()=>'k';
+    Math.random=()=>0.999;
+    simNext('hitrun');
+    assert.equal(gs.outs,2,'strike out and throw out');
+    gs.outs=1;gs.bases=[null,null,{...gs.myBatters[6]}];
+    const s0=gs.scores[0];
+    Math.random=()=>0;
+    simNext('squeeze');
+    assert.equal(gs.scores[0],s0+1);
+    assert.equal(gs.outs,2);
+    gs.outs=0;gs.bases=[null,null,{...gs.myBatters[6]}];
+    Math.random=()=>0.999;
+    simNext('squeeze');
+    assert.equal(gs.scores[0],s0+1,'failed squeeze scores nothing');
+    assert.ok(gs.bases[0]&&!gs.bases[2],'runner out at home, batter on first');
+    const b=getCurBatter(false);
+    gs.half='bottom';
+    const power={...b,power:90,contact:70},contact={...b,power:65,contact:85};
+    const p=getCurPitcher(false);
+    const base=(bat,act)=>{const w=adjustedWeights({sh:0,sf:0,hr:.03,h3:.01,h2:.05,h1:.15,bb:.08,k:.2,go:.2,fo:.18,dp:0},bat,p,act);return w;};
+    assert.ok(base(power,'shift').h1<base(power,'normal').h1,'shift takes singles from pull hitters');
+    assert.ok(base(contact,'shift').h1>base(contact,'normal').h1,'shift gives singles to contact hitters');
+    assert.ok(base(power,'deep').h2<base(power,'normal').h2&&base(power,'deep').h1>base(power,'normal').h1);
+    closeGame();
+  `);
+});
