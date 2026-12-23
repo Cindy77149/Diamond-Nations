@@ -930,6 +930,8 @@ function simNext(action='auto'){
   if(action==='auto'&&(!isTop||!gs.manualBatter))maybePinchHit(isTop);
   if(action==='steal'||(action==='auto'&&!gs.manualBatter)){
     if(attemptSteal(isTop,action==='steal')){
+      const stealPitcher=getCurPitcher(isTop);
+      if(stealPitcher)stealPitcher.outsRec=(stealPitcher.outsRec||0)+gs.outs-outsBefore;
       gs.defensiveOuts[isTop?1:0]+=gs.outs-outsBefore;
       updateGameUI();return;
     }
@@ -1005,6 +1007,9 @@ function simNext(action='auto'){
   }
   gs.defensiveOuts[isTop?1:0]+=gs.outs-outsBefore;
   gs.scores[isTop?0:1]+=scored;
+  pitcher.outsRec=(pitcher.outsRec||0)+gs.outs-outsBefore;
+  pitcher.ra=(pitcher.ra||0)+scored;
+  if(t==='k')pitcher.k=(pitcher.k||0)+1;
   let logTxt=`${batter.name} ${TXTS[t]}`;
   if(scored>0)logTxt+=`・${scored}分得分！`;
   addGameLog(logTxt,t==='hr'?'hr':isOut?'out':'hit');
@@ -1239,6 +1244,53 @@ function awardMatchXP(win){
   }
   return results;
 }
+// 賽後 MVP：打者看安打、全壘打、打點；投手看投球局數、三振、失分。
+function matchMvp(){
+  if(!gs)return null;
+  const batters=gs.myBox.filter(b=>b.pa>0).map(b=>({
+    name:b.name,score:b.h+b.hr*2+b.rbi*1.2,
+    line:[b.h&&b.h+' 安',b.hr&&b.hr+' 轟',b.rbi&&b.rbi+' 打點'].filter(Boolean).join(' ')||b.pa+' 打席',
+  }));
+  const pitchers=gs.myPitchers.filter(p=>p.faced>0).map(p=>{
+    const outs=p.outsRec||0;
+    return {name:p.name,score:outs/3+(p.k||0)*0.5-(p.ra||0)*1.2,
+      line:Math.floor(outs/3)+'.'+outs%3+' 局 '+(p.k||0)+' K '+(p.ra||0)+' 失分'};
+  });
+  const best=[...batters,...pitchers].sort((a,b)=>b.score-a.score)[0];
+  return best&&best.score>0?best:null;
+}
+function renderMatchMvp(){
+  const box=document.getElementById('gr-mvp');
+  if(!box)return;
+  const mvp=matchMvp();
+  box.hidden=!mvp;
+  box.replaceChildren();
+  if(!mvp)return;
+  const tag=document.createElement('span');tag.className='mvp-tag';tag.textContent='MVP';
+  const name=document.createElement('b');name.textContent=mvp.name;
+  const line=document.createElement('span');line.className='mvp-line';line.textContent=mvp.line;
+  box.append(tag,name,line);
+}
+// 賽後組合：列出這場有效的組合，以及最接近下一階的一個
+function renderMatchCombos(){
+  const box=document.getElementById('gr-combos');
+  if(!box||typeof teamCombos!=='function')return;
+  const combos=teamCombos();
+  const active=combos.filter(c=>c.active);
+  const next=combos.filter(c=>c.need).sort((a,b)=>(a.need-a.count)-(b.need-b.count))[0];
+  box.replaceChildren();
+  box.hidden=!active.length&&!next;
+  if(box.hidden)return;
+  const add=(label,text,cls)=>{
+    const row=document.createElement('div');row.className='gr-row'+(cls?' '+cls:'');
+    const a=document.createElement('span');a.textContent=label;
+    const b=document.createElement('span');b.className='gr-val';b.textContent=text;
+    row.append(a,b);box.appendChild(row);
+  };
+  if(active.length)add('組合加成',active.map(c=>c.name).join('、')+' · +'+comboEffects(combos).total+'%');
+  if(next)add('下一個組合',next.name+' '+next.count+'/'+next.need+' · '+comboEffectText(next.nextEffect),'muted');
+}
+
 function renderMatchGrowth(results){
   const target=document.getElementById('gr-growth');
   target.innerHTML='';
@@ -1254,11 +1306,21 @@ function renderMatchGrowth(results){
     const row=document.createElement('div');
     row.className='xp-result'+(up?' upgraded':'');
     const title=document.createElement('span');
-    title.textContent=(focus?'★ ':'')+cardLabel(card)+(card.year?' '+card.year:'');
+    title.textContent=(focus?'重點 · ':'')+cardLabel(card)+(card.year?' '+card.year:'');
     const xp=document.createElement('span');
     xp.textContent='+'+gain+' XP';
     const level=document.createElement('b');
-    level.textContent=(up?'↑ ':'')+'Lv.'+after.level+(after.complete?' 滿級':after.needsBreak?' 可突破':'');
+    const stars=cardStars(card);
+    const cost=after.needsBreak?breakthroughCost(card):null;
+    level.textContent=(up?'↑ ':'')+'Lv.'+after.level+(after.complete?' 滿級':'');
+    title.textContent+=stars?' '+'★'.repeat(stars):'';
+    if(cost){
+      const have=shardCount(card.rar);
+      const note=document.createElement('small');
+      note.className='xp-break'+(have>=cost?' ready':'');
+      note.textContent=have>=cost?'可突破（碎片 '+have+'/'+cost+'）':'需突破 · 碎片 '+have+'/'+cost;
+      title.appendChild(note);
+    }
     row.appendChild(title);row.appendChild(xp);row.appendChild(level);
     details.appendChild(row);
   }
@@ -1318,6 +1380,8 @@ function endGame(){
     win?`${gs.opp.name} ${dynastyFirstClear?'王朝首通完成':isJourney?`征途 ${journeyStars}★ 擊敗`:'擊敗'} (${s1}:${s2})`:`不敵 ${gs.opp.name} (${s1}:${s2})`,
     totalReward>0?`+${totalReward} 寶石`:'繼續加油！'
   );
+  renderMatchMvp();
+  renderMatchCombos();
   renderMatchGrowth(awardMatchXP(win));
   document.getElementById('game-result').scrollTop=0;
   document.getElementById('game-result').classList.add('show');

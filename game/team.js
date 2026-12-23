@@ -102,22 +102,29 @@ function getDefenseOvr(arr){
   return f.length?Math.round(f.reduce((a,p)=>a+(p.stats[3]||0),0)/f.length):'--';
 }
 
+// 組隊頁與首頁的數字要跟比賽一樣算進組合加成
+function withComboBonus(value,percent){
+  if(typeof value!=='number'||!percent||typeof applyCoachRating!=='function')return value;
+  return applyCoachRating(value,percent);
+}
+
 function getBattingSummaryOvr(){
   const starterVals=lineup.map((p,i)=>p?getEffectiveOvr(p,'lineup',i):null).filter(v=>v!==null);
   const benchVals=getActiveBench().map(p=>p?p.ovr:null).filter(v=>v!==null);
-  return getWeightedMetric([
+  const fx=comboEffects();
+  return withComboBonus(getWeightedMetric([
     {values:starterVals,weight:.86},
     {values:benchVals,weight:.14},
-  ]);
+  ]),fx.all+fx.bat);
 }
 
 function getPitchingSummaryOvr(){
   const rotationVals=rotation.map((p,i)=>p?getEffectiveOvr(p,'rotation',i):null).filter(v=>v!==null);
   const bullpenVals=getActiveBullpen().map((p,i)=>p?getEffectiveOvr(p,'bullpen',i):null).filter(v=>v!==null);
-  return getWeightedMetric([
+  return withComboBonus(getWeightedMetric([
     {values:rotationVals,weight:.72},
     {values:bullpenVals,weight:.28},
-  ]);
+  ]),comboEffects().all);
 }
 
 function getDefenseSummaryOvr(){
@@ -130,7 +137,7 @@ function getDefenseSummaryOvr(){
     .filter(Boolean);
   if(!weighted.length)return'--';
   const totalWeight=weighted.reduce((a,g)=>a+g.weight,0);
-  return Math.round(weighted.reduce((a,g)=>a+g.avg*g.weight,0)/totalWeight);
+  return withComboBonus(Math.round(weighted.reduce((a,g)=>a+g.avg*g.weight,0)/totalWeight),comboEffects().def);
 }
 
 function getTeamSummaryOvr(){
