@@ -111,7 +111,7 @@ function matchSkillText(skill,stars=0){
   const rule=skillRule(skill);
   if(!rule){
     const nation=NATIONS.find(n=>n.name===skill.n);
-    return nation?'代表'+nation.name+'時適用國家加成，不重複計算':skill.d;
+    return nation?'國家加成':skill.d;
   }
   const [key,raw]=rule;
   const value=Math.round(raw*(1+stars*BREAKTHROUGH.skillPerStar/100)*10)/10;
@@ -300,7 +300,7 @@ function renderMatchSetup(){
   document.getElementById('match-mode-grid')?.classList.toggle('collapsed',!!selMatchMode);
   const season=WBC2026.current();
   const hint=document.getElementById('wc-hint');
-  if(hint)hint.textContent=season?(season.finish?'本屆成績 · '+season.finish:'已完成 '+season.mine.length+' 場 · 繼續賽季'):'20 隊分組競賽，從預賽一路打到冠軍戰。';
+  if(hint){hint.hidden=!season;hint.textContent=season?(season.finish||'已完成 '+season.mine.length+' 場'):'';}
   ['journey','dynasty','wbc'].forEach(mode=>{
     document.getElementById('match-mode-'+mode)?.classList.toggle('active',selMatchMode===mode);
   });
@@ -325,7 +325,6 @@ function renderMatchSetup(){
             </div>
             <div class="jec-body">
               <div class="jec-label">${era.label}</div>
-              <div class="jec-desc">${era.desc}</div>
               <div class="jec-prog-row">
                 <div class="jec-prog-bar"><div class="jec-prog-fill" style="width:${pct}%"></div></div>
                 <div class="jec-prog-txt">${cleared}/${total} 隊</div>
@@ -339,7 +338,6 @@ function renderMatchSetup(){
             <div class="match-detail-top">
               <div>
                 <div class="match-detail-title">經典賽征途</div>
-                <div class="match-detail-sub">選擇年份，挑戰歷代 WBC 強敵</div>
               </div>
               <button class="match-detail-close" type="button" onclick="setMatchMode('journey')" aria-label="關閉征途詳情">×</button>
             </div>
@@ -366,7 +364,6 @@ function renderMatchSetup(){
           <div class="match-detail-top">
             <div>
               <div class="match-detail-title">王朝挑戰</div>
-              <div class="match-detail-sub">挑戰歷代冠軍完全體與巔峰世代，首通可獲得額外獎勵。</div>
             </div>
             <button class="match-detail-close" type="button" onclick="setMatchMode('dynasty')" aria-label="關閉王朝挑戰詳情">×</button>
           </div>
@@ -384,7 +381,7 @@ function renderMatchSetup(){
   // 只在 journey opps 視圖才渲染 era-header / stage-note
   if(selMatchMode==='journey'&&selJourneyView==='opps'){
     const ehdr=document.getElementById('era-header');
-    if(ehdr&&curEra)ehdr.innerHTML=`<div class="era-header"><div class="era-champ-flag">${champTeam?flagIcon(champTeam.flag,{width:34}):uiIcon('trophy',{className:'trophy-icon'})}</div><div class="era-info"><div class="era-title">${curEra.label}</div><div class="era-desc">${curEra.desc}</div>${champTeam&&champTeam.mvp?`<div class="era-mvp icon-label">${uiIcon('medal')}當屆 MVP：${champTeam.mvp}</div>`:''}</div></div>`;
+    if(ehdr&&curEra)ehdr.innerHTML=`<div class="era-header"><div class="era-champ-flag">${champTeam?flagIcon(champTeam.flag,{width:34}):uiIcon('trophy',{className:'trophy-icon'})}</div><div class="era-info"><div class="era-title">${curEra.label}</div>${champTeam&&champTeam.mvp?`<div class="era-mvp icon-label">${uiIcon('medal')}當屆 MVP：${champTeam.mvp}</div>`:''}</div></div>`;
     const stageNote=document.getElementById('match-stage-note');
     if(stageNote&&curEra)stageNote.textContent=`${curEra.year} 年 · 每隊首勝另得 ${FIRST_CLEAR_GEMS} 寶石，累積星數可回主頁開寶箱`;
   }
@@ -447,7 +444,6 @@ function renderMatchSetup(){
       card.innerHTML=`
         ${cleared?`<div class="dynasty-medal" aria-hidden="true"><div class="dynasty-medal-core">${uiIcon('trophy',{className:'trophy-icon'})}</div></div>`:''}
         <div class="dynasty-status ${cleared?'cleared':'pending'}">${cleared?'已擊敗':'未擊敗'}</div>
-        <div class="dynasty-kicker">DYNASTY CHALLENGE</div>
         <div class="dynasty-head">
           <div>
             <div class="dynasty-year">${opp._eraYear}</div>
@@ -455,7 +451,6 @@ function renderMatchSetup(){
           </div>
           <div class="dynasty-flag">${flagIcon(opp.flag,{width:28})}</div>
         </div>
-        <div class="dynasty-copy">${opp.desc}${starterPreview?`<br>${oppRoster.starters.slice(0,2).map(player=>cleanName(player.name)).join(' · ')}`:''}</div>
         <div class="opp-roster-box dynasty-roster-box">
           <div class="opp-roster-line"><span class="opp-roster-tag">先發</span><span class="opp-roster-copy">${starterPreview||'依年度名單自動組成'}</span></div>
           <div class="opp-roster-meta">打線 ${oppPreview.batOvr} · 先發 ${oppPreview.pitOvr} · 替補 ${oppRoster.bench.length} 人 · 牛棚 ${oppRoster.bullpen.length} 人</div>
@@ -1989,10 +1984,13 @@ const WBC2026=(()=>{
       <div class="wc-tabs">${[['pool','分組排名'],['mine','我的賽程'],['ko','淘汰賽']].map(([key,label])=>`<button type="button" aria-pressed="${key===active}" onclick="WBC2026.select('${key}')">${label}</button>`).join('')}</div>
       ${active==='pool'?scoreboard(v,pool||own):active==='mine'?schedule(v):ladder(v)}
       <details class="wc-rules"><summary>賽制與存檔</summary>
-        <p>各組 5 隊單循環，前兩名晉級。八強起單敗淘汰。每場結算自動存檔，中途離場須重打當場。出局後會模擬至冠軍出爐。</p>
-        <p>戰績相同時，依序比較同戰績隊伍間的對戰勝場、每出局失分（低者優先）、全組得失分差，再抽籤。</p>
-        <p>預賽與八強採 5 局差 15 分、7 局差 10 分提前結束。延長賽從二壘有人開始。我方固定先攻，投手沿用遊戲體力制。</p>
-        <p>可選原有 8 國，另 12 隊採模擬陣容。比賽計入任務與養成，與征途星數分開。</p>
+        <ul>
+          <li>每組前兩名晉級，八強起單敗淘汰</li>
+          <li>同戰績：對戰勝場 → 每出局失分 → 得失分差 → 抽籤</li>
+          <li>提前結束：5 局差 15 分、7 局差 10 分（四強前）</li>
+          <li>延長賽從二壘有人開始</li>
+          <li>中途離開要重打該場</li>
+        </ul>
       </details></section>`;
   }
   function select(key,p){

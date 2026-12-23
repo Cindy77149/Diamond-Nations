@@ -829,5 +829,5 @@ function renderTeamCombos(){
     list.appendChild(row);
   }
   const note=box.querySelector('.combo-note');
-  if(note)note.textContent='只計算正式出賽名單，對手不套用。所有組合合計最多 +'+COMBO_CAP+'%。';
+  if(note)note.textContent='合計最多 +'+COMBO_CAP+'%';
 }
