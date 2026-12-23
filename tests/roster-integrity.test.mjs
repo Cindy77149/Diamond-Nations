@@ -1429,3 +1429,38 @@ test('the opponent pinch-runs once, with a clearly faster bench player',()=>{
     closeGame();
   `);
 });
+
+test('line score and pitching lines add up to the final score',()=>{
+  matchCase(`
+    for(let n=0;n<25;n++){
+      startGame(opp);stopSimulation();
+      const real=endGame;endGame=()=>{gs.done=true;};
+      for(let i=0;!gs.done&&i<3000;i++)simNext();
+      endGame=real;
+      const sum=a=>Array.from(a,x=>x??0).reduce((x,y)=>x+y,0);
+      const [mine,theirs]=gs.lineScore;
+      assert.equal(sum(mine),gs.scores[0]);assert.equal(sum(theirs),gs.scores[1]);
+      assert.equal(mine.length,gs.inning);
+      assert.ok(Array.from(mine).every(Number.isInteger),'every top half has a number');
+      const total=key=>sum(gs.myPitchers.map(p=>p[key]));
+      assert.equal(total('ra'),gs.scores[1]);
+      assert.equal(total('hitsAllowed'),gs.stats.oppH);
+      assert.equal(total('bb'),gs.stats.oppBB);
+      assert.equal(total('k'),gs.stats.myK);
+      assert.equal(total('outsRec'),gs.defensiveOuts[0]);
+      gs=null;
+    }
+    assert.equal(inningsPitched(16),'5.1');assert.equal(inningsPitched(),'0.0');
+  `);
+});
+
+test('a home team that does not bat in the ninth shows X',()=>{
+  matchCase(`
+    startGame(opp);stopSimulation();
+    Object.assign(gs,{lineScore:[[0,0,0,0,0,0,0,0,0],[1,0,0,0,0,0,0,2]],scores:[0,3]});
+    renderLineScore();
+    const row=el('gr-line').children[0].children[3].children.map(c=>c.textContent);
+    assert.equal(row.slice(1).join(' '),'1 0 0 0 0 0 0 2 X 3 '+gs.stats.oppH);
+    gs=null;
+  `);
+});
