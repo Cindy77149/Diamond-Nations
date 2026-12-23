@@ -314,7 +314,7 @@ function mkSlot(leftLbl,p,type,idx){
     const penalty=getPositionPenalty(p,effectiveType,actualIdx);
     slot.style.border=`1.5px solid ${rs.bd}`;
     slot.style.borderLeft=`4px solid ${rs.bd}`;
-    body.innerHTML=`${getPoseSVG(p,20)}<div class="sl-inf" style="cursor:pointer"><div class="sl-name-wrap"><div class="sl-nm">${flagIcon(p.nat,{width:15})} ${cardLabel(p)}</div><span class="sl-poschip">${posStr(p)}</span></div><div class="sl-sb">${p.en}${p.year?'・'+p.year:''}${penalty>0?` · 錯位 -${penalty}`:''}</div></div><span class="sl-ovr" style="color:${rs.c}">${effOvr}</span><span class="sl-rar" style="background:${rs.bg};color:${rs.c};border:1px solid ${rs.bd}">${rs.lbl}</span><span class="sl-rm">✕</span>`;
+    body.innerHTML=`${getPoseSVG(p,20)}<div class="sl-inf" style="cursor:pointer"><div class="sl-name-wrap"><div class="sl-nm">${flagIcon(p.nat,{width:15})} ${cardLabel(p)}</div><span class="sl-poschip">${posStr(p)}</span></div><div class="sl-sb">${p.en}${p.year?'・'+p.year:''}${penalty>0?` · 錯位 -${penalty}`:''}</div></div><span class="sl-ovr" style="--ovr-d:${p.rar==='x'?'#e6a566':rs.c};--ovr-l:${rs.dk}">${effOvr}</span><span class="sl-rar" style="background:${rs.bg};color:${rs.c};border:1px solid ${rs.bd}">${rs.lbl}</span><span class="sl-rm">✕</span>`;
     body.querySelector('.sl-inf').onclick=(e)=>{e.stopPropagation();showDetail(p,buildTeamDetailContext(detailType,actualIdx));};
     body.querySelector('.sl-rm').onclick=(e)=>{
       e.stopPropagation();
@@ -368,7 +368,7 @@ function renderDefenseField(container){
           <div class="def-pos-name">${cardLabel(player)}</div>
           <div class="def-pos-meta">
             ${getPoseSVG(player,16)}
-            <span class="def-pos-ovr" style="color:${rs.c}">${effOvr}</span>
+            <span class="def-pos-ovr" style="color:${rs.dk}">${effOvr}</span>
             <span class="def-pos-rar" style="background:${rs.bg};color:${rs.c};border:1px solid ${rs.bd}">${rs.lbl}</span>
           </div>
           ${penalty>0?`<div class="def-pos-penalty">錯位 -${penalty}</div>`:''}

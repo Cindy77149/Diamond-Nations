@@ -383,7 +383,7 @@ function renderMatchSetup(){
     const ehdr=document.getElementById('era-header');
     if(ehdr&&curEra)ehdr.innerHTML=`<div class="era-header"><div class="era-champ-flag">${champTeam?flagIcon(champTeam.flag,{width:34}):uiIcon('trophy',{className:'trophy-icon'})}</div><div class="era-info"><div class="era-title">${curEra.label}</div>${champTeam&&champTeam.mvp?`<div class="era-mvp icon-label">${uiIcon('medal')}當屆 MVP：${champTeam.mvp}</div>`:''}</div></div>`;
     const stageNote=document.getElementById('match-stage-note');
-    if(stageNote&&curEra)stageNote.textContent=`${curEra.year} 年 · 每隊首勝另得 ${FIRST_CLEAR_GEMS} 寶石，累積星數可回主頁開寶箱`;
+    if(stageNote&&curEra)stageNote.innerHTML=`每隊首勝 ${uiIcon('gem',{className:'currency-icon'})} ${FIRST_CLEAR_GEMS}`;
   }
 
   const ol=document.getElementById('opp-list');
@@ -402,12 +402,16 @@ function renderMatchSetup(){
       const oppRoster=oppPreview.roster;
       const rosterKey=getMatchRosterKey(opp);
       const expanded=expandedMatchRosterKey===rosterKey;
-      const starterPreview=oppRoster.starters.slice(0,4).map(player=>cleanName(player.name)).join(' · ');
       const row=document.createElement('div');
       row.className='opp-row'+(cleared?' cleared':'');
-      const champBadge=opp.champion?`<span class="champ-tag icon-label">${uiIcon('trophy')}冠軍</span>`:'';
-      const keyPlayers=oppRoster.starters.slice(0,2).map(player=>cleanName(player.name)).join(' · ');
-      row.innerHTML=`<div class="opp-flag">${flagIcon(opp.flag,{width:28})}</div><div class="opp-inf"><div style="display:flex;align-items:center;gap:5px"><div class="opp-nm">${opp.name}</div>${champBadge}${buildJourneyStarsMarkup(bestStars)}</div><div class="opp-sb">${opp.desc}</div><div class="opp-sb" style="margin-top:4px">${keyPlayers}</div><div class="opp-roster-box"><div class="opp-roster-line"><span class="opp-roster-tag">先發</span><span class="opp-roster-copy">${starterPreview||'依年度名單自動組成'}</span></div><div class="opp-roster-meta">打線 ${oppPreview.batOvr} · 先發 ${oppPreview.pitOvr} · 替補 ${oppRoster.bench.length} 人 · 牛棚 ${oppRoster.bullpen.length} 人</div><button class="opp-roster-toggle" type="button">${expanded?'收起名單':'看完整名單'}</button>${expanded?`<div class="opp-roster-detail"><div class="opp-roster-sec"><div class="opp-roster-sec-title">先發 9 人</div><div class="opp-roster-list">${oppRoster.starters.map(player=>`<span>${cleanName(player.name)}</span>`).join('')}</div></div><div class="opp-roster-sec"><div class="opp-roster-sec-title">替補</div><div class="opp-roster-list">${oppRoster.bench.length?oppRoster.bench.map(player=>`<span>${cleanName(player.name)}</span>`).join(''):'<span>無</span>'}</div></div><div class="opp-roster-sec"><div class="opp-roster-sec-title">先發輪值</div><div class="opp-roster-list">${oppRoster.rotation.length?oppRoster.rotation.map(player=>`<span>${cleanName(player.name)}</span>`).join(''):'<span>無</span>'}</div></div><div class="opp-roster-sec"><div class="opp-roster-sec-title">牛棚</div><div class="opp-roster-list">${oppRoster.bullpen.length?oppRoster.bullpen.map(player=>`<span>${cleanName(player.name)}</span>`).join(''):'<span>無</span>'}</div></div></div>`:''}</div></div><div style="text-align:right;flex-shrink:0"><div class="opp-str" style="color:${dc}">${oppPreview.overall}</div><div style="font-size:11.5px;color:${dc}">戰力差 ${diffTxt}</div></div><div class="opp-arr">›</div>`;
+      row.innerHTML=`<div class="opp-flag">${flagIcon(opp.flag,{width:34})}</div>
+        <div class="opp-inf">
+          <div class="opp-top"><span class="opp-nm">${opp.name}</span>${opp.champion?`<span class="champ-tag icon-label">${uiIcon('trophy')}冠軍</span>`:''}${cleared?buildJourneyStarsMarkup(bestStars):''}</div>
+          <div class="opp-sb">打線 ${oppPreview.batOvr}　先發 ${oppPreview.pitOvr}</div>
+        </div>
+        <button class="opp-roster-toggle" type="button" aria-expanded="${expanded}">${expanded?'收起':'名單'}</button>
+        <div class="opp-power" style="color:${dc}"><b class="opp-str">${oppPreview.overall}</b><small>${diffTxt}</small></div>
+        ${expanded?rosterDetailHTML(oppRoster):''}`;
       row.querySelector('.opp-roster-toggle')?.addEventListener('click',e=>{
         e.stopPropagation();
         toggleMatchRoster(rosterKey);
@@ -437,13 +441,12 @@ function renderMatchSetup(){
       const oppRoster=oppPreview.roster;
       const rosterKey=getMatchRosterKey({...opp,_challengeType:'dynasty'});
       const expanded=expandedMatchRosterKey===rosterKey;
-      const starterPreview=oppRoster.starters.slice(0,3).map(player=>cleanName(player.name)).join(' · ');
-      const card=document.createElement('button');
-      card.type='button';
-      card.className='dynasty-card'+(cleared?' cleared':'');
+      const card=document.createElement('div');
+      card.tabIndex=0;
+      card.setAttribute('role','button');
+      card.onkeydown=e=>{if(e.target===card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();card.click();}};
+      card.className='dynasty-card'+(cleared?' cleared':'')+(expanded?' open':'');
       card.innerHTML=`
-        ${cleared?`<div class="dynasty-medal" aria-hidden="true"><div class="dynasty-medal-core">${uiIcon('trophy',{className:'trophy-icon'})}</div></div>`:''}
-        <div class="dynasty-status ${cleared?'cleared':'pending'}">${cleared?'已擊敗':'未擊敗'}</div>
         <div class="dynasty-head">
           <div>
             <div class="dynasty-year">${opp._eraYear}</div>
@@ -451,17 +454,12 @@ function renderMatchSetup(){
           </div>
           <div class="dynasty-flag">${flagIcon(opp.flag,{width:28})}</div>
         </div>
-        <div class="opp-roster-box dynasty-roster-box">
-          <div class="opp-roster-line"><span class="opp-roster-tag">先發</span><span class="opp-roster-copy">${starterPreview||'依年度名單自動組成'}</span></div>
-          <div class="opp-roster-meta">打線 ${oppPreview.batOvr} · 先發 ${oppPreview.pitOvr} · 替補 ${oppRoster.bench.length} 人 · 牛棚 ${oppRoster.bullpen.length} 人</div>
-          <button class="opp-roster-toggle dynasty" type="button">${expanded?'收起名單':'看完整名單'}</button>
-          ${expanded?`<div class="opp-roster-detail"><div class="opp-roster-sec"><div class="opp-roster-sec-title">先發 9 人</div><div class="opp-roster-list">${oppRoster.starters.map(player=>`<span>${cleanName(player.name)}</span>`).join('')}</div></div><div class="opp-roster-sec"><div class="opp-roster-sec-title">替補</div><div class="opp-roster-list">${oppRoster.bench.length?oppRoster.bench.map(player=>`<span>${cleanName(player.name)}</span>`).join(''):'<span>無</span>'}</div></div><div class="opp-roster-sec"><div class="opp-roster-sec-title">先發輪值</div><div class="opp-roster-list">${oppRoster.rotation.length?oppRoster.rotation.map(player=>`<span>${cleanName(player.name)}</span>`).join(''):'<span>無</span>'}</div></div><div class="opp-roster-sec"><div class="opp-roster-sec-title">牛棚</div><div class="opp-roster-list">${oppRoster.bullpen.length?oppRoster.bullpen.map(player=>`<span>${cleanName(player.name)}</span>`).join(''):'<span>無</span>'}</div></div></div>`:''}
+        <div class="dynasty-line"><b class="dynasty-str">${oppPreview.overall}</b><span>打線 ${oppPreview.batOvr}<br>先發 ${oppPreview.pitOvr}</span></div>
+        <div class="dynasty-foot">
+          <span class="dynasty-tag ${cleared?'done':''}">${cleared?'已擊敗':`${uiIcon('gem',{className:'currency-icon'})} 150`}</span>
+          <button class="opp-roster-toggle dynasty" type="button" aria-expanded="${expanded}">${expanded?'收起':'名單'}</button>
         </div>
-        <div class="dynasty-meta">
-          <div class="dynasty-str">OVR ${oppPreview.overall}</div>
-          <div class="dynasty-tag ${cleared?'done':''}">${cleared?'首通完成':`首通獎勵 150 ${uiIcon('gem',{className:'currency-icon'})}`}</div>
-        </div>
-      `;
+        ${expanded?rosterDetailHTML(oppRoster):''}`;
       card.querySelector('.opp-roster-toggle')?.addEventListener('click',e=>{
         e.stopPropagation();
         toggleMatchRoster(rosterKey);
@@ -470,6 +468,11 @@ function renderMatchSetup(){
       dg.appendChild(card);
     });
   }
+}
+function rosterDetailHTML(roster){
+  return '<div class="opp-roster-detail">'+[['先發',roster.starters],['替補',roster.bench],['輪值',roster.rotation],['牛棚',roster.bullpen]]
+    .filter(([,players])=>players.length)
+    .map(([title,players])=>`<div><b>${title}</b><span>${players.map(player=>cleanName(player.name)).join('、')}</span></div>`).join('')+'</div>';
 }
 function startGame(opp){
   if(opp._challengeType==='wbc'&&!WBC2026.matches(opp))return;
@@ -1640,7 +1643,7 @@ function endGame(){
   document.getElementById('gr-banner').className='gr-banner '+(win?'win':'loss');
   document.getElementById('gr-score').textContent=s1+' : '+s2;
   const coachBonusSummary=formatCoachBonusSummary(gs.coachBonuses);
-  document.getElementById('gr-stats').innerHTML=`<div class="gr-row"><span>對手</span><span class="gr-val">${gs.opp.name}</span></div><div class="gr-row"><span>比分</span><span class="gr-val">${s1} : ${s2}</span></div>${isJourney&&win?`<div class="gr-row"><span>征途評價</span><span class="gr-val" style="color:#f0c030">${'★'.repeat(journeyStars)}${'☆'.repeat(Math.max(0,3-journeyStars))}</span></div><div class="gr-row"><span>最佳紀錄</span><span class="gr-val" style="color:#7ce28c">${'★'.repeat(bestJourneyStars)}${'☆'.repeat(Math.max(0,3-bestJourneyStars))}</span></div>`:''}<div class="gr-row"><span>安打</span><span class="gr-val">${gs.stats.myH} : ${gs.stats.oppH}</span></div><div class="gr-row"><span>全壘打</span><span class="gr-val">${gs.stats.myHR} : ${gs.stats.oppHR}</span></div><div class="gr-row"><span>奪三振</span><span class="gr-val">${gs.stats.myK} : ${gs.stats.oppK}</span></div><div class="gr-row"><span>保送</span><span class="gr-val">${gs.stats.myBB} : ${gs.stats.oppBB}</span></div>${coachBonusSummary?`<div class="gr-row"><span>教練加成</span><span class="gr-val" style="color:#d4a017">${coachBonusSummary}</span></div>`:''}${firstReward?`<div class="gr-row"><span>征途首勝</span><span class="gr-val icon-label" style="color:#7ce28c">+${firstReward} ${uiIcon('gem')}</span></div>`:''}${dynastyFirstClear?`<div class="gr-row"><span>王朝首通</span><span class="gr-val icon-label" style="color:#7ce28c">+150 ${uiIcon('gem')}</span></div>`:''}${totalReward>0?`<div class="gr-row"><span>獎勵合計</span><span class="gr-val icon-label" style="color:#f0c030">+${totalReward} ${uiIcon('gem')}</span></div>`:''}`;
+  document.getElementById('gr-stats').innerHTML=`<div class="gr-row"><span>對手</span><span class="gr-val">${gs.opp.name}</span></div>${isJourney&&win?`<div class="gr-row"><span>征途評價</span><span class="gr-val" style="color:#f0c030">${'★'.repeat(journeyStars)}${'☆'.repeat(Math.max(0,3-journeyStars))}</span></div><div class="gr-row"><span>最佳紀錄</span><span class="gr-val" style="color:#7ce28c">${'★'.repeat(bestJourneyStars)}${'☆'.repeat(Math.max(0,3-bestJourneyStars))}</span></div>`:''}<div class="gr-row"><span>全壘打</span><span class="gr-val">${gs.stats.myHR} : ${gs.stats.oppHR}</span></div><div class="gr-row"><span>奪三振</span><span class="gr-val">${gs.stats.myK} : ${gs.stats.oppK}</span></div><div class="gr-row"><span>保送</span><span class="gr-val">${gs.stats.myBB} : ${gs.stats.oppBB}</span></div>${coachBonusSummary?`<div class="gr-row"><span>教練加成</span><span class="gr-val" style="color:#d4a017">${coachBonusSummary}</span></div>`:''}${firstReward?`<div class="gr-row"><span>征途首勝</span><span class="gr-val icon-label" style="color:#7ce28c">+${firstReward} ${uiIcon('gem')}</span></div>`:''}${dynastyFirstClear?`<div class="gr-row"><span>王朝首通</span><span class="gr-val icon-label" style="color:#7ce28c">+150 ${uiIcon('gem')}</span></div>`:''}${totalReward>0?`<div class="gr-row"><span>獎勵合計</span><span class="gr-val icon-label" style="color:#f0c030">+${totalReward} ${uiIcon('gem')}</span></div>`:''}`;
   const box=document.getElementById('gr-box');
   if(box&&gs.myBatters){
     const rows=gs.myBox.filter(b=>b.pa>0).map(b=>{

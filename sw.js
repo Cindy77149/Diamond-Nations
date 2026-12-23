@@ -1,4 +1,4 @@
-const CACHE = 'diamond-nations-v127-look-v130-ios-188-less-text';
+const CACHE = 'diamond-nations-v127-look-v130-ios-189-growth-tab';
 const ASSETS = [
   './icons/players/tw_pitcher.webp',
   './icons/players/tw_batter.webp',
