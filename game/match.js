@@ -903,6 +903,36 @@ function resolveDoublePlay(infield=false){
   if(!gs.bases[2]){gs.bases[2]=gs.bases[1];gs.bases[1]=null;}
   return {scored};
 }
+// 安打時跑者能不能比基本推進多跑一個壘包：看速度，兩出局時提早起跑所以更容易。
+// 基準（速度 70）接近真實棒球：一安二壘回本壘 55%、一安一壘上三壘 25%、二安一壘回本壘 40%。
+const EXTRA_BASE={secondHome:.55,firstThird:.25,firstHome:.40,perSpeed:.01,twoOuts:.12};
+function extraBaseChance(kind,runner){
+  const p=EXTRA_BASE[kind]+((runner?.speed??70)-70)*EXTRA_BASE.perSpeed+(gs.outs===2?EXTRA_BASE.twoOuts:0);
+  return Math.max(.05,Math.min(.95,p));
+}
+// 一到三壘安打的跑壘。由前往後處理，後方跑者不會超過前方跑者。回傳得分數與多跑一壘得分的跑者。
+function advanceOnHit(bases,batter){
+  const [first,second,third]=gs.bases;
+  const next=[null,null,null];
+  const hustle=[];
+  let scored=third?1:0;
+  if(second){
+    if(bases>=2)scored++;
+    else if(Math.random()<extraBaseChance('secondHome',second)){scored++;hustle.push(second.name);}
+    else next[2]=second;
+  }
+  if(first){
+    if(bases===3)scored++;
+    else if(bases===2){
+      if(Math.random()<extraBaseChance('firstHome',first)){scored++;hustle.push(first.name);}
+      else next[2]=first;
+    }else if(!next[2]&&Math.random()<extraBaseChance('firstThird',first))next[2]=first;
+    else next[1]=first;
+  }
+  next[bases-1]={...batter};
+  gs.bases=next;
+  return {scored,hustle};
+}
 function resolveSacrificeBunt(){
   gs.outs++;
   const [first,second]=gs.bases;
@@ -1027,6 +1057,7 @@ function simNext(action='auto'){
   const batter=getCurBatter(isTop);
   const pitcher=getCurPitcher(isTop);
   let scored=0;
+  let hustle=[];
   const countsAsAtBat=!['bb','sh','sf'].includes(t);
   batter.pa=(batter.pa||0)+1;
   pitcher.faced++;
@@ -1076,18 +1107,15 @@ function simNext(action='auto'){
   }else{
     batter.h++;
     if(isTop)gs.stats.myH++;else gs.stats.oppH++;
-    const adv=t==='hr'?4:t==='h3'?3:t==='h2'?2:1;
-    for(let i=2;i>=0;i--)if(gs.bases[i]&&i+adv>=3)scored++;
     if(t==='hr'){
-      scored++;
+      scored=1+gs.bases.filter(Boolean).length;
       gs.bases=[null,null,null];
       batter.hr++;
       if(isTop)gs.stats.myHR++;else gs.stats.oppHR++;
     }else{
-      const nb=[null,null,null];
-      nb[adv-1]={...batter};
-      for(let i=2;i>=0;i--)if(gs.bases[i]&&i+adv<3)nb[i+adv]=gs.bases[i];
-      gs.bases=nb;
+      const run=advanceOnHit(t==='h3'?3:t==='h2'?2:1,batter);
+      scored=run.scored;
+      hustle=run.hustle;
     }
     batter.rbi+=scored;
   }
@@ -1098,6 +1126,7 @@ function simNext(action='auto'){
   if(t==='k')pitcher.k=(pitcher.k||0)+1;
   let logTxt=`${batter.name} ${TXTS[t]}`;
   if(scored>0)logTxt+=`・${scored}分得分！`;
+  if(hustle.length)logTxt+=`（${hustle.map(cleanName).join('、')} 多跑一壘得分）`;
   addGameLog(logTxt,t==='hr'?'hr':isOut?'out':'hit');
   document.getElementById('gs-s1').textContent=gs.scores[0];
   document.getElementById('gs-s2').textContent=gs.scores[1];
