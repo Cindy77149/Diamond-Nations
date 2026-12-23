@@ -8,10 +8,10 @@ const MATCH = fs.readFileSync(path.resolve(import.meta.dirname, '..', 'game/matc
 const LOGIC = MATCH.slice(MATCH.indexOf('const EXTRA_BASE='), MATCH.indexOf('function resolveSacrificeBunt('));
 const run = (name, speed = 70) => ({ name, speed });
 
-function hit(bases, onBase, { roll = 0, outs = 0 } = {}) {
+function hit(bases, onBase, { roll = 0, outs = 0, running = false } = {}) {
   const math = Object.create(Math, { random: { value: () => roll } });
   const context = { Math: math, gs: { bases: onBase, outs } };
-  vm.runInNewContext(LOGIC + ';result=advanceOnHit(' + bases + ',{name:"B"});', context);
+  vm.runInNewContext(LOGIC + ';result=advanceOnHit(' + bases + ',{name:"B"},' + running + ');', context);
   return {
     scored: context.result.scored,
     hustle: Array.from(context.result.hustle),
@@ -51,4 +51,11 @@ test('speed and two outs raise the chance within limits', () => {
     assert.ok(chance(kind, 70, 2) > chance(kind, 70, 1));
     assert.ok(chance(kind, 0) >= .05 && chance(kind, 200, 2) <= .95);
   }
+});
+
+test('hit-and-run sends the runner from first without a roll, unless blocked', () => {
+  const sent = { roll: .99, running: true };
+  assert.deepEqual(hit(1, [run('F'), null, null], sent).bases, ['B', null, 'F']);
+  assert.deepEqual(hit(2, [run('F'), null, null], sent), { scored: 1, hustle: ['F'], bases: [null, 'B', null] });
+  assert.deepEqual(hit(1, [run('F'), run('S'), null], sent).bases, ['B', 'F', 'S']);
 });
