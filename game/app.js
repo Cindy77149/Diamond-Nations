@@ -2410,13 +2410,15 @@ function renderTrainDirections(panel,card,picked=cardTrain(card)){
   const cost=cardGrowth(card).level>1?TRAIN_CHANGE_COST:0;
   const box=panel.querySelector('.train-dirs');
   if(!box)return;
-  const shown=trainedCard(card,cardGrowth(card).xp,cardStars(card),picked);
+  const growth=cardGrowth(card);
+  const shown=trainedCard(card,growth.xp,cardStars(card),picked);
   box.innerHTML=`
     <div class="train-dir-row" role="group" aria-label="培養方向">${Object.entries(group).map(([id,dir])=>
       `<button type="button" class="train-dir" data-dir="${id}" aria-pressed="${id===picked}">${dir.name}</button>`).join('')}</div>
     <div class="train-stats">${(card.pit?P_STATS:B_STATS).map((stat,n)=>{
-      const value=getAbilityValue(shown,n),gain=group[picked].gain[n];
-      return `<div class="train-stat${gain?'':' off'}"><span>${stat.zh}</span><i><em style="width:${value}%"></em></i><b>${value}</b><u>${value>=99?'MAX':gain?'+'+gain:''}</u></div>`;
+      // 右邊是升下一級後的數值，已計入 99 上限
+      const value=getAbilityValue(shown,n),gain=group[picked].gain[n],next=Math.min(99,value+gain);
+      return `<div class="train-stat${gain?'':' off'}"><span>${stat.zh}</span><i><em style="width:${value}%"></em></i><b>${value}</b><u>${value>=99?'MAX':gain&&!growth.complete?'→ '+next:''}</u></div>`;
     }).join('')}</div>
     ${picked===current?'':`<button type="button" class="train-save icon-label">改為${group[picked].name}${cost?' '+uiIcon('gem',{className:'currency-icon'})+' '+cost:''}</button>`}`;
   box.querySelectorAll('.train-dir').forEach(btn=>{
@@ -2459,7 +2461,7 @@ function renderCardTraining(card){
         <li>出賽 +${TRAINING.appearance} XP，贏球再 +${TRAINING.win}</li>
         <li>重點培養（1 人）每場再 +${TRAINING.focus}，沒上場也有</li>
         <li>每突破 1 星，等級上限 +${TRAINING.levelsPerStar}、技能 +${BREAKTHROUGH.skillPerStar}%，最高 ★${BREAKTHROUGH.maxStars}</li>
-        <li>重複卡：+1 星和 1 個同稀有度碎片，滿星改給寶石</li>
+        <li>重複卡：1 個同稀有度碎片，再 +1 星（滿星改給寶石）</li>
       </ul>
       <p>目前碎片：${['x','h','l','r','c'].map(r=>RAR[r].lbl+' '+shardCount(r)).join('　')}</p></details>
   `;

@@ -1585,3 +1585,23 @@ test('nothing outside the pack and scout pickers spends gems on one tap',()=>{
     assert.equal(ran,1);
   `);
 });
+
+test('growth tab numbers match every card at every level, capped at 99',()=>{
+  game()(`
+    const bad=[];
+    for(const card of ALL_PLAYERS){
+      const size=card.pit?5:6;
+      for(const [id,dir] of Object.entries(TRAIN_DIRECTIONS[trainGroup(card)])){
+        for(const [stars,xp] of [[0,0],[0,40],[0,400],[5,2050]]){
+          const steps=cardGrowth({xp,stars}).level-1,trained=trainedCard(card,xp,stars,id);
+          for(let i=0;i<size;i++){
+            const want=Math.min(99,getAbilityValue(card,i)+steps*dir.gain[i]);
+            if(getAbilityValue(trained,i)!==want)bad.push([card.name,id,xp,i]);
+          }
+          if(trained.ovr!==Math.min(99,card.ovr+steps))bad.push([card.name,id,xp,'ovr']);
+        }
+      }
+    }
+    assert.deepEqual(bad.length,0,JSON.stringify(bad.slice(0,3)));
+  `);
+});
