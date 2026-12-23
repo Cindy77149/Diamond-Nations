@@ -48,13 +48,27 @@
     });
   }
 
+  // 腳本要依序執行，但可以同時下載；先預載，後面的 loadScript 就不用一支一支等網路。
+  function preloadScripts() {
+    for (const src of SCRIPT_ORDER) {
+      const link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'script';
+      link.href = src;
+      document.head.appendChild(link);
+    }
+  }
+
   async function boot() {
     ensureBootSplash();
+    preloadScripts();
+    const dataReady = window.loadStaticGameData();
+    dataReady.catch(() => {}); // 錯誤在下面 await 時處理
     try {
       setBootText('正在連接資料來源...');
       await loadScript(SCRIPT_ORDER[0]);
       document.getElementById('boot-splash-icon').innerHTML = window.uiIcon('ball', { size: 42 });
-      await window.loadStaticGameData();
+      await dataReady;
       for (const src of SCRIPT_ORDER.slice(1)) {
         setBootText('正在載入 ' + src.replace(/\?.*$/, '') + ' ...');
         await loadScript(src);

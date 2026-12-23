@@ -76,8 +76,8 @@ uvicorn main:app --reload
 `data-loader.js` 負責：
 
 - 透過 `async/await` 載入所有靜態資料
-- 優先嘗試 `/api/data/{resource}`
-- 若 API 失敗，再退回 `/data/{resource}.json`
+- 本機（localhost）優先嘗試 `/api/data/{resource}`，失敗再退回 `/data/{resource}.json`
+- 正式站是純靜態網站，順序相反，先讀 `/data/{resource}.json`
 - 將資料寫到全域變數，例如：
   - `window.RAW_ALL_PLAYERS`
   - `window.RAW_NATIONS`
