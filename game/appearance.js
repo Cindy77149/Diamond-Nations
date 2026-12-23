@@ -175,11 +175,11 @@
   };
 
   const TONE_FILTERS = {
-    warm: 'sepia(0.16) saturate(1.18) brightness(0.98) contrast(1.04)',
-    cool: 'hue-rotate(-8deg) saturate(1.08) brightness(1.03) contrast(1.04)',
-    vintage: 'sepia(0.32) contrast(1.06) brightness(0.97) saturate(0.88)',
-    vivid: 'saturate(1.26) contrast(1.08)',
-    neon: 'contrast(1.12) saturate(1.34) hue-rotate(-14deg) brightness(1.04)',
+    warm: 'sepia(0.08) saturate(1.12) brightness(1.03) contrast(1.02)',
+    cool: 'saturate(0.94) brightness(1.04) contrast(1.05) hue-rotate(-4deg)',
+    vintage: 'sepia(0.2) saturate(0.96) contrast(1.06) brightness(1.01)',
+    vivid: 'saturate(1.22) contrast(1.07)',
+    neon: 'saturate(1.24) contrast(1.1) brightness(1.04)',
   };
 
   function normalizePlayerLook(raw) {
@@ -320,147 +320,156 @@
     const stage = cleanLook.stage || '';
     if (!backdrop && !stage) return '';
 
-    const defs = [];
+    const uid = ++_svgUid;
+    const id = name => `pf-${name}-${uid}`;
+    const defs = [
+      `<filter id="${id('glow')}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="7"/></filter>`,
+      `<filter id="${id('soft')}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.4"/></filter>`,
+    ];
+    const glow = `filter="url(#${id('glow')})"`;
+    const soft = `filter="url(#${id('soft')})"`;
     const layers = [];
+    const ring = (n, fn) => Array.from({ length: n }, (_, i) => fn((i / n) * Math.PI * 2, i)).join('');
+    const pt = (cx, cy, r, a) => `${r1(cx + Math.cos(a) * r)},${r1(cy + Math.sin(a) * r)}`;
+    const sparkle = (x, y, r, color) =>
+      `<circle cx="${x}" cy="${y}" r="${r1(r * 1.3)}" fill="${color}" opacity="0.55" ${soft}/>` +
+      `<path d="M${x} ${r1(y - r)} Q${r1(x + r * 0.16)} ${r1(y - r * 0.16)} ${r1(x + r)} ${y} Q${r1(x + r * 0.16)} ${r1(y + r * 0.16)} ${x} ${r1(y + r)} Q${r1(x - r * 0.16)} ${r1(y + r * 0.16)} ${r1(x - r)} ${y} Q${r1(x - r * 0.16)} ${r1(y - r * 0.16)} ${x} ${r1(y - r)} Z" fill="#fffbea"/>`;
 
-    // 1. Full-body card backdrop emblem (behind torso/shoulders on 384x480 canvas)
+    // 1. Backdrop behind the whole body: soft glow underlay + crisp gradient top layer, no dashed strokes
     if (backdrop === 'diamond') {
-      const gid = 'pf-bd-' + (++_svgUid);
-      defs.push(`<linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde68a" stop-opacity="0.92"/><stop offset="50%" stop-color="#d4a017" stop-opacity="0.72"/><stop offset="100%" stop-color="#92630a" stop-opacity="0.88"/></linearGradient>`);
+      defs.push(
+        `<linearGradient id="${id('dg')}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff1b8"/><stop offset="50%" stop-color="#e2b13c"/><stop offset="100%" stop-color="#9a6a12"/></linearGradient>`,
+        `<radialGradient id="${id('df')}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#f7d774" stop-opacity="0.30"/><stop offset="100%" stop-color="#f7d774" stop-opacity="0"/></radialGradient>`
+      );
+      const base = (x, y) => `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" rx="2" transform="rotate(45 ${x} ${y})" fill="#fffdf5" stroke="#c99a2e" stroke-width="1.6"/>`;
       layers.push(
-        `<g>` +
-        `<polygon points="192,98 334,244 192,390 50,244" fill="rgba(12,24,46,0.28)" stroke="url(#${gid})" stroke-width="5" stroke-linejoin="round"/>` +
-        `<polygon points="192,118 314,244 192,370 70,244" fill="none" stroke="url(#${gid})" stroke-width="2" stroke-dasharray="10 6" opacity="0.82"/>` +
-        `<polygon points="192,88 202,98 192,108 182,98" fill="#fef08a" stroke="#713f12" stroke-width="1.5"/>` +
-        `<polygon points="334,234 344,244 334,254 324,244" fill="#fef08a" stroke="#713f12" stroke-width="1.5"/>` +
-        `<polygon points="192,380 202,390 192,400 182,390" fill="#fef08a" stroke="#713f12" stroke-width="1.5"/>` +
-        `<polygon points="50,234 60,244 50,254 40,244" fill="#fef08a" stroke="#713f12" stroke-width="1.5"/>` +
-        `</g>`
+        `<polygon points="192,92 340,244 192,396 44,244" fill="url(#${id('df')})"/>` +
+        `<polygon points="192,92 340,244 192,396 44,244" fill="none" stroke="#f5c84c" stroke-width="10" opacity="0.45" ${glow}/>` +
+        `<polygon points="192,92 340,244 192,396 44,244" fill="none" stroke="url(#${id('dg')})" stroke-width="3.2" stroke-linejoin="round"/>` +
+        `<polygon points="192,112 320,244 192,376 64,244" fill="none" stroke="#fff4c8" stroke-width="1" opacity="0.55"/>` +
+        base(192, 92) + base(340, 244) + base(44, 244)
       );
     } else if (backdrop === 'speed_lines') {
-      const rays = [
-        [192, 240, 26, 98, 6.5, '#fde047', 0.85],
-        [192, 240, 358, 98, 6.5, '#fde047', 0.85],
-        [192, 240, 14, 184, 5.0, '#38bdf8', 0.78],
-        [192, 240, 370, 184, 5.0, '#38bdf8', 0.78],
-        [192, 240, 22, 294, 5.5, '#ffffff', 0.74],
-        [192, 240, 362, 294, 5.5, '#ffffff', 0.74],
-        [192, 240, 62, 372, 4.5, '#fde047', 0.72],
-        [192, 240, 322, 372, 4.5, '#fde047', 0.72],
-        [192, 240, 96, 56, 4.0, '#ffffff', 0.72],
-        [192, 240, 288, 56, 4.0, '#ffffff', 0.72],
-      ];
-      const raySvg = rays.map(([x0, y0, x1, y1, sw, col, op]) => {
-        const sx = r1(x0 + (x1 - x0) * 0.34);
-        const sy = r1(y0 + (y1 - y0) * 0.34);
-        return `<line x1="${sx}" y1="${sy}" x2="${x1}" y2="${y1}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" opacity="${op}"/>`;
-      }).join('');
-      layers.push(`<g>${raySvg}</g>`);
+      defs.push(`<radialGradient id="${id('sl')}" cx="192" cy="236" r="250" gradientUnits="userSpaceOnUse"><stop offset="45%" stop-color="#ffffff" stop-opacity="0"/><stop offset="72%" stop-color="#ffffff" stop-opacity="0.2"/><stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.34"/></radialGradient>`);
+      const rays = ring(24, (a, i) => {
+        const w = 0.01 + (i % 3) * 0.006;
+        return `<polygon points="${pt(192, 236, 110, a)} ${pt(192, 236, 236, a - w)} ${pt(192, 236, 236, a + w)}"/>`;
+      });
+      layers.push(`<g fill="url(#${id('sl')})">${rays}</g>`);
     } else if (backdrop === 'wings') {
-      const gid = 'pf-bw-' + (++_svgUid);
-      defs.push(`<linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff7c2"/><stop offset="52%" stop-color="#f5bd27"/><stop offset="100%" stop-color="#b47506"/></linearGradient>`);
+      defs.push(
+        `<linearGradient id="${id('wg')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fffbe6"/><stop offset="45%" stop-color="#f6cf5a"/><stop offset="100%" stop-color="#b9800f"/></linearGradient>`
+      );
       const makeWing = sign => {
         const wx = x => r1(192 + sign * x);
+        const feather = (len, y0, y1, w) =>
+          `<path d="M${wx(30)} ${y0} C${wx(30 + len * 0.45)} ${y0 - w} ${wx(30 + len * 0.85)} ${y1 - w * 0.6} ${wx(30 + len)} ${y1} C${wx(30 + len * 0.8)} ${y1 + w * 0.5} ${wx(30 + len * 0.4)} ${y0 + w * 0.7} ${wx(30)} ${y0 + w * 0.9} Z"/>`;
+        const shape = feather(168, 200, 112, 30) + feather(160, 214, 152, 26) + feather(142, 228, 192, 22) + feather(116, 242, 232, 17) + feather(86, 254, 268, 13);
         return (
-          `<path d="M${wx(26)} 228 C${wx(72)} 188 ${wx(126)} 150 ${wx(170)} 146 C${wx(152)} 178 ${wx(124)} 198 ${wx(96)} 210 C${wx(128)} 206 ${wx(154)} 200 ${wx(168)} 196 C${wx(146)} 226 ${wx(114)} 242 ${wx(82)} 250 C${wx(112)} 250 ${wx(138)} 248 ${wx(152)} 246 C${wx(128)} 272 ${wx(90)} 284 ${wx(44)} 286 Z" fill="url(#${gid})" stroke="#543304" stroke-width="2.6" stroke-linejoin="round" opacity="0.92"/>` +
-          `<path d="M${wx(54)} 226 C${wx(92)} 202 ${wx(126)} 178 ${wx(152)} 164 M${wx(58)} 250 C${wx(94)} 238 ${wx(124)} 224 ${wx(146)} 214" fill="none" stroke="#fffbeb" stroke-width="2.2" stroke-linecap="round" opacity="0.72"/>`
+          `<g fill="#f5c84c" opacity="0.55" ${glow}>${shape}</g>` +
+          `<g fill="url(#${id('wg')})" stroke="#8a5a08" stroke-width="1.3" stroke-linejoin="round">${shape}</g>`
         );
       };
-      layers.push(`<g>${makeWing(-1)}${makeWing(1)}</g>`);
+      layers.push(makeWing(-1) + makeWing(1));
     } else if (backdrop === 'flame_ring') {
-      const gid = 'pf-bf-' + (++_svgUid);
-      defs.push(`<linearGradient id="${gid}" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#dc2626"/><stop offset="52%" stop-color="#f97316"/><stop offset="100%" stop-color="#fde047"/></linearGradient>`);
+      defs.push(
+        `<radialGradient id="${id('fd')}" cx="50%" cy="50%" r="50%"><stop offset="55%" stop-color="#ff6a1a" stop-opacity="0"/><stop offset="78%" stop-color="#ff6a1a" stop-opacity="0.38"/><stop offset="100%" stop-color="#ff6a1a" stop-opacity="0"/></radialGradient>`,
+        `<linearGradient id="${id('ft')}" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#e2261c"/><stop offset="55%" stop-color="#ff8a1f"/><stop offset="100%" stop-color="#ffe27a"/></linearGradient>`
+      );
+      const tongues = ring(16, (a, i) => {
+        const deg = r1((a * 180) / Math.PI + 90);
+        const h = 26 + (i % 3) * 9;
+        const [x, y] = pt(192, 244, 124, a).split(',');
+        return `<path transform="translate(${x} ${y}) rotate(${deg})" d="M-9 4 C-10 -${r1(h * 0.4)} -2 -${r1(h * 0.7)} 0 -${h} C4 -${r1(h * 0.62)} 11 -${r1(h * 0.38)} 9 4 Z"/>`;
+      });
       layers.push(
-        `<g>` +
-        `<circle cx="192" cy="248" r="126" fill="none" stroke="url(#${gid})" stroke-width="10" opacity="0.82"/>` +
-        `<path d="M96 320 C52 276 58 206 94 166 C88 204 108 214 118 190 C124 148 152 106 192 78 C222 114 236 146 238 182 C254 168 268 150 278 134 C312 184 328 256 290 322 C280 286 266 266 248 252 C240 296 218 336 192 356 C164 334 142 296 134 256 C118 272 106 294 96 320 Z" fill="url(#${gid})" opacity="0.42"/>` +
-        `<circle cx="192" cy="248" r="110" fill="none" stroke="#fef08a" stroke-width="2.5" stroke-dasharray="16 12" opacity="0.75"/>` +
-        `</g>`
+        `<circle cx="192" cy="244" r="150" fill="url(#${id('fd')})"/>` +
+        `<g fill="#ff7a1a" opacity="0.65" ${glow}>${tongues}</g>` +
+        `<g fill="url(#${id('ft')})">${tongues}</g>` +
+        `<circle cx="192" cy="244" r="124" fill="none" stroke="#ffcf5a" stroke-width="3" opacity="0.85"/>`
       );
     } else if (backdrop === 'lightning_arc') {
+      const bolt = 'M70 118 L112 168 L94 176 L134 228 L116 234 L150 276';
+      const bolt2 = 'M314 118 L272 168 L290 176 L250 228 L268 234 L234 276';
       layers.push(
-        `<g>` +
-        `<circle cx="192" cy="244" r="122" fill="none" stroke="#38bdf8" stroke-width="4.5" opacity="0.55"/>` +
-        `<path d="M68 134 L108 176 L88 188 L124 234" fill="none" stroke="#fde047" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>` +
-        `<path d="M68 134 L108 176 L88 188 L124 234" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` +
-        `<path d="M318 138 L278 180 L298 192 L262 238" fill="none" stroke="#38bdf8" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>` +
-        `<path d="M318 138 L278 180 L298 192 L262 238" fill="none" stroke="#e0f2fe" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` +
-        `<path d="M84 336 L116 296 L102 288 L130 256" fill="none" stroke="#38bdf8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>` +
-        `<path d="M300 336 L268 296 L282 288 L254 256" fill="none" stroke="#fde047" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>` +
+        `<circle cx="192" cy="240" r="128" fill="none" stroke="#38bdf8" stroke-width="12" opacity="0.35" ${glow}/>` +
+        `<circle cx="192" cy="240" r="128" fill="none" stroke="#bae6fd" stroke-width="1.6" opacity="0.8"/>` +
+        `<g fill="none" stroke-linecap="round" stroke-linejoin="round">` +
+        `<path d="${bolt}" stroke="#7dd3fc" stroke-width="11" opacity="0.7" ${glow}/><path d="${bolt2}" stroke="#7dd3fc" stroke-width="11" opacity="0.7" ${glow}/>` +
+        `<path d="${bolt}" stroke="#e0f2fe" stroke-width="4.2"/><path d="${bolt2}" stroke="#e0f2fe" stroke-width="4.2"/>` +
+        `<path d="${bolt}" stroke="#ffffff" stroke-width="1.6"/><path d="${bolt2}" stroke="#ffffff" stroke-width="1.6"/>` +
         `</g>`
       );
     } else if (backdrop === 'stars') {
-      const starPts = (sx, sy, r) => {
-        const pts = [];
-        for (let i = 0; i < 8; i++) {
-          const ang = -Math.PI / 2 + (i * Math.PI) / 4;
-          const rad = i % 2 === 0 ? r : r * 0.34;
-          pts.push(`${r1(sx + Math.cos(ang) * rad)},${r1(sy + Math.sin(ang) * rad)}`);
-        }
-        return pts.join(' ');
-      };
-      const starCoords = [
-        [78, 128, 18], [306, 122, 16], [56, 238, 13], [326, 224, 15], [96, 338, 12], [296, 328, 13],
-      ];
+      defs.push(`<linearGradient id="${id('so')}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#fde68a" stop-opacity="0"/><stop offset="50%" stop-color="#fde68a" stop-opacity="0.85"/><stop offset="100%" stop-color="#fde68a" stop-opacity="0"/></linearGradient>`);
       layers.push(
-        `<g>` +
-        `<ellipse cx="192" cy="240" rx="146" ry="72" transform="rotate(-18 192 240)" fill="none" stroke="#fde68a" stroke-width="3.2" stroke-dasharray="14 8" opacity="0.72"/>` +
-        starCoords.map(([x, y, r]) => `<polygon points="${starPts(x, y, r)}" fill="#fde047" stroke="#854d0e" stroke-width="1.5" stroke-linejoin="round"/>`).join('') +
-        `</g>`
+        `<ellipse cx="192" cy="240" rx="150" ry="70" transform="rotate(-16 192 240)" fill="none" stroke="#fde68a" stroke-width="8" opacity="0.3" ${glow}/>` +
+        `<ellipse cx="192" cy="240" rx="150" ry="70" transform="rotate(-16 192 240)" fill="none" stroke="url(#${id('so')})" stroke-width="2"/>` +
+        sparkle(72, 132, 15, '#fde047') + sparkle(312, 120, 12, '#fde047') + sparkle(48, 252, 8, '#fff7c2') +
+        sparkle(334, 222, 10, '#fde047') + sparkle(104, 340, 7, '#fff7c2') + sparkle(292, 334, 9, '#fde047')
       );
     }
 
-    // 2. Foot-level stage base / ring (aligned to bottom-anchored cleats at y ~ 438)
+    // 2. Stage under the cleats (y ~ 438): every stage gets a contact shadow so the player stands on it
+    if (stage) {
+      defs.push(`<radialGradient id="${id('cs')}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#000" stop-opacity="0.38"/><stop offset="100%" stop-color="#000" stop-opacity="0"/></radialGradient>`);
+    }
+    const shadow = () => `<ellipse cx="192" cy="440" rx="96" ry="13" fill="url(#${id('cs')})"/>`;
+    const floorGlow = (color, op) => {
+      defs.push(`<radialGradient id="${id('fg')}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${color}" stop-opacity="${op}"/><stop offset="100%" stop-color="${color}" stop-opacity="0"/></radialGradient>`);
+      return `<ellipse cx="192" cy="438" rx="160" ry="34" fill="url(#${id('fg')})"/>`;
+    };
+    const glowRing = (rx, ry, color, core, width) =>
+      `<ellipse cx="192" cy="438" rx="${rx}" ry="${ry}" fill="none" stroke="${color}" stroke-width="${width * 3}" opacity="0.5" ${soft}/>` +
+      `<ellipse cx="192" cy="438" rx="${rx}" ry="${ry}" fill="none" stroke="${color}" stroke-width="${width}"/>` +
+      `<ellipse cx="192" cy="${r1(438 - width * 0.3)}" rx="${rx}" ry="${ry}" fill="none" stroke="${core}" stroke-width="${r1(width * 0.35)}" opacity="0.9"/>`;
+
     if (stage === 'spotlight') {
-      const gid = 'pf-sp-' + (++_svgUid);
-      const bid = 'pf-sb-' + (++_svgUid);
-      defs.push(
-        `<radialGradient id="${gid}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.72"/><stop offset="58%" stop-color="#fde68a" stop-opacity="0.34"/><stop offset="100%" stop-color="#fde68a" stop-opacity="0"/></radialGradient>` +
-        `<linearGradient id="${bid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fffbeb" stop-opacity="0"/><stop offset="45%" stop-color="#fffbeb" stop-opacity="0.14"/><stop offset="100%" stop-color="#fde68a" stop-opacity="0.22"/></linearGradient>`
-      );
+      defs.push(`<linearGradient id="${id('sb')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fffbeb" stop-opacity="0"/><stop offset="55%" stop-color="#fffbeb" stop-opacity="0.12"/><stop offset="100%" stop-color="#fde68a" stop-opacity="0.24"/></linearGradient>`);
       layers.push(
-        `<g>` +
-        `<polygon points="118,0 266,0 336,442 48,442" fill="url(#${bid})"/>` +
-        `<ellipse cx="192" cy="438" rx="134" ry="26" fill="url(#${gid})"/>` +
-        `<ellipse cx="192" cy="438" rx="94" ry="15" fill="none" stroke="#fef9c3" stroke-width="2.4" opacity="0.78"/>` +
-        `</g>`
+        `<polygon points="132,0 252,0 330,444 54,444" fill="url(#${id('sb')})" ${soft}/>` +
+        floorGlow('#fff6d6', 0.6) + shadow()
       );
     } else if (stage === 'gold_ring') {
-      layers.push(
-        `<g>` +
-        `<ellipse cx="192" cy="438" rx="130" ry="24" fill="rgba(212,160,23,0.18)" stroke="#f5bd27" stroke-width="5.2"/>` +
-        `<ellipse cx="192" cy="438" rx="102" ry="17" fill="none" stroke="#fff4b8" stroke-width="2.4" stroke-dasharray="14 8" opacity="0.9"/>` +
-        `<ellipse cx="192" cy="438" rx="130" ry="24" fill="none" stroke="#713f12" stroke-width="1.6" opacity="0.5"/>` +
-        `</g>`
-      );
+      layers.push(floorGlow('#f5c84c', 0.34) + shadow() + glowRing(128, 23, '#e8b53a', '#fff3c4', 4.2));
     } else if (stage === 'fire_ring') {
+      const flames = Array.from({ length: 11 }, (_, i) => {
+        const x = r1(192 + Math.cos(Math.PI * (0.08 + i * 0.084)) * 128);
+        const y = r1(438 + Math.sin(Math.PI * (0.08 + i * 0.084)) * 24);
+        const h = 12 + (i % 3) * 5;
+        return `<path d="M${r1(x - 5)} ${y} C${r1(x - 6)} ${r1(y - h * 0.5)} ${r1(x - 1)} ${r1(y - h * 0.8)} ${x} ${r1(y - h)} C${r1(x + 2)} ${r1(y - h * 0.6)} ${r1(x + 6)} ${r1(y - h * 0.4)} ${r1(x + 5)} ${y} Z"/>`;
+      }).join('');
+      defs.push(`<linearGradient id="${id('ff')}" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#e2261c"/><stop offset="60%" stop-color="#ff8a1f"/><stop offset="100%" stop-color="#ffe27a"/></linearGradient>`);
       layers.push(
-        `<g>` +
-        `<ellipse cx="192" cy="438" rx="132" ry="25" fill="rgba(239,68,68,0.2)" stroke="#f97316" stroke-width="5.5"/>` +
-        `<ellipse cx="192" cy="438" rx="106" ry="18" fill="none" stroke="#fde047" stroke-width="2.8" opacity="0.92"/>` +
-        `<circle cx="76" cy="424" r="4.5" fill="#fde047"/><circle cx="308" cy="422" r="4.5" fill="#fb923c"/><circle cx="118" cy="408" r="3.2" fill="#f97316"/><circle cx="272" cy="406" r="3.5" fill="#fde047"/>` +
-        `</g>`
+        floorGlow('#ff6a1a', 0.42) + shadow() + glowRing(128, 23, '#ff7a1a', '#ffd58a', 4) +
+        `<g fill="#ff7a1a" opacity="0.6" ${soft}>${flames}</g><g fill="url(#${id('ff')})">${flames}</g>`
       );
     } else if (stage === 'cyber_ring') {
+      const ticks = ring(36, a => {
+        const x0 = r1(192 + Math.cos(a) * 112), y0 = r1(438 + Math.sin(a) * 20);
+        const x1 = r1(192 + Math.cos(a) * 120), y1 = r1(438 + Math.sin(a) * 21.5);
+        return `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}"/>`;
+      });
       layers.push(
-        `<g>` +
-        `<ellipse cx="192" cy="438" rx="132" ry="25" fill="rgba(56,189,248,0.16)" stroke="#22d3ee" stroke-width="4.8"/>` +
-        `<ellipse cx="192" cy="438" rx="108" ry="18" fill="none" stroke="#c084fc" stroke-width="3.0" stroke-dasharray="12 6"/>` +
-        `<ellipse cx="192" cy="438" rx="76" ry="12" fill="none" stroke="#e0f2fe" stroke-width="1.6" opacity="0.8"/>` +
-        `</g>`
+        floorGlow('#22d3ee', 0.3) + shadow() + glowRing(132, 25, '#22d3ee', '#e0fbff', 3.4) +
+        `<g stroke="#c4b5fd" stroke-width="1.6" stroke-linecap="round" opacity="0.85">${ticks}</g>` +
+        `<ellipse cx="192" cy="438" rx="86" ry="14" fill="none" stroke="#a78bfa" stroke-width="1.4" opacity="0.7"/>`
       );
     } else if (stage === 'diamond_plate') {
+      defs.push(
+        `<radialGradient id="${id('dirt')}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#b07a48" stop-opacity="0.55"/><stop offset="100%" stop-color="#b07a48" stop-opacity="0"/></radialGradient>`,
+        `<linearGradient id="${id('pl')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#e9e2d2"/></linearGradient>`
+      );
       layers.push(
-        `<g>` +
-        `<polygon points="104,412 280,412 300,440 192,464 84,440" fill="rgba(255,253,245,0.88)" stroke="#d4a017" stroke-width="4.8" stroke-linejoin="round"/>` +
-        `<polygon points="118,419 266,419 282,438 192,456 102,438" fill="none" stroke="#713f12" stroke-width="1.8" opacity="0.55"/>` +
-        `</g>`
+        `<ellipse cx="192" cy="440" rx="168" ry="36" fill="url(#${id('dirt')})"/>` + shadow() +
+        `<polygon points="116,428 268,428 286,446 192,466 98,446" fill="#5b4632" opacity="0.35" transform="translate(0 4)" ${soft}/>` +
+        `<polygon points="116,424 268,424 286,442 192,462 98,442" fill="url(#${id('pl')})" stroke="#cdbf9f" stroke-width="1.6" stroke-linejoin="round"/>` +
+        `<polygon points="116,424 268,424 286,442 192,462 98,442" fill="none" stroke="#e8b53a" stroke-width="1.2" opacity="0.7" transform="translate(192 443) scale(0.9) translate(-192 -443)"/>`
       );
     }
 
     if (!layers.length) return '';
-    const defsTag = defs.length ? `<defs>${defs.join('')}</defs>` : '';
-    return `<svg class="pf-back-svg" viewBox="0 0 384 480" aria-hidden="true" focusable="false">${defsTag}${layers.join('')}</svg>`;
+    return `<svg class="pf-back-svg" viewBox="0 0 384 480" aria-hidden="true" focusable="false"><defs>${defs.join('')}</defs>${layers.join('')}</svg>`;
   }
 
   // Layer rendered IN FRONT of the character sprite (z-index: 2)
@@ -591,6 +600,15 @@
     return `<svg class="pf-face-svg" viewBox="0 0 384 480" aria-hidden="true" focusable="false">${defsTag}${rotGroup}${unrotatedLayers.join('')}</svg>`;
   }
 
+  const AURA_RIM = {
+    gold: 'drop-shadow(0 0 3px rgba(255,214,74,.85)) drop-shadow(0 0 10px rgba(255,190,40,.45))',
+    flame: 'drop-shadow(0 0 3px rgba(255,120,40,.85)) drop-shadow(0 0 10px rgba(255,80,20,.45))',
+    lightning: 'drop-shadow(0 0 3px rgba(125,211,252,.9)) drop-shadow(0 0 10px rgba(99,102,241,.45))',
+    sakura: 'drop-shadow(0 0 3px rgba(255,182,213,.9)) drop-shadow(0 0 10px rgba(255,150,200,.4))',
+    emerald: 'drop-shadow(0 0 3px rgba(110,231,160,.85)) drop-shadow(0 0 10px rgba(16,185,129,.45))',
+    frost: 'drop-shadow(0 0 3px rgba(186,240,255,.9)) drop-shadow(0 0 10px rgba(56,189,248,.4))',
+  };
+
   function getPlayerToneFilter(tone) {
     return (tone && TONE_FILTERS[tone]) || '';
   }
@@ -600,7 +618,9 @@
     const cleanLook = normalizePlayerLook(look);
     const cls = ['player-figure', opts.className || ''];
     if (cleanLook?.aura) cls.push('pf-aura-' + cleanLook.aura);
-    const toneFilter = getPlayerToneFilter(cleanLook?.tone);
+    // 氣場除了背後的光暈，也在球員輪廓加一圈同色的邊光
+    const rim = AURA_RIM[cleanLook?.aura] || '';
+    const toneFilter = [getPlayerToneFilter(cleanLook?.tone), rim].filter(Boolean).join(' ');
     const imgStyle = toneFilter ? ` style="filter:${toneFilter}"` : '';
     const backSvg = buildBackOverlaySVG(spriteKey, cleanLook);
     const faceSvg = buildFaceOverlaySVG(spriteKey, cleanLook);

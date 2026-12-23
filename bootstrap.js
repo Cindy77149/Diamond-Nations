@@ -8,7 +8,7 @@
     'game/icons.js?v=127',
     'players-data.js?v=90',
     'nations-data.js?v=90',
-    'game/appearance.js?v=172',
+    'game/appearance.js?v=173',
     'game/core.js?v=162',
     'game/api.js?v=127',
     'game/home.js?v=164',
