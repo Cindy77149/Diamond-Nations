@@ -644,6 +644,7 @@ function finishSetup(){
   // 收藏放自己的副本：突破星級寫在持有卡上，不能改到卡庫與對手用的原卡。
   collection=unique.map(p=>({...p}));
   myNation=selNation;myLegend=selLegend;
+  GameState.pitching={next:0,fatigue:{},last:[]};
   autoSetLineup(collection);
   autoSave(); // 首次選完國家立刻存檔
   document.getElementById('lineup-screen').classList.remove('show');
@@ -1991,7 +1992,7 @@ function doChangeNation(){
   // 清除國家與選擇狀態
   myNation=null;myLegend=null;selNation=null;selLegend=null;lineupSel=[];
   // 清除比賽與進度
-  matchCount=0;clearedDynasties=[];journeyProgress={};playerLooks={};GameState.focusId=null;GameState.shards={};GameState.wbc=null;
+  matchCount=0;clearedDynasties=[];journeyProgress={};playerLooks={};GameState.focusId=null;GameState.shards={};GameState.pitching={next:0,fatigue:{},last:[]};GameState.wbc=null;
   // 清除抽卡保底
   pity=0;Object.keys(packPity).forEach(k=>packPity[k]=0);pullHistory=[];
   // 清除球探狀態

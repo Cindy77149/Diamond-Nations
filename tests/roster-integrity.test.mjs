@@ -1212,3 +1212,72 @@ test('nation and combo bonuses reach sub-ratings and long relievers get the bull
     closeGame();
   `);
 });
+
+test('starters rotate game to game and pitcher fatigue carries over and survives a save',()=>{
+  matchCase(`
+    autoSave=saveToSlot=()=>true;
+    const play=()=>{startGame(opp);stopSimulation();let n=0;while(gs&&!gs.done&&n<3000){if(gs.decision)gs.decision=null;simNext();n++;}};
+    const sids=rotation.map(p=>p&&getPlayerKey(p));
+    play();
+    assert.equal(gs.starterIndex,0);
+    assert.equal(gs.myPitchers[0].cardId,sids[0]);
+    const aceFatigue=pitcherFatigue(rotation[0]);
+    assert.ok(aceFatigue>PITCH_FATIGUE.restedAt,'a full start leaves the ace tired: '+aceFatigue);
+    assert.equal(GameState.pitching.next,1);
+    closeGame();
+    play();
+    assert.equal(gs.myPitchers[0].cardId,sids[1]);
+    assert.equal(gs.myPitchers[0].type,'SP');
+    const lr=gs.myPitchers.find(p=>p.cardId===sids[0]);
+    assert.equal(lr.type,'LR');
+    assert.equal(lr.startStamina,100-aceFatigue);
+    if(!lr.faced)assert.equal(pitcherFatigue(rotation[0]),Math.max(0,aceFatigue-PITCH_FATIGUE.recover));
+    closeGame();
+    const saved=JSON.parse(JSON.stringify(buildSaveable()));
+    GameState.pitching={next:0,fatigue:{},last:[]};
+    restoreSave(saved);
+    assert.equal(GameState.pitching.next,2);
+    assert.deepEqual({...GameState.pitching.fatigue},{...saved.pitching.fatigue});
+    const bad=JSON.parse(JSON.stringify(saved));
+    bad.pitching={next:-3,fatigue:{x:'a',y:500},last:'nope'};
+    restoreSave(bad);
+    assert.deepEqual(JSON.parse(JSON.stringify(GameState.pitching)),{next:0,fatigue:{y:80},last:[]});
+  `);
+});
+
+test('a tired starter is skipped and the preview uses the starter of the day',()=>{
+  matchCase(`
+    const sids=rotation.map(p=>p&&getPlayerKey(p));
+    GameState.pitching={next:0,fatigue:{[sids[0]]:60,[sids[1]]:30},last:[]};
+    const s=todayStarter();
+    assert.equal(s.index,1);
+    const {pitBonus,mgrBonus}=getCoachBonus();
+    assert.equal(getMyMatchPreviewRatings().pitOvr,matchPlayerOvr(rotation[1],'rotation',1,pitBonus+mgrBonus));
+    startGame(opp);
+    assert.equal(gs.myPitchers[0].cardId,sids[1]);
+    assert.equal(gs.myPitchers[0].stamina,70);
+    closeGame();
+    GameState.pitching={next:0,fatigue:Object.fromEntries(sids.filter(Boolean).map((id,i)=>[id,79-i])),last:[]};
+    assert.equal(todayStarter().index,sids.filter(Boolean).length-1);
+  `);
+});
+
+test('benching a tired pitcher or leaving mid-game does not wipe fatigue',()=>{
+  matchCase(`
+    autoSave=saveToSlot=()=>true;
+    const ace=rotation[0],aceId=getPlayerKey(ace);
+    GameState.pitching={next:1,fatigue:{[aceId]:80},last:[]};
+    const second=rotation[1];
+    rotation[0]=second;rotation[1]=null;
+    startGame(opp);
+    stopSimulation();
+    gs.half='bottom';pickPlayAdvanced=()=>'k';simNext();
+    closeGame();
+    rotation[0]=ace;rotation[1]=second;
+    assert.equal(GameState.pitching.fatigue[aceId],60,'benched ace recovers only 20');
+    assert.ok(Object.keys(GameState.pitching.fatigue).length>=2,'the pitcher who threw before leaving is tired');
+    const before=JSON.stringify(GameState.pitching);
+    startGame(opp);stopSimulation();closeGame();
+    assert.equal(JSON.stringify(GameState.pitching),before,'quitting before a pitch changes nothing');
+  `);
+});
