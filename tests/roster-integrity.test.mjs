@@ -1131,3 +1131,60 @@ test('the detail watermark is the player own jersey number and the look editor h
   assert.equal(r.fallback,r.year);
   assert.ok(r.numbered>=1360);
 });
+
+test('team header ratings include the same combo bonus as the match',()=>{
+  const run=game();
+  const r=run(`
+    startTaiwan();
+    const real=comboEffects;
+    comboEffects=()=>({bat:0,all:0,def:0,clutch:0,total:0,raw:0});
+    const off=[getBattingSummaryOvr(),getPitchingSummaryOvr(),getDefenseSummaryOvr()];
+    comboEffects=()=>({bat:3,all:2,def:3,clutch:0,total:8,raw:8});
+    const on=[getBattingSummaryOvr(),getPitchingSummaryOvr(),getDefenseSummaryOvr()];
+    comboEffects=real;
+    ({off,on,expect:[applyCoachRating(off[0],5),applyCoachRating(off[1],2),applyCoachRating(off[2],3)]})
+  `);
+  assert.deepEqual([...r.on],[...r.expect]);
+  assert.ok(r.on[0]>r.off[0]);
+});
+
+test('results show an MVP, combos and breakthrough shard progress',()=>{
+  matchCase(`
+    startGame(opp);
+    const sp=gs.myPitchers[0];
+    gs.half='bottom';
+    pickPlayAdvanced=()=>'k';
+    simNext();simNext();
+    assert.equal(sp.k,2);
+    assert.equal(sp.outsRec,2);
+    gs.myBox[0].pa=4;gs.myBox[0].ab=4;gs.myBox[0].h=3;gs.myBox[0].hr=2;gs.myBox[0].rbi=4;
+    const mvp=matchMvp();
+    assert.equal(mvp.name,gs.myBox[0].name);
+    assert.match(mvp.line,/3 安 2 轟 4 打點/);
+    gs.myBox[0].h=0;gs.myBox[0].hr=0;gs.myBox[0].rbi=0;
+    sp.outsRec=18;sp.k=9;sp.ra=0;
+    assert.equal(matchMvp().name,sp.name);
+    assert.match(matchMvp().line,/6\\.0 局 9 K 0 失分/);
+    renderMatchCombos();
+    const combos=document.getElementById('gr-combos');
+    assert.ok(combos.children.length>=1);
+    closeGame();
+  `);
+});
+
+test('collection shard overview counts shards per rarity and ready breakthroughs',()=>{
+  const run=game();
+  const r=run(`
+    startTaiwan();
+    const card=collection.find(p=>p.rar==='r');
+    const idx=collection.indexOf(card);
+    collection[idx]=trainedCard(card,TRAINING.thresholds[TRAINING.baseLevels-1]);
+    GameState.shards={r:breakthroughCost(card),c:2};
+    renderShardOverview();
+    const box=document.getElementById('shard-overview');
+    const [head,row]=box.children;
+    ({ready:head.children[1].textContent,chips:row.children.map(c=>c.children[0].textContent+':'+c.children[1].textContent)})
+  `);
+  assert.equal(r.ready,'1 位球員可突破');
+  assert.deepEqual([...r.chips],['RETRO:0','HERO:0','LEGEND:0','RARE:3','COM:2']);
+});

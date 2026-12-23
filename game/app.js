@@ -1136,7 +1136,35 @@ function closeCollectionPicker(e){
   document.getElementById('collection-picker-overlay')?.classList.remove('show');
   closeCollectionDropdown();
 }
+// 收藏頁上方的碎片總覽：各稀有度碎片數量，以及現在就能突破的球員數
+function renderShardOverview(){
+  const box=document.getElementById('shard-overview');
+  if(!box||typeof SHARD_RARITIES==='undefined')return;
+  const owned=Array.from(new Map(collection.filter(Boolean).map(p=>[getPlayerKey(p),p])).values());
+  const ready=owned.filter(card=>{
+    const g=cardGrowth(card),cost=breakthroughCost(card);
+    return g.needsBreak&&cost!==null&&shardCount(card.rar)>=cost;
+  }).length;
+  box.replaceChildren();
+  const head=document.createElement('div');head.className='shard-head';
+  const title=document.createElement('b');title.textContent='突破碎片';
+  const note=document.createElement('span');note.className='shard-ready'+(ready?' on':'');
+  note.textContent=ready?ready+' 位球員可突破':'重複卡會轉成碎片';
+  head.append(title,note);
+  const row=document.createElement('div');row.className='shard-row';
+  for(const rar of ['x','h','l','r','c']){
+    const st=RAR[rar]||RAR.c;
+    const chip=document.createElement('span');chip.className='shard-chip';
+    chip.style.setProperty('--shard-c',rar==='x'?'#c98a4b':st.c);
+    const lbl=document.createElement('i');lbl.textContent=st.lbl;
+    const n=document.createElement('b');n.textContent=shardCount(rar);
+    chip.append(lbl,n);row.appendChild(chip);
+  }
+  box.append(head,row);
+}
+
 function renderCollection(){
+  renderShardOverview();
   const nation=getNationConfig(myNation);
   const myFlag=nation?.flag||null;
   const allUnique=Array.from(new Map(ALL_PLAYERS.filter(Boolean).map(p=>[getPlayerKey(p),p])).values());

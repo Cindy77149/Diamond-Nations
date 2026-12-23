@@ -1807,3 +1807,21 @@ html[data-theme="dark"] #ds-growth .bt-stars{color:#f2c860}
 #ds-growth .train-dir small{margin:0;font-size:9.5px;font-weight:400;line-height:1.35;color:var(--ds-text2,inherit)}
 #ds-growth .train-dir[aria-pressed=true]{background:#155646;border-color:#155646;color:#fff}
 #ds-growth .train-dir[aria-pressed=true] small{color:#d7efe6}
+.gr-mvp{width:100%;max-width:320px;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:10px 14px;border-radius:11px;background:linear-gradient(120deg,#3a2a08,#1c2a44);border:1px solid #d4a01788}
+.gr-mvp .mvp-tag{grid-row:1/3;font-family:'Bebas Neue',cursive;font-size:22px;letter-spacing:.04em;color:#ffd75e;padding:2px 8px;border:1.5px solid #ffd75e;border-radius:8px;line-height:1}
+.gr-mvp b{color:#fff;font-size:14px;overflow-wrap:anywhere}
+.gr-mvp .mvp-line{color:#e9d9a8;font-size:11px;font-variant-numeric:tabular-nums}
+.gr-combos .gr-val{text-align:right;max-width:68%;overflow-wrap:anywhere}
+.gr-combos .muted .gr-val{color:#9fb3d1;font-weight:600}
+#gr-growth .xp-break{display:block;font-size:10px;color:#9fb3d1;margin-top:2px}
+#gr-growth .xp-break.ready{color:#ffd75e;font-weight:700}
+.shard-overview{margin-top:8px;padding:9px 11px;border-radius:9px;background:var(--color-background-secondary);border:1px solid var(--color-border-tertiary);display:flex;flex-direction:column;gap:7px}
+.shard-head{display:flex;justify-content:space-between;align-items:baseline;font-size:11px}
+.shard-head b{color:var(--color-text-primary)}
+.shard-ready{color:var(--color-text-tertiary,#8a8a8a);font-size:10px}
+.shard-ready.on{color:var(--ink-gold,#b8860b);font-weight:700}
+.shard-row{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.shard-chip{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;border-radius:7px;border:1px solid color-mix(in srgb,var(--shard-c) 45%,transparent);background:color-mix(in srgb,var(--shard-c) 12%,transparent)}
+.shard-chip i{font-style:normal;font-size:8.5px;font-weight:800;letter-spacing:.06em;color:var(--shard-c)}
+.shard-chip b{font-family:'Bebas Neue',cursive;font-size:18px;line-height:1;color:var(--color-text-primary)}
+.gr-mvp:not([hidden]){display:grid}
