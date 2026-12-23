@@ -364,6 +364,7 @@ html[data-theme="dark"] .collection-dropdown-opt.active{background:#203d42;color
 .collection-dropdown-opt.has-children::after{content:' ›';opacity:.55}
 .collection-dropdown-sub{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0 2px 10px;border-left:2px solid var(--hm-accent);margin:4px 0 4px 4px}
 .collection-dropdown-opt.sub{font-size:9.5px;padding:5px 10px;background:var(--color-background-tertiary);border-color:var(--color-border-tertiary)}
+.collection-more{grid-column:1/-1;height:1px}
 .collection-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px 14px 24px}
 .collection-empty{padding:40px 20px;text-align:center;font-size:12px;color:var(--color-text-tertiary);line-height:1.8}
 /* ── 招募中心（卡包 / 球探） ── */
