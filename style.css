@@ -654,8 +654,6 @@ html[data-theme="dark"] .ftab.active{border-color:#bdf469;background:#203d42;col
 .player-figure img{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;object-position:center bottom;display:block;pointer-events:none}
 .pf-back-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:visible}
 .pf-face-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
-.pf-num{position:absolute;right:7px;bottom:5px;font-family:'Bebas Neue',cursive;font-size:28px;line-height:.82;color:rgba(255,255,255,.18);letter-spacing:-.02em;pointer-events:none;z-index:2;text-shadow:0 1px 4px rgba(0,0,0,.22)}
-.pull-card.is-large .pf-num{font-size:44px;right:10px;bottom:8px}
 .player-figure[class*="pf-aura-"]::before{content:'';position:absolute;inset:-24% -46%;z-index:-1;pointer-events:none}
 .pf-aura-gold::before{background:radial-gradient(circle at 50% 48%,rgba(255,214,74,.48) 0%,rgba(212,160,23,.18) 38%,transparent 66%)}
 .pf-aura-flame::before{background:radial-gradient(circle at 50% 52%,rgba(255,94,38,.5) 0%,rgba(255,178,36,.2) 38%,transparent 66%)}
@@ -1783,16 +1781,13 @@ html[data-theme="dark"] #ds-growth .bt-stars{color:#f2c860}
 .look-cat-body{display:flex;flex-direction:column;gap:8px}
 .look-group{display:flex;flex-direction:column;gap:4px}
 .look-group-lbl{font-size:9px;font-weight:700;color:var(--ds-text3,#928271);letter-spacing:.05em}
+.look-note{font-size:10px;line-height:1.5;color:var(--ds-text2,#6f6254);background:var(--ds-bg2,#f7f2ea);border-radius:8px;padding:6px 8px;margin-bottom:8px}
 .look-chips{display:flex;flex-wrap:wrap;gap:4px}
 .look-chip{display:inline-flex;align-items:center;gap:4px;padding:4.5px 9px;border-radius:999px;border:1px solid rgba(30,20,10,.12);background:#ffffff;color:var(--ds-text2,#5d5144);font-size:9.5px;font-weight:700;cursor:pointer;font-family:'Noto Sans TC',sans-serif;transition:all .14s;line-height:1.2}
 .look-chip:hover{border-color:#d4a017;color:#1f1b16}
 .look-chip.active{background:#0f4a28;color:#ffffff;border-color:#0f4a28;box-shadow:0 2px 6px rgba(15,74,40,.22)}
 .look-swatch{width:9px;height:9px;border-radius:50%;border:1px solid rgba(0,0,0,.22);flex-shrink:0;display:inline-block}
 .look-chip.active .look-swatch{border-color:rgba(255,255,255,.85)}
-.look-num-row{display:flex;align-items:center;gap:6px}
-.look-num-hash{font-family:'Bebas Neue',cursive;font-size:18px;color:var(--ds-text3,#928271);line-height:1}
-.look-num-input{width:72px;padding:5px 8px;border-radius:8px;border:1px solid rgba(30,20,10,.16);background:#ffffff;color:var(--ds-text,#1f1b16);font-family:'Bebas Neue',cursive;font-size:16px;letter-spacing:.06em;text-align:center}
-.look-num-input:focus{outline:2px solid #d4a017;border-color:#d4a017}
 .look-empty{padding:24px;text-align:center;font-size:11px;color:var(--ds-text3,#928271)}
 
 /* 組合加成面板（組隊頁） */

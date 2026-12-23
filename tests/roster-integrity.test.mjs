@@ -1100,3 +1100,34 @@ test('a failed save restores the previous direction, stats and gems',()=>{
     assert(collection.filter(c=>!c.pit).every(c=>c.train==='speed'));
   `);
 });
+
+test('legend cards show the same-year WBC stats of their original card',()=>{
+  const run=game();
+  const r=run(`
+    const legends=ALL_PLAYERS.filter(p=>p.rar==='x');
+    const peng=legends.find(p=>p.name.startsWith('彭政閔'));
+    const html=buildAdvHTML(peng);
+    const empty=legends.filter(p=>!advStatsSource(p)).map(p=>p.name);
+    const sameYear=legends.every(p=>!advStatsSource(p)||advStatsSource(p).card.year===p.year);
+    ({hasOps:html.includes('.950'),hasNote:!html.includes('與原卡相同'),total:legends.length,empty,
+      sameYear,ryu:buildAdvHTML(legends.find(p=>p.name.startsWith('柳賢振'))).includes('沒有這位球員的出賽紀錄')})
+  `);
+  assert.equal(r.total,24);
+  assert.ok(r.hasOps&&r.hasNote);
+  assert.deepEqual([...r.empty],['柳賢振 [2013 傳奇]']);
+  assert.ok(r.ryu&&r.sameYear);
+});
+
+test('the detail watermark is the player own jersey number and the look editor has no number field',()=>{
+  const run=game();
+  const r=run(`
+    const peng=ALL_PLAYERS.find(p=>p.name==='彭政閔'&&p.year===2013);
+    const noNum=ALL_PLAYERS.find(p=>!p.jersey);
+    ({peng:jerseyWatermark(peng),fallback:jerseyWatermark(noNum),year:String(noNum.year).slice(-2),
+      numbered:ALL_PLAYERS.filter(p=>/^[0-9]{1,2}$/.test(p.jersey||'')).length,
+      editor:typeof buildLookEditorHTML})
+  `);
+  assert.equal(r.peng,'23');
+  assert.equal(r.fallback,r.year);
+  assert.ok(r.numbered>=1360);
+});

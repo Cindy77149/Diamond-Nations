@@ -1,6 +1,6 @@
 {
   "scripts/source/wbc_roster.xlsx": "528f6f5d4105ec8a58424232481afc8e2b007058400a0d308065599e3f7b3be6",
   "scripts/source/legends.json": "8d3430dd7567d76304d2a893e23703a4ea9914f90c7980aaa4298f15c4014473",
-  "scripts/gen_player_js.py": "e5901fbe7e6229be454bc08963460047e6cfc256dbff8b4f42c32fd6079c2dcc",
-  "data/players.json": "a42afae746b1edbea12b3ba776a9c61c36872de1eea5ac9f8dca49792832cc1d"
+  "scripts/gen_player_js.py": "967f406c4b2d43571e8853241ba97fdf297dbabdc8d52b2b47622cf557c39b42",
+  "data/players.json": "4e6f1463d0fbc73ecd3ba72edfc99559f7f0aecc8c8d30e26f384d7c6c7c3140"
 }

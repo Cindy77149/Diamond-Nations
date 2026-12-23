@@ -28,36 +28,17 @@
       { id: '', label: '無' },
       { id: 'sport', label: '運動風鏡' },
       { id: 'aviator', label: '經典墨鏡' },
-      { id: 'glasses', label: '運動眼鏡' },
       { id: 'visor', label: '銀光護目' },
       { id: 'pink_shades', label: '粉紅反光' },
-      { id: 'eyepatch', label: '霸氣眼罩' },
     ],
     face: [
       { id: '', label: '無' },
       { id: 'eyeblack', label: '雙道眼黑' },
-      { id: 'eyeblack_cross', label: '十字眼黑' },
-      { id: 'bandaid', label: '熱血OK繃' },
-      { id: 'bubblegum', label: '吹泡泡糖' },
-      { id: 'scar', label: '熱血疤痕' },
-      { id: 'star_paint', label: '星徽彩繪' },
-      { id: 'goatee', label: '山羊鬍' },
-      { id: 'beard', label: '落腮鬍' },
-      { id: 'mustache', label: '復古八字鬍' },
     ],
     headgear: [
       { id: '', label: '無' },
-      { id: 'cap_goggles', label: '帽上風鏡' },
       { id: 'crown', label: '王者金冠' },
       { id: 'halo', label: '傳奇光環' },
-      { id: 'earring', label: '炫金耳環' },
-    ],
-    neck: [
-      { id: '', label: '無' },
-      { id: 'power_neck', label: '能量項圈' },
-      { id: 'gold_chain', label: '王者金鍊' },
-      { id: 'silver_chain', label: '冰銀粗鍊' },
-      { id: 'turtleneck', label: '機能高領' },
     ],
     variant: [
       { id: '', label: '預設款' },
@@ -201,13 +182,6 @@
     neon: 'contrast(1.12) saturate(1.34) hue-rotate(-14deg) brightness(1.04)',
   };
 
-  function normalizeJerseyNumber(raw) {
-    if (raw === null || raw === undefined) return '';
-    const digits = String(raw).replace(/[^0-9]/g, '').slice(0, 2);
-    if (!digits) return '';
-    return digits;
-  }
-
   function normalizePlayerLook(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
     const clean = {};
@@ -215,8 +189,6 @@
       const val = typeof raw[key] === 'string' ? raw[key].trim() : '';
       if (val && VALID_SETS[key].has(val)) clean[key] = val;
     }
-    const num = normalizeJerseyNumber(raw.num);
-    if (num) clean.num = num;
     return Object.keys(clean).length ? clean : null;
   }
 
@@ -492,85 +464,31 @@
   }
 
   // Layer rendered IN FRONT of the character sprite (z-index: 2)
+  function isMaskedSprite(spriteKey) {
+    return /(^|_)catcher(_[bc])?$/.test(String(spriteKey || ''));
+  }
+
   function buildFaceOverlaySVG(spriteKey, look) {
     const cleanLook = normalizePlayerLook(look);
     if (!cleanLook) return '';
     const hasFront = Boolean(
       cleanLook.eyewear ||
       cleanLook.face ||
-      cleanLook.headgear ||
-      cleanLook.neck
+      cleanLook.headgear
     );
     if (!hasFront) return '';
+    // 捕手戴著面罩，眼鏡和眼黑畫在面罩外面會很怪，所以不畫
+    const masked = isMaskedSprite(spriteKey);
 
     const g = getHeadGeometry(spriteKey);
-    const { cx, eyeY, ew, fh, tilt, dir, isFront, capCx, capTopY, brimY, noseY, cheekY, mouthY, chinY, neckY, halfW, earX, earY, neckX } = g;
-    const sDir = dir || 1; // +1 for right/front, -1 for left
-    const bx = k => r1(cx - sDir * ew * k);
-    const fx = k => r1(cx + sDir * ew * k);
+    const { cx, eyeY, ew, fh, tilt, dir, capCx, capTopY, cheekY, halfW } = g;
 
     const defs = [];
     const layers = [];
     const unrotatedLayers = [];
 
-    // 1. Neck accessories (tight under chin so they don't spill onto crossing arms)
-    if (cleanLook.neck === 'turtleneck') {
-      const nw = ew * 0.36;
-      const nh = Math.max(8, fh * 0.18);
-      layers.push(
-        `<g>` +
-        `<path d="M${r1(neckX - nw)} ${r1(neckY - nh * 0.25)} Q${r1(neckX)} ${r1(neckY + nh * 0.18)} ${r1(neckX + nw)} ${r1(neckY - nh * 0.25)} L${r1(neckX + nw * 1.06)} ${r1(neckY + nh * 0.62)} Q${r1(neckX)} ${r1(neckY + nh * 0.96)} ${r1(neckX - nw * 1.06)} ${r1(neckY + nh * 0.62)} Z" fill="#182235" stroke="#0a0f1a" stroke-width="2.0" stroke-linejoin="round"/>` +
-        `<path d="M${r1(neckX - nw * 0.72)} ${r1(neckY + nh * 0.18)} Q${r1(neckX)} ${r1(neckY + nh * 0.50)} ${r1(neckX + nw * 0.72)} ${r1(neckY + nh * 0.18)}" fill="none" stroke="#475569" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/>` +
-        `</g>`
-      );
-    } else if (cleanLook.neck === 'power_neck') {
-      const nw = ew * 0.37;
-      const ny = neckY + fh * 0.02;
-      layers.push(
-        `<g>` +
-        `<path d="M${r1(neckX - nw)} ${r1(ny - fh * 0.08)} Q${r1(neckX)} ${r1(ny + fh * 0.24)} ${r1(neckX + nw)} ${r1(ny - fh * 0.08)}" fill="none" stroke="#0f172a" stroke-width="6.4" stroke-linecap="round"/>` +
-        `<path d="M${r1(neckX - nw)} ${r1(ny - fh * 0.08)} Q${r1(neckX)} ${r1(ny + fh * 0.24)} ${r1(neckX + nw)} ${r1(ny - fh * 0.08)}" fill="none" stroke="#ef4444" stroke-width="3.8" stroke-dasharray="4.5 4.5" stroke-linecap="round"/>` +
-        `<path d="M${r1(neckX - nw)} ${r1(ny - fh * 0.08)} Q${r1(neckX)} ${r1(ny + fh * 0.24)} ${r1(neckX + nw)} ${r1(ny - fh * 0.08)}" fill="none" stroke="#f8fafc" stroke-width="1.8" stroke-dasharray="2.5 6.5" stroke-dashoffset="2.5" stroke-linecap="round"/>` +
-        `<rect x="${r1(neckX - 4.5)}" y="${r1(ny + fh * 0.05)}" width="9" height="6" rx="2" fill="#d4a017" stroke="#4a3104" stroke-width="1.2"/>` +
-        `</g>`
-      );
-    } else if (cleanLook.neck === 'gold_chain' || cleanLook.neck === 'silver_chain') {
-      const isGold = cleanLook.neck === 'gold_chain';
-      const cMain = isGold ? '#f5c542' : '#e2e8f0';
-      const cHi = isGold ? '#fff4b8' : '#ffffff';
-      const cDk = isGold ? '#6b4706' : '#334155';
-      const nw = ew * 0.37;
-      const ny = neckY + fh * 0.02;
-      const px = r1(neckX + dir * ew * 0.03);
-      const py = r1(ny + fh * 0.21);
-      layers.push(
-        `<g>` +
-        `<path d="M${r1(neckX - nw)} ${r1(ny - fh * 0.08)} Q${r1(neckX)} ${r1(ny + fh * 0.30)} ${r1(neckX + nw)} ${r1(ny - fh * 0.08)}" fill="none" stroke="${cDk}" stroke-width="6.2" stroke-linecap="round"/>` +
-        `<path d="M${r1(neckX - nw)} ${r1(ny - fh * 0.08)} Q${r1(neckX)} ${r1(ny + fh * 0.30)} ${r1(neckX + nw)} ${r1(ny - fh * 0.08)}" fill="none" stroke="${cMain}" stroke-width="3.8" stroke-dasharray="4 2.2" stroke-linecap="round"/>` +
-        `<path d="M${r1(neckX - nw * 0.65)} ${r1(ny + fh * 0.02)} Q${r1(neckX)} ${r1(ny + fh * 0.24)} ${r1(neckX + nw * 0.65)} ${r1(ny + fh * 0.02)}" fill="none" stroke="${cHi}" stroke-width="1.4" stroke-dasharray="2.5 5.5" stroke-linecap="round" opacity="0.85"/>` +
-        `<polygon points="${px},${r1(Number(py) - 5)} ${r1(Number(px) + 4.8)},${py} ${px},${r1(Number(py) + 6.5)} ${r1(Number(px) - 4.8)},${py}" fill="${cMain}" stroke="${cDk}" stroke-width="1.5" stroke-linejoin="round"/>` +
-        `</g>`
-      );
-    }
-
-    // 2. Front headgear layer (cap goggles / crown / floating legend halo / earring)
-    if (cleanLook.headgear === 'cap_goggles') {
-      // Positioned right on the brim crease (between cap dome and visor), never covering eyes or floating
-      const gid = 'pf-cg-' + (++_svgUid);
-      const gy = Math.max(capTopY + fh * 0.42, brimY - fh * 0.16);
-      const gx = cx - dir * ew * 0.05;
-      const gw = ew * 0.54;
-      const gh = Math.max(9.5, fh * 0.19);
-      defs.push(`<linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="55%" stop-color="#1e3a8a"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>`);
-      layers.push(
-        `<g>` +
-        `<path d="M${r1(gx - gw * 1.16)} ${r1(gy + gh * 0.1)} Q${r1(gx)} ${r1(gy - gh * 0.30)} ${r1(gx + gw * 1.04)} ${r1(gy + gh * 0.1)}" fill="none" stroke="#e2e8f0" stroke-width="3.6" stroke-linecap="round"/>` +
-        `<path d="M${r1(gx - gw)} ${r1(gy - gh * 0.34)} Q${r1(gx)} ${r1(gy - gh * 0.66)} ${r1(gx + gw)} ${r1(gy - gh * 0.34)} L${r1(gx + gw * 0.90)} ${r1(gy + gh * 0.50)} Q${r1(gx + gw * 0.38)} ${r1(gy + gh * 0.72)} ${r1(gx + gw * 0.1)} ${r1(gy + gh * 0.28)} Q${r1(gx)} ${r1(gy + gh * 0.16)} ${r1(gx - gw * 0.1)} ${r1(gy + gh * 0.28)} Q${r1(gx - gw * 0.38)} ${r1(gy + gh * 0.72)} ${r1(gx - gw * 0.90)} ${r1(gy + gh * 0.50)} Z" fill="url(#${gid})" stroke="#f8fafc" stroke-width="2.4" stroke-linejoin="round"/>` +
-        `<path d="M${r1(gx - gw * 0.56)} ${r1(gy - gh * 0.18)} L${r1(gx - gw * 0.28)} ${r1(gy + gh * 0.34)}" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.72"/>` +
-        `<path d="M${r1(gx + gw * 0.24)} ${r1(gy - gh * 0.18)} L${r1(gx + gw * 0.48)} ${r1(gy + gh * 0.32)}" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.58"/>` +
-        `</g>`
-      );
-    } else if (cleanLook.headgear === 'crown') {
+    // 2. Front headgear layer (crown / floating legend halo)
+    if (cleanLook.headgear === 'crown') {
       // Rendered in unrotated sprite canvas space directly on measured CAP_TOPS [capCx, capTopY]
       const gid = 'pf-cr-' + (++_svgUid);
       const kx = capCx;
@@ -600,27 +518,10 @@
         `<ellipse cx="${r1(hx)}" cy="${r1(hy)}" rx="${r1(rx)}" ry="${r1(ry)}" fill="none" stroke="#fffbeb" stroke-width="1.8" opacity="0.92"/>` +
         `</g>`
       );
-    } else if (cleanLook.headgear === 'earring') {
-      const renderEar = ex => (
-        `<g>` +
-        `<circle cx="${r1(ex)}" cy="${r1(earY)}" r="4.4" fill="none" stroke="#6b4405" stroke-width="3.6"/>` +
-        `<circle cx="${r1(ex)}" cy="${r1(earY)}" r="4.4" fill="none" stroke="#f8cf48" stroke-width="2.0"/>` +
-        `<path d="M${r1(ex)} ${r1(earY + 4.2)}v6.5M${r1(ex - 3.0)} ${r1(earY + 6.8)}h6.0" stroke="#f8cf48" stroke-width="1.9" stroke-linecap="round"/>` +
-        `<circle cx="${r1(ex - 1.5)}" cy="${r1(earY - 1.5)}" r="1.1" fill="#ffffff" opacity="0.9"/>` +
-        `</g>`
-      );
-      if (isFront) {
-        layers.push(renderEar(cx - ew * 0.72) + renderEar(cx + ew * 0.72));
-      } else {
-        layers.push(renderEar(earX));
-      }
     }
 
-    // 3. Face layer (underneath eyewear; natural dark tone matching original sprite hair)
-    const facialFill = '#231914';
-    const facialStroke = '#110b08';
-
-    if (cleanLook.face === 'eyeblack') {
+    // 3. Face layer (underneath eyewear)
+    if (!masked && cleanLook.face === 'eyeblack') {
       const w = ew * 0.28;
       const h = Math.max(4.6, fh * 0.095);
       const dx = ew * 0.30;
@@ -630,93 +531,12 @@
         `<rect x="${r1(cx + dx - w / 2)}" y="${r1(cheekY - h / 2)}" width="${r1(w)}" height="${r1(h)}" rx="${r1(h * 0.45)}" transform="rotate(6 ${r1(cx + dx)} ${r1(cheekY)})"/>` +
         `</g>`
       );
-    } else if (cleanLook.face === 'eyeblack_cross') {
-      const w = ew * 0.28;
-      const h = Math.max(5.5, fh * 0.105);
-      const dx = ew * 0.30;
-      const cLen = h * 0.58;
-      layers.push(
-        `<g>` +
-        `<rect x="${r1(cx - dx - w / 2)}" y="${r1(cheekY - h / 2)}" width="${r1(w)}" height="${r1(h)}" rx="2.5" fill="#14171f"/>` +
-        `<rect x="${r1(cx + dx - w / 2)}" y="${r1(cheekY - h / 2)}" width="${r1(w)}" height="${r1(h)}" rx="2.5" fill="#14171f"/>` +
-        `<path d="M${r1(cx - dx - cLen)} ${r1(cheekY)}h${r1(cLen * 2)}M${r1(cx - dx)} ${r1(cheekY - cLen)}v${r1(cLen * 2)}M${r1(cx + dx - cLen)} ${r1(cheekY)}h${r1(cLen * 2)}M${r1(cx + dx)} ${r1(cheekY - cLen)}v${r1(cLen * 2)}" stroke="#e8edf7" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>` +
-        `</g>`
-      );
-    } else if (cleanLook.face === 'bandaid') {
-      const bw = ew * 0.42;
-      const bh = Math.max(8, fh * 0.145);
-      layers.push(
-        `<g transform="rotate(-5 ${r1(cx)} ${r1(noseY)})">` +
-        `<rect x="${r1(cx - bw / 2)}" y="${r1(noseY - bh / 2)}" width="${r1(bw)}" height="${r1(bh)}" rx="${r1(bh * 0.4)}" fill="#f3cfa3" stroke="#5a3820" stroke-width="1.8"/>` +
-        `<rect x="${r1(cx - bw * 0.19)}" y="${r1(noseY - bh * 0.36)}" width="${r1(bw * 0.38)}" height="${r1(bh * 0.72)}" rx="1.5" fill="#fff0dc" opacity="0.85"/>` +
-        `<circle cx="${r1(cx - bw * 0.33)}" cy="${r1(noseY)}" r="1.2" fill="#9a6e44"/>` +
-        `<circle cx="${r1(cx + bw * 0.33)}" cy="${r1(noseY)}" r="1.2" fill="#9a6e44"/>` +
-        `</g>`
-      );
-    } else if (cleanLook.face === 'bubblegum') {
-      const gid = 'pf-bg-' + (++_svgUid);
-      const bxG = cx + (isFront ? ew * 0.08 : dir * ew * 0.14);
-      const byG = mouthY + fh * 0.06;
-      const br = Math.max(11, ew * 0.185);
-      defs.push(`<radialGradient id="${gid}" cx="35%" cy="32%" r="68%"><stop offset="0%" stop-color="#ffe4f2"/><stop offset="48%" stop-color="#ff85c0"/><stop offset="100%" stop-color="#db2777"/></radialGradient>`);
-      layers.push(
-        `<g>` +
-        `<circle cx="${r1(bxG)}" cy="${r1(byG)}" r="${r1(br)}" fill="url(#${gid})" stroke="#831843" stroke-width="2.0" opacity="0.95"/>` +
-        `<ellipse cx="${r1(bxG - br * 0.30)}" cy="${r1(byG - br * 0.30)}" rx="${r1(br * 0.28)}" ry="${r1(br * 0.16)}" transform="rotate(-30 ${r1(bxG - br * 0.30)} ${r1(byG - br * 0.30)})" fill="#ffffff" opacity="0.88"/>` +
-        `</g>`
-      );
-    } else if (cleanLook.face === 'scar') {
-      const sx = cx - sDir * ew * 0.34;
-      const sy = cheekY + fh * 0.02;
-      const sl = ew * 0.22;
-      layers.push(
-        `<g transform="rotate(${sDir * 16} ${r1(sx)} ${r1(sy)})">` +
-        `<path d="M${r1(sx - sl * 0.5)} ${r1(sy)} L${r1(sx + sl * 0.5)} ${r1(sy)}" stroke="#7f1d1d" stroke-width="3.2" stroke-linecap="round"/>` +
-        `<path d="M${r1(sx - sl * 0.45)} ${r1(sy)} L${r1(sx + sl * 0.45)} ${r1(sy)}" stroke="#ef8a8a" stroke-width="1.3" stroke-linecap="round"/>` +
-        `<path d="M${r1(sx - sl * 0.24)} ${r1(sy - 3.2)}v6.4M${r1(sx)} ${r1(sy - 3.4)}v6.8M${r1(sx + sl * 0.24)} ${r1(sy - 3.2)}v6.4" stroke="#7f1d1d" stroke-width="1.5" stroke-linecap="round"/>` +
-        `</g>`
-      );
-    } else if (cleanLook.face === 'star_paint') {
-      const sx = cx - sDir * ew * 0.33;
-      const sy = cheekY + fh * 0.03;
-      const sr = Math.max(6.2, ew * 0.105);
-      const pts = [];
-      for (let i = 0; i < 10; i++) {
-        const ang = -Math.PI / 2 + (i * Math.PI) / 5;
-        const rad = i % 2 === 0 ? sr : sr * 0.44;
-        pts.push(`${r1(sx + Math.cos(ang) * rad)},${r1(sy + Math.sin(ang) * rad)}`);
-      }
-      layers.push(
-        `<polygon points="${pts.join(' ')}" fill="#facc15" stroke="#854d0e" stroke-width="1.5" stroke-linejoin="round"/>`
-      );
-    } else if (cleanLook.face === 'goatee') {
-      const gw = ew * 0.34;
-      const mw = ew * 0.30;
-      layers.push(
-        `<g fill="${facialFill}" stroke="${facialStroke}" stroke-width="1.4" stroke-linejoin="round">` +
-        `<path d="M${r1(cx - mw)} ${r1(mouthY - fh * 0.04)} Q${r1(cx)} ${r1(mouthY - fh * 0.14)} ${r1(cx + mw)} ${r1(mouthY - fh * 0.04)} Q${r1(cx)} ${r1(mouthY - fh * 0.01)} ${r1(cx - mw)} ${r1(mouthY - fh * 0.04)} Z"/>` +
-        `<path d="M${r1(cx - gw * 0.62)} ${r1(mouthY + fh * 0.12)} Q${r1(cx)} ${r1(mouthY + fh * 0.04)} ${r1(cx + gw * 0.62)} ${r1(mouthY + fh * 0.12)} Q${r1(cx + gw * 0.45)} ${r1(chinY + fh * 0.08)} ${r1(cx)} ${r1(chinY + fh * 0.15)} Q${r1(cx - gw * 0.45)} ${r1(chinY + fh * 0.08)} ${r1(cx - gw * 0.62)} ${r1(mouthY + fh * 0.12)} Z"/>` +
-        `</g>`
-      );
-    } else if (cleanLook.face === 'beard') {
-      const bw = ew * 0.54;
-      layers.push(
-        `<g>` +
-        `<path d="M${r1(cx - bw)} ${r1(cheekY + fh * 0.04)} Q${r1(cx - bw * 0.90)} ${r1(chinY + fh * 0.08)} ${r1(cx)} ${r1(chinY + fh * 0.18)} Q${r1(cx + bw * 0.90)} ${r1(chinY + fh * 0.08)} ${r1(cx + bw)} ${r1(cheekY + fh * 0.04)} Q${r1(cx + bw * 0.72)} ${r1(mouthY + fh * 0.04)} ${r1(cx + bw * 0.34)} ${r1(mouthY - fh * 0.02)} Q${r1(cx)} ${r1(mouthY - fh * 0.09)} ${r1(cx - bw * 0.34)} ${r1(mouthY - fh * 0.02)} Q${r1(cx - bw * 0.72)} ${r1(mouthY + fh * 0.04)} ${r1(cx - bw)} ${r1(cheekY + fh * 0.04)} Z" fill="${facialFill}" stroke="${facialStroke}" stroke-width="2" stroke-linejoin="round"/>` +
-        `<path d="M${r1(cx - bw * 0.32)} ${r1(mouthY + fh * 0.05)} Q${r1(cx)} ${r1(mouthY + fh * 0.11)} ${r1(cx + bw * 0.32)} ${r1(mouthY + fh * 0.05)}" fill="none" stroke="#f0c8a8" stroke-width="3.2" stroke-linecap="round" opacity="0.92"/>` +
-        `<path d="M${r1(cx - bw * 0.30)} ${r1(chinY + fh * 0.02)} L${r1(cx - bw * 0.22)} ${r1(chinY + fh * 0.10)} M${r1(cx)} ${r1(chinY + fh * 0.04)} L${r1(cx)} ${r1(chinY + fh * 0.13)} M${r1(cx + bw * 0.30)} ${r1(chinY + fh * 0.02)} L${r1(cx + bw * 0.22)} ${r1(chinY + fh * 0.10)}" stroke="${facialStroke}" stroke-width="1.3" stroke-linecap="round" opacity="0.45"/>` +
-        `</g>`
-      );
-    } else if (cleanLook.face === 'mustache') {
-      const mw = ew * 0.44;
-      const my = mouthY - fh * 0.04;
-      layers.push(
-        `<path d="M${r1(cx)} ${r1(my - fh * 0.04)} C${r1(cx - mw * 0.35)} ${r1(my - fh * 0.14)} ${r1(cx - mw * 0.85)} ${r1(my + fh * 0.06)} ${r1(cx - mw)} ${r1(my - fh * 0.03)} C${r1(cx - mw * 0.82)} ${r1(my + fh * 0.22)} ${r1(cx - mw * 0.28)} ${r1(my + fh * 0.14)} ${r1(cx)} ${r1(my + fh * 0.07)} C${r1(cx + mw * 0.28)} ${r1(my + fh * 0.14)} ${r1(cx + mw * 0.82)} ${r1(my + fh * 0.22)} ${r1(cx + mw)} ${r1(my - fh * 0.03)} C${r1(cx + mw * 0.85)} ${r1(my + fh * 0.06)} ${r1(cx + mw * 0.35)} ${r1(my - fh * 0.14)} ${r1(cx)} ${r1(my - fh * 0.04)} Z" fill="${facialFill}" stroke="${facialStroke}" stroke-width="1.8" stroke-linejoin="round"/>`
-      );
     }
 
     // 5. Eyewear layer (sized directly from detected outer eye span ew & aligned to eyeY)
-    if (cleanLook.eyewear === 'sport' || cleanLook.eyewear === 'pink_shades') {
+    if (masked) {
+      // no eyewear over a catcher's mask
+    } else if (cleanLook.eyewear === 'sport' || cleanLook.eyewear === 'pink_shades') {
       const isPink = cleanLook.eyewear === 'pink_shades';
       const gid = 'pf-gs-' + (++_svgUid);
       const sw = ew * 0.62;
@@ -749,22 +569,6 @@
         `<path d="M${r1(cx + gap / 2 + lw * 0.22)} ${r1(topY + lh * 0.24)} L${r1(cx + gap / 2 + lw * 0.54)} ${r1(topY + lh * 0.62)}" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" opacity="0.5"/>` +
         `</g>`
       );
-    } else if (cleanLook.eyewear === 'glasses') {
-      const lw = ew * 0.47;
-      const lh = Math.max(14, fh * 0.32);
-      const gap = ew * 0.10;
-      const topY = eyeY - lh * 0.50;
-      layers.push(
-        `<g>` +
-        `<line x1="${r1(cx - gap / 2)}" y1="${r1(eyeY - 1)}" x2="${r1(cx + gap / 2)}" y2="${r1(eyeY - 1)}" stroke="#181c26" stroke-width="2.6"/>` +
-        `<line x1="${r1(cx - halfW * 1.06)}" y1="${r1(eyeY - 2)}" x2="${r1(cx - gap / 2 - lw)}" y2="${r1(eyeY - 2)}" stroke="#181c26" stroke-width="2.4"/>` +
-        `<line x1="${r1(cx + gap / 2 + lw)}" y1="${r1(eyeY - 2)}" x2="${r1(cx + halfW * 1.06)}" y2="${r1(eyeY - 2)}" stroke="#181c26" stroke-width="2.4"/>` +
-        `<rect x="${r1(cx - gap / 2 - lw)}" y="${r1(topY)}" width="${r1(lw)}" height="${r1(lh)}" rx="4.5" fill="rgba(225,242,255,0.22)" stroke="#181c26" stroke-width="2.7"/>` +
-        `<rect x="${r1(cx + gap / 2)}" y="${r1(topY)}" width="${r1(lw)}" height="${r1(lh)}" rx="4.5" fill="rgba(225,242,255,0.22)" stroke="#181c26" stroke-width="2.7"/>` +
-        `<path d="M${r1(cx - gap / 2 - lw * 0.72)} ${r1(topY + 4)} L${r1(cx - gap / 2 - lw * 0.52)} ${r1(topY + lh - 5)}" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.65"/>` +
-        `<path d="M${r1(cx + gap / 2 + lw * 0.22)} ${r1(topY + 4)} L${r1(cx + gap / 2 + lw * 0.42)} ${r1(topY + lh - 5)}" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.65"/>` +
-        `</g>`
-      );
     } else if (cleanLook.eyewear === 'visor') {
       const gid = 'pf-gv-' + (++_svgUid);
       const sw = ew * 0.63;
@@ -776,17 +580,6 @@
         `<g>` +
         `<path d="M${r1(cx - sw)} ${r1(topY + 2)} Q${r1(cx)} ${r1(topY - 4)} ${r1(cx + sw)} ${r1(topY + 2)} L${r1(cx + sw * 0.90)} ${r1(botY)} Q${r1(cx)} ${r1(botY + 4.5)} ${r1(cx - sw * 0.90)} ${r1(botY)} Z" fill="url(#${gid})" stroke="#0f172a" stroke-width="2.8" stroke-linejoin="round"/>` +
         `<path d="M${r1(cx - sw * 0.72)} ${r1(topY + 4)} L${r1(cx + sw * 0.52)} ${r1(topY + 4)}" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.82"/>` +
-        `</g>`
-      );
-    } else if (cleanLook.eyewear === 'eyepatch') {
-      const px = cx - sDir * ew * 0.28;
-      const pw = ew * 0.42;
-      const ph = Math.max(13, fh * 0.30);
-      layers.push(
-        `<g>` +
-        `<line x1="${bx(0.58)}" y1="${r1(eyeY - ph * 0.42)}" x2="${fx(0.46)}" y2="${r1(eyeY - ph * 0.14)}" stroke="#141720" stroke-width="2.6" stroke-linecap="round"/>` +
-        `<rect x="${r1(px - pw / 2)}" y="${r1(eyeY - ph * 0.48)}" width="${r1(pw)}" height="${r1(ph)}" rx="${r1(ph * 0.44)}" fill="#161b26" stroke="#475569" stroke-width="2.1"/>` +
-        `<path d="M${r1(px - pw * 0.22)} ${r1(eyeY - ph * 0.16)} L${r1(px + pw * 0.22)} ${r1(eyeY + ph * 0.16)}" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" opacity="0.4"/>` +
         `</g>`
       );
     }
@@ -811,10 +604,7 @@
     const imgStyle = toneFilter ? ` style="filter:${toneFilter}"` : '';
     const backSvg = buildBackOverlaySVG(spriteKey, cleanLook);
     const faceSvg = buildFaceOverlaySVG(spriteKey, cleanLook);
-    const numBadge = (!opts.compact && cleanLook?.num)
-      ? `<span class="pf-num" aria-hidden="true">#${cleanLook.num}</span>`
-      : '';
-    return `${numBadge}<div class="${cls.filter(Boolean).join(' ')}">${backSvg}<img src="${src}" alt="" draggable="false"${imgStyle}>${faceSvg}</div>`;
+    return `<div class="${cls.filter(Boolean).join(' ')}">${backSvg}<img src="${src}" alt="" draggable="false"${imgStyle}>${faceSvg}</div>`;
   }
 
   const api = {
@@ -825,6 +615,7 @@
     resolvePlayerPoseInfo,
     buildBackOverlaySVG,
     buildFaceOverlaySVG,
+    isMaskedSprite,
     getPlayerToneFilter,
     buildPlayerFigureHTML,
   };
