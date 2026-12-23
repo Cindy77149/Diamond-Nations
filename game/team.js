@@ -341,7 +341,7 @@ function mkSlot(leftLbl,p,type,idx){
     slot.addEventListener('drop',e=>handleTeamSlotDrop(e,type,idx));
   }else{
     const ph=document.createElement('div');ph.className='slot-empty-body';
-    ph.innerHTML=`<span class="sl-av" style="font-size:14px;opacity:.3">＋</span><div class="sl-inf"><div class="sl-nm" style="color:var(--color-text-tertiary)">點擊選擇</div></div>`;
+    ph.innerHTML=`<span class="sl-av" style="font-size:15px;opacity:.3">＋</span><div class="sl-inf"><div class="sl-nm" style="color:var(--color-text-tertiary)">點擊選擇</div></div>`;
     slot.appendChild(ph);
     if(type==='bat')slot.onclick=()=>handleTeamSlotSelect(type,idx);
     else slot.onclick=()=>startPick(type==='defense'?'lineup':type,actualIdx);

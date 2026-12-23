@@ -1478,3 +1478,22 @@ test('the WBC result line renders its flag as markup, not as text',()=>{
     gs=null;
   `);
 });
+
+test('leaving a match in progress asks first and resumes quick play',()=>{
+  matchCase(`
+    el('gs-leave').hidden=true;
+    startGame(opp);leaveGame();
+    assert.equal(gs,null,'nothing played yet: leave at once');
+    startGame(opp);simNext('normal');simAuto(true);
+    leaveGame();
+    assert.ok(gs,'still in the match');assert.equal(el('gs-leave').hidden,false);assert.equal(timers.size,0);
+    stayInGame();
+    assert.equal(el('gs-leave').hidden,true);assert.equal(timers.size,1);assert.equal(simKeyOnly,true);
+    stopSimulation();leaveGame();stayInGame();
+    assert.equal(timers.size,0,'does not start a simulation that was not running');
+    leaveGame();closeGame();
+    assert.equal(gs,null);assert.equal(el('gs-leave').hidden,true);
+    startGame(opp);simNext('normal');endGame();leaveGame();
+    assert.equal(gs,null,'a finished match closes at once');
+  `);
+});

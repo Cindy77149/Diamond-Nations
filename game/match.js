@@ -410,7 +410,7 @@ function renderMatchSetup(){
       row.className='opp-row'+(cleared?' cleared':'');
       const champBadge=opp.champion?`<span class="champ-tag icon-label">${uiIcon('trophy')}冠軍</span>`:'';
       const keyPlayers=oppRoster.starters.slice(0,2).map(player=>cleanName(player.name)).join(' · ');
-      row.innerHTML=`<div class="opp-flag">${flagIcon(opp.flag,{width:28})}</div><div class="opp-inf"><div style="display:flex;align-items:center;gap:5px"><div class="opp-nm">${opp.name}</div>${champBadge}${buildJourneyStarsMarkup(bestStars)}</div><div class="opp-sb">${opp.desc}</div><div class="opp-sb" style="margin-top:4px">${keyPlayers}</div><div class="opp-roster-box"><div class="opp-roster-line"><span class="opp-roster-tag">先發</span><span class="opp-roster-copy">${starterPreview||'依年度名單自動組成'}</span></div><div class="opp-roster-meta">打線 ${oppPreview.batOvr} · 先發 ${oppPreview.pitOvr} · 替補 ${oppRoster.bench.length} 人 · 牛棚 ${oppRoster.bullpen.length} 人</div><button class="opp-roster-toggle" type="button">${expanded?'收起名單':'看完整名單'}</button>${expanded?`<div class="opp-roster-detail"><div class="opp-roster-sec"><div class="opp-roster-sec-title">先發 9 人</div><div class="opp-roster-list">${oppRoster.starters.map(player=>`<span>${cleanName(player.name)}</span>`).join('')}</div></div><div class="opp-roster-sec"><div class="opp-roster-sec-title">替補</div><div class="opp-roster-list">${oppRoster.bench.length?oppRoster.bench.map(player=>`<span>${cleanName(player.name)}</span>`).join(''):'<span>無</span>'}</div></div><div class="opp-roster-sec"><div class="opp-roster-sec-title">先發輪值</div><div class="opp-roster-list">${oppRoster.rotation.length?oppRoster.rotation.map(player=>`<span>${cleanName(player.name)}</span>`).join(''):'<span>無</span>'}</div></div><div class="opp-roster-sec"><div class="opp-roster-sec-title">牛棚</div><div class="opp-roster-list">${oppRoster.bullpen.length?oppRoster.bullpen.map(player=>`<span>${cleanName(player.name)}</span>`).join(''):'<span>無</span>'}</div></div></div>`:''}</div></div><div style="text-align:right;flex-shrink:0"><div class="opp-str" style="color:${dc}">${oppPreview.overall}</div><div style="font-size:9px;color:${dc}">戰力差 ${diffTxt}</div></div><div class="opp-arr">›</div>`;
+      row.innerHTML=`<div class="opp-flag">${flagIcon(opp.flag,{width:28})}</div><div class="opp-inf"><div style="display:flex;align-items:center;gap:5px"><div class="opp-nm">${opp.name}</div>${champBadge}${buildJourneyStarsMarkup(bestStars)}</div><div class="opp-sb">${opp.desc}</div><div class="opp-sb" style="margin-top:4px">${keyPlayers}</div><div class="opp-roster-box"><div class="opp-roster-line"><span class="opp-roster-tag">先發</span><span class="opp-roster-copy">${starterPreview||'依年度名單自動組成'}</span></div><div class="opp-roster-meta">打線 ${oppPreview.batOvr} · 先發 ${oppPreview.pitOvr} · 替補 ${oppRoster.bench.length} 人 · 牛棚 ${oppRoster.bullpen.length} 人</div><button class="opp-roster-toggle" type="button">${expanded?'收起名單':'看完整名單'}</button>${expanded?`<div class="opp-roster-detail"><div class="opp-roster-sec"><div class="opp-roster-sec-title">先發 9 人</div><div class="opp-roster-list">${oppRoster.starters.map(player=>`<span>${cleanName(player.name)}</span>`).join('')}</div></div><div class="opp-roster-sec"><div class="opp-roster-sec-title">替補</div><div class="opp-roster-list">${oppRoster.bench.length?oppRoster.bench.map(player=>`<span>${cleanName(player.name)}</span>`).join(''):'<span>無</span>'}</div></div><div class="opp-roster-sec"><div class="opp-roster-sec-title">先發輪值</div><div class="opp-roster-list">${oppRoster.rotation.length?oppRoster.rotation.map(player=>`<span>${cleanName(player.name)}</span>`).join(''):'<span>無</span>'}</div></div><div class="opp-roster-sec"><div class="opp-roster-sec-title">牛棚</div><div class="opp-roster-list">${oppRoster.bullpen.length?oppRoster.bullpen.map(player=>`<span>${cleanName(player.name)}</span>`).join(''):'<span>無</span>'}</div></div></div>`:''}</div></div><div style="text-align:right;flex-shrink:0"><div class="opp-str" style="color:${dc}">${oppPreview.overall}</div><div style="font-size:11.5px;color:${dc}">戰力差 ${diffTxt}</div></div><div class="opp-arr">›</div>`;
       row.querySelector('.opp-roster-toggle')?.addEventListener('click',e=>{
         e.stopPropagation();
         toggleMatchRoster(rosterKey);
@@ -873,9 +873,9 @@ function updateFormula(){
   const f=document.getElementById('gs-formula');
   if(!f)return;
   const diff=batOvr-pitOvr;
-  const adv=diff>0?`<span style="color:#4adb6a;font-size:9px">▲${diff}</span>`
-    :diff<0?`<span style="color:#f06070;font-size:9px">▼${Math.abs(diff)}</span>`
-    :`<span style="color:#d4a017;font-size:9px">均衡</span>`;
+  const adv=diff>0?`<span style="color:#4adb6a;font-size:11.5px">▲${diff}</span>`
+    :diff<0?`<span style="color:#f06070;font-size:11.5px">▼${Math.abs(diff)}</span>`
+    :`<span style="color:#d4a017;font-size:11.5px">均衡</span>`;
   f.innerHTML=`<div class="gf-i"><div class="gf-l">投手OVR</div><div class="gf-v" style="color:#e05060">${pitOvr}</div></div><div class="gf-s">vs</div><div class="gf-i"><div class="gf-l">打者OVR</div><div class="gf-v" style="color:#d4a017">${batOvr}</div></div><div class="gf-s">${adv}</div><div class="gf-i"><div class="gf-l">安打率</div><div class="gf-v" style="color:#6adb6a">${hitRate}%</div></div><div class="gf-s">|</div><div class="gf-i"><div class="gf-l">HR率</div><div class="gf-v" style="color:#f0c030">${hrRate}%</div></div><div class="gf-s">|</div><div class="gf-i"><div class="gf-l">三振率</div><div class="gf-v" style="color:#cc88ff">${kRate}%</div></div>`;
 }
 function getOffenseBench(isTop){return isTop?gs.myBench:gs.oppBench;}
@@ -1448,8 +1448,10 @@ function chooseTactic(action,index){
   simNext(action);
   if(resume&&!gs.done)simAuto(true);
 }
+let simKeyOnly=false;
 function simAuto(keyOnly=false){
   if(!gs||gs.done||gs.decision||simTimer!==null)return;
+  simKeyOnly=keyOnly;
   setGameControls(true);
   const game=gs;
   const tick=()=>{
@@ -1648,9 +1650,9 @@ function endGame(){
   if(box&&gs.myBatters){
     const rows=gs.myBox.filter(b=>b.pa>0).map(b=>{
       const avg=b.ab>0?(b.h/b.ab).toFixed(3).replace('0.','.'):'—';
-      return '<div style="display:flex;gap:6px;font-size:9px;padding:3px 0;border-bottom:.5px solid #1a4a2a;align-items:center"><span style="flex:1;color:white;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(b._pinchHit?'代打 · ':'')+b.name+'</span><span style="color:rgba(255,255,255,.5);width:20px;text-align:right">'+b.ab+'</span><span style="color:#4adb6a;width:18px;text-align:right">'+b.h+'</span><span style="color:#f0c030;width:18px;text-align:right">'+b.hr+'</span><span style="color:#cc88ff;width:18px;text-align:right">'+b.rbi+'</span><span style="color:rgba(255,255,255,.4);width:30px;text-align:right">'+avg+'</span></div>';
+      return '<div style="display:flex;gap:6px;font-size:11.5px;padding:3px 0;border-bottom:.5px solid #1a4a2a;align-items:center"><span style="flex:1;color:white;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(b._pinchHit?'代打 · ':'')+b.name+'</span><span style="color:rgba(255,255,255,.5);width:20px;text-align:right">'+b.ab+'</span><span style="color:#4adb6a;width:18px;text-align:right">'+b.h+'</span><span style="color:#f0c030;width:18px;text-align:right">'+b.hr+'</span><span style="color:#cc88ff;width:18px;text-align:right">'+b.rbi+'</span><span style="color:rgba(255,255,255,.4);width:30px;text-align:right">'+avg+'</span></div>';
     }).join('');
-    box.innerHTML='<div style="display:flex;gap:6px;font-size:8px;padding:2px 0 4px;border-bottom:.5px solid #2a6a3a;color:rgba(74,219,106,.7)"><span style="flex:1">打者</span><span style="width:20px;text-align:right">打</span><span style="width:18px;text-align:right">安</span><span style="width:18px;text-align:right">轟</span><span style="width:18px;text-align:right">點</span><span style="width:30px;text-align:right">打率</span></div>'+rows;
+    box.innerHTML='<div style="display:flex;gap:6px;font-size:11px;padding:2px 0 4px;border-bottom:.5px solid #2a6a3a;color:rgba(74,219,106,.7)"><span style="flex:1">打者</span><span style="width:20px;text-align:right">打</span><span style="width:18px;text-align:right">安</span><span style="width:18px;text-align:right">轟</span><span style="width:18px;text-align:right">點</span><span style="width:30px;text-align:right">打率</span></div>'+rows;
   }
   if(totalReward>0){
     gems+=totalReward;
@@ -1675,7 +1677,29 @@ function endGame(){
     if(!saveToSlot(AUTO_SLOT))showSaveToast('本場未能存檔，請先手動存檔再離開');
   }else autoSave();
 }
+// 離開前先確認，避免誤觸。快速模擬會先暫停，選「繼續比賽」後接著跑。
+let leaveResume=null;
+function leaveGame(){
+  if(!gs||gs.done||![...gs.myPitchers,...gs.oppPitchers].some(p=>p.faced>0)){closeGame();return;}
+  const sheet=document.getElementById('gs-leave');
+  if(!sheet.hidden)return;
+  leaveResume=simTimer===null?null:{keyOnly:simKeyOnly};
+  stopSimulation();
+  document.getElementById('gs-leave-text').textContent=
+    (gs.opp._challengeType==='wbc'?'這場不會存檔，下次要從頭重打。':'這場不算成績，也沒有獎勵。')+
+    (gs.myPitchers.some(p=>p.faced>0)?'已上場的投手仍會消耗體力。':'');
+  sheet.hidden=false;
+  document.getElementById('gs-leave-stay').focus?.();
+}
+function stayInGame(){
+  document.getElementById('gs-leave').hidden=true;
+  const resume=leaveResume;
+  leaveResume=null;
+  if(resume)simAuto(resume.keyOnly);
+}
 function closeGame(){
+  document.getElementById('gs-leave').hidden=true;
+  leaveResume=null;
   hideTactics();
   stopSimulation();
   // 比賽中途離開：已經投的球還是算疲勞，輪值也往下走；一球都沒投就不算

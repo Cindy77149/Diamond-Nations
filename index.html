@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=165">
 <title>Diamond Nations</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=Shippori+Antique+B1&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=182">
+<link rel="stylesheet" href="style.css?v=184">
 <script>(function(){try{var t=localStorage.getItem('dn_theme');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'light';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
@@ -435,7 +435,7 @@
     </div>
   </div>
   <div class="game-screen" id="game-screen">
-    <div class="gs-header"><div class="gs-title" id="gs-title">比賽進行中</div><button class="gs-close" type="button" onclick="closeGame()" aria-label="離開比賽">× 離開</button></div>
+    <div class="gs-header"><div class="gs-title" id="gs-title">比賽進行中</div><button class="gs-close" type="button" onclick="leaveGame()" aria-label="離開比賽">× 離開</button></div>
     <div class="gs-score">
       <div class="gs-team">
         <div class="gs-flag" id="gs-my-flag" data-flag-icon="tw" data-flag-width="30"></div>
@@ -460,7 +460,7 @@
         <div id="base1" class="gs-base" style="bottom:2px;right:2px;width:16px;height:16px;background:#1e3152;border:1.5px solid #334b73"></div>
       </div>
       <div class="gs-outs-wrap">
-        <div style="font-size:7.5px;color:#bdf469;font-weight:800;letter-spacing:.06em">OUT</div>
+        <div style="font-size:10.5px;color:#bdf469;font-weight:800;letter-spacing:.06em">OUT</div>
         <div id="out1" class="gs-out-dot" style="background:#1e3152;border:1.5px solid #334b73"></div>
         <div id="out2" class="gs-out-dot" style="background:#1e3152;border:1.5px solid #334b73"></div>
         <div id="out3" class="gs-out-dot" style="background:#1e3152;border:1.5px solid #334b73"></div>
@@ -470,14 +470,14 @@
           <span class="gs-vs-lbl" style="color:#ff8090">投手</span>
           <span class="gs-vs-name" id="gs-pitcher-name">—</span>
           <div class="gs-stamina-wrap">
-            <div style="font-size:7.5px;color:#8fa6cb;text-align:right;margin-bottom:2px;font-weight:700" id="gs-stamina-pct">100%</div>
+            <div style="font-size:10.5px;color:#8fa6cb;text-align:right;margin-bottom:2px;font-weight:700" id="gs-stamina-pct">100%</div>
             <div class="gs-stamina-track"><div id="gs-stamina-bar" class="gs-stamina-fill" style="width:100%;background:#bdf469"></div></div>
           </div>
         </div>
         <div class="gs-vs-row">
           <span class="gs-vs-lbl" style="color:#f5ca52">打者</span>
           <span class="gs-vs-name" id="gs-batter-name">—</span>
-          <span style="font-size:9px;color:#9cb1d0;flex-shrink:0" id="gs-batter-stat">—</span>
+          <span style="font-size:11.5px;color:#9cb1d0;flex-shrink:0" id="gs-batter-stat">—</span>
         </div>
       </div>
     </div>
@@ -502,6 +502,16 @@
         <div id="gs-duel"></div>
         <div id="gs-options"></div>
         <button id="gs-tactic-close" type="button">返回比賽</button>
+      </div>
+    </section>
+    <section id="gs-leave" class="gs-tactics" role="alertdialog" aria-labelledby="gs-leave-title" aria-describedby="gs-leave-text" hidden>
+      <div class="tactic-panel">
+        <h2 id="gs-leave-title">確定要離開嗎？</h2>
+        <p id="gs-leave-text"></p>
+        <div class="leave-btns">
+          <button type="button" class="leave-go" onclick="closeGame()">離開比賽</button>
+          <button type="button" id="gs-leave-stay" onclick="stayInGame()">繼續比賽</button>
+        </div>
       </div>
     </section>
     <!-- 比賽結果 -->
@@ -562,10 +572,10 @@
       <div class="db-title" id="db-scout-name">選擇派遣地區</div>
       <button class="db-close" type="button" onclick="closeDispatch()" aria-label="關閉派遣視窗">×</button>
     </div>
-    <div style="padding:10px 14px 6px;font-size:10px;color:var(--color-text-tertiary)">選擇搜尋地區（影響出現的球員國籍）</div>
+    <div style="padding:10px 14px 6px;font-size:12px;color:var(--color-text-tertiary)">選擇搜尋地區（影響出現的球員國籍）</div>
     <div class="region-grid" id="region-grid"></div>
     <div style="padding:4px 14px 10px">
-      <div style="background:var(--color-background-secondary);border-radius:8px;padding:8px 10px;font-size:9px;color:var(--color-text-tertiary);line-height:1.6" id="dispatch-info">選擇地區後顯示費用與時間</div>
+      <div style="background:var(--color-background-secondary);border-radius:8px;padding:8px 10px;font-size:11.5px;color:var(--color-text-tertiary);line-height:1.6" id="dispatch-info">選擇地區後顯示費用與時間</div>
     </div>
     <div class="db-confirm">
       <button class="db-btn" onclick="closeDispatch()">取消</button>
@@ -598,10 +608,10 @@
     <div style="background:var(--color-background-primary);border:.5px solid var(--color-border-tertiary);border-radius:12px;overflow:hidden;margin-bottom:14px">
       <div style="padding:14px 16px;display:flex;align-items:center;gap:12px;border-bottom:.5px solid var(--color-border-tertiary)">
         <span style="font-size:24px" id="settings-flag" data-ui-icon="ball"></span>
-        <div style="flex:1"><div style="font-size:13px;font-weight:700;color:var(--color-text-primary)" id="settings-nation-name">未選擇</div><div style="font-size:10px;color:var(--color-text-tertiary);margin-top:2px">當前代表國家</div></div>
-        <button onclick="showChangeNation()" style="padding:7px 14px;border-radius:7px;border:.5px solid #8a3030;background:rgba(200,50,50,.08);color:#f06070;font-size:11px;font-weight:700;cursor:pointer;font-family:'Noto Sans TC',sans-serif">重新開始</button>
+        <div style="flex:1"><div style="font-size:14.5px;font-weight:700;color:var(--color-text-primary)" id="settings-nation-name">未選擇</div><div style="font-size:12px;color:var(--color-text-tertiary);margin-top:2px">當前代表國家</div></div>
+        <button onclick="showChangeNation()" style="padding:7px 14px;border-radius:7px;border:.5px solid #8a3030;background:rgba(200,50,50,.08);color:#f06070;font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans TC',sans-serif">重新開始</button>
       </div>
-      <div class="icon-label" style="padding:12px 16px;font-size:10px;color:var(--color-text-tertiary);line-height:1.6"><span data-ui-icon="alert" data-icon-class="warning-icon"></span>重新開始遊戲會清空目前收藏、賽季、養成進度與陣容，教練和寶石不受影響。</div>
+      <div class="icon-label" style="padding:12px 16px;font-size:12px;color:var(--color-text-tertiary);line-height:1.6"><span data-ui-icon="alert" data-icon-class="warning-icon"></span>重新開始遊戲會清空目前收藏、賽季、養成進度與陣容，教練和寶石不受影響。</div>
     </div>
     <div class="sec-hd">App 安裝</div>
     <div class="install-card">
@@ -655,20 +665,20 @@
     <div style="background:var(--color-background-primary);border:.5px solid var(--color-border-tertiary);border-radius:12px;overflow:hidden;margin-bottom:14px">
       <div style="padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px">
         <div style="flex:1;min-width:0">
-          <div style="font-size:13px;font-weight:700;color:var(--color-text-primary)">守位錯位懲罰</div>
-          <div style="font-size:10px;color:var(--color-text-tertiary);margin-top:3px;line-height:1.5" id="position-penalty-sub">關閉時依卡片原始 OVR 計算；開啟後站錯守位會下降能力。</div>
+          <div style="font-size:14.5px;font-weight:700;color:var(--color-text-primary)">守位錯位懲罰</div>
+          <div style="font-size:12px;color:var(--color-text-tertiary);margin-top:3px;line-height:1.5" id="position-penalty-sub">關閉時依卡片原始 OVR 計算；開啟後站錯守位會下降能力。</div>
         </div>
-        <button id="position-penalty-btn" type="button" onclick="togglePositionPenalty()" style="padding:8px 14px;border-radius:999px;border:.5px solid var(--color-border-tertiary);background:var(--color-background-secondary);color:var(--color-text-primary);font-size:11px;font-weight:700;cursor:pointer;font-family:'Noto Sans TC',sans-serif">關閉</button>
+        <button id="position-penalty-btn" type="button" onclick="togglePositionPenalty()" style="padding:8px 14px;border-radius:999px;border:.5px solid var(--color-border-tertiary);background:var(--color-background-secondary);color:var(--color-text-primary);font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans TC',sans-serif">關閉</button>
       </div>
     </div>
     <div style="background:var(--color-background-primary);border:.5px solid var(--color-border-tertiary);border-radius:12px;overflow:hidden;margin-bottom:14px">
       <div style="padding:14px 16px;border-bottom:.5px solid var(--color-border-tertiary)">
-        <div style="font-size:13px;font-weight:700;color:var(--color-text-primary)">30 人名額配置</div>
-        <div style="font-size:10px;color:var(--color-text-tertiary);margin-top:3px;line-height:1.5">預設為候補野手 7 / 牛棚 9。你可以自行調整，但兩者總和固定為 16。</div>
+        <div style="font-size:14.5px;font-weight:700;color:var(--color-text-primary)">30 人名額配置</div>
+        <div style="font-size:12px;color:var(--color-text-tertiary);margin-top:3px;line-height:1.5">預設為候補野手 7 / 牛棚 9。你可以自行調整，但兩者總和固定為 16。</div>
       </div>
       <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-          <div><div style="font-size:12px;font-weight:700;color:var(--color-text-primary)">候補野手</div><div style="font-size:10px;color:var(--color-text-tertiary)">先發 9 人之外的野手名額</div></div>
+          <div><div style="font-size:14px;font-weight:700;color:var(--color-text-primary)">候補野手</div><div style="font-size:12px;color:var(--color-text-tertiary)">先發 9 人之外的野手名額</div></div>
           <div style="display:flex;align-items:center;gap:8px">
             <button type="button" onclick="adjustReserveConfig(-1)" style="width:28px;height:28px;border-radius:50%;border:.5px solid var(--color-border-tertiary);background:var(--color-background-secondary);font-size:16px;color:var(--color-text-primary);cursor:pointer">−</button>
             <div id="bench-slots-val" style="min-width:30px;text-align:center;font-family:'Bebas Neue',cursive;font-size:22px;color:var(--color-text-primary)">7</div>
@@ -676,7 +686,7 @@
           </div>
         </div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-          <div><div style="font-size:12px;font-weight:700;color:var(--color-text-primary)">牛棚</div><div style="font-size:10px;color:var(--color-text-tertiary)">先發 5 人之外的投手名額</div></div>
+          <div><div style="font-size:14px;font-weight:700;color:var(--color-text-primary)">牛棚</div><div style="font-size:12px;color:var(--color-text-tertiary)">先發 5 人之外的投手名額</div></div>
           <div style="display:flex;align-items:center;gap:8px">
             <button type="button" onclick="adjustBullpenConfig(-1)" style="width:28px;height:28px;border-radius:50%;border:.5px solid var(--color-border-tertiary);background:var(--color-background-secondary);font-size:16px;color:var(--color-text-primary);cursor:pointer">−</button>
             <div id="bullpen-slots-val" style="min-width:30px;text-align:center;font-family:'Bebas Neue',cursive;font-size:22px;color:var(--color-text-primary)">9</div>
@@ -687,9 +697,9 @@
     </div>
     <div class="sec-hd">收藏統計</div>
     <div style="background:var(--color-background-primary);border:.5px solid var(--color-border-tertiary);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px">
-      <div style="display:flex;justify-content:space-between;font-size:12px"><span style="color:var(--color-text-tertiary)">收藏球員數</span><span style="font-weight:700;color:var(--color-text-primary)" id="stat-collection">0 位</span></div>
-      <div style="display:flex;justify-content:space-between;font-size:12px"><span style="color:var(--color-text-tertiary)">版本</span><span style="font-weight:700;color:var(--color-text-primary)">v6.1.0</span></div>
-      <div style="display:flex;justify-content:space-between;font-size:12px"><span style="color:var(--color-text-tertiary)">球員總數</span><span style="font-weight:800;color:var(--hm-title-accent)">93 位</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:14px"><span style="color:var(--color-text-tertiary)">收藏球員數</span><span style="font-weight:700;color:var(--color-text-primary)" id="stat-collection">0 位</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:14px"><span style="color:var(--color-text-tertiary)">版本</span><span style="font-weight:700;color:var(--color-text-primary)">v6.1.0</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:14px"><span style="color:var(--color-text-tertiary)">球員總數</span><span style="font-weight:800;color:var(--hm-title-accent)">93 位</span></div>
     </div>
   </div>
 </div>
@@ -730,7 +740,7 @@
 </div><!-- /.phone-device -->
 </div><!-- /.device-stage -->
   <script src="data-loader.js?v=179"></script>
-<script src="bootstrap.js?v=183"></script>
+<script src="bootstrap.js?v=184"></script>
 <script>
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
