@@ -1359,3 +1359,73 @@ test('pinch runner finds the runner by card id even when a namesake is in the li
     b.name=origName;closeGame();
   `);
 });
+
+test('the opponent uses tactics only late, close and in the right spot',()=>{
+  matchCase(`
+    startGame(opp);stopSimulation();
+    const set=(inning,outs,bases,scores)=>Object.assign(gs,{half:'bottom',inning,outs,scores,oppBatterIdx:0,
+      bases:bases.map((on,i)=>on?{...gs.oppBatters[8-i]}:null)});
+    gs.oppBatters[0].contact=80;
+    Math.random=()=>0;
+    set(8,1,[0,0,1],[2,2]);assert.equal(opponentTactic(),'squeeze');
+    set(8,0,[0,0,1],[2,2]);assert.equal(opponentTactic(),null,'no squeeze with nobody out');
+    set(3,1,[0,0,1],[2,2]);assert.equal(opponentTactic(),null,'not early');
+    set(8,1,[0,0,1],[1,2]);assert.equal(opponentTactic(),null,'not while leading');
+    set(8,1,[0,0,1],[6,2]);assert.equal(opponentTactic(),null,'not when far behind');
+    set(6,1,[1,0,0],[2,2]);assert.equal(opponentTactic(),'hitrun');
+    set(6,2,[1,0,0],[2,2]);assert.equal(opponentTactic(),null,'not with two outs');
+    set(6,1,[1,1,0],[2,2]);assert.equal(opponentTactic(),null,'second base must be open');
+    Math.random=()=>0.99;
+    set(8,1,[0,0,1],[2,2]);assert.equal(opponentTactic(),null,'not every time');
+    closeGame();
+  `);
+});
+
+test('opponent tactics resolve through my defense, and infield-in counters the squeeze',()=>{
+  matchCase(`
+    startGame(opp);stopSimulation();
+    const third=()=>Object.assign(gs,{half:'bottom',inning:8,outs:1,scores:[2,2],bases:[null,null,{...gs.oppBatters[8]}]});
+    gs.oppPinchRan=true;
+    const real=opponentTactic;
+    opponentTactic=()=>'squeeze';
+    const chance=squeezeChance(getCurBatter(false));
+    Math.random=()=>chance-0.1;
+    third();simNext('normal');
+    assert.equal(gs.scores[1],3,'squeeze works against a normal defense');
+    third();gs.oppBatterIdx=0;
+    Math.random=()=>squeezeChance(getCurBatter(false))-0.1;
+    simNext('infield');
+    assert.equal(gs.scores[1],2,'infield-in stops it');
+    assert.equal(gs.scores[0],2);
+    let asked=0;opponentTactic=()=>{asked++;return 'squeeze';};
+    third();simNext('walk');
+    assert.equal(asked,0,'an intentional walk leaves no tactic');
+    opponentTactic=()=>'hitrun';
+    pickPlayAdvanced=()=>'h1';Math.random=()=>0.99;
+    Object.assign(gs,{half:'bottom',outs:0,bases:[{...gs.oppBatters[7]},null,null]});
+    simNext('normal');
+    assert.ok(gs.bases[0]&&gs.bases[2],'hit-and-run runner reaches third');
+    opponentTactic=()=>{throw new Error('must not run in my half');};
+    Object.assign(gs,{half:'top',outs:0,bases:[null,null,null]});
+    simNext('normal');
+    opponentTactic=real;closeGame();
+  `);
+});
+
+test('the opponent pinch-runs once, with a clearly faster bench player',()=>{
+  matchCase(`
+    startGame(opp);stopSimulation();
+    const fast=gs.oppBench[0];fast.speed=95;
+    const runner=gs.oppBatters[2];runner.speed=60;
+    Object.assign(gs,{half:'bottom',inning:8,outs:0,scores:[2,2],bases:[null,{...runner},null]});
+    const mine=gs.myBatters.slice(),benchSize=gs.myBench.length;
+    assert.equal(opponentPinchRun(),fast);
+    assert.equal(gs.oppBatters[2],fast);
+    assert.equal(gs.bases[1].cardId,fast.cardId);
+    assert.ok(!gs.oppBench.includes(fast)&&gs.oppBox.includes(fast));
+    assert.deepEqual(gs.myBatters,mine);assert.equal(gs.myBench.length,benchSize);
+    gs.bases=[null,{...gs.oppBatters[3],speed:40},null];
+    assert.equal(opponentPinchRun(),null,'only once a game');
+    closeGame();
+  `);
+});

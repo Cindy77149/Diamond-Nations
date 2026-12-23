@@ -146,7 +146,7 @@ function matchupContext(){
   const defense=top?gs.oppField:gs.myField;
   return {top,isLate,offense,defense};
 }
-function adjustedWeights(weights,batter,pitcher,action){
+function adjustedWeights(weights,batter,pitcher,action,hitRun=action==='hitrun'){
   const {top,isLate,offense,defense}=matchupContext();
   const b=batter.skills||{},p=pitcher.skills||{};
   const historical=year=>year&&Number(year)===Number(gs.opp._eraYear??gs.opp.era??gs.opp.year);
@@ -173,15 +173,16 @@ function adjustedWeights(weights,batter,pitcher,action){
   weights.go*=ground;
   weights.dp*=ground*boost(p.dp||0);
   for(const t of ['go','fo','dp','k'])weights[t]*=boost(pitching);
+  // 打帶跑：打者只求碰到球，三振與雙殺變少，長打也變少。對手打帶跑時，可能同時有我方的防守戰術。
+  if(hitRun){
+    weights.k*=.84;weights.dp*=.3;weights.go*=1.08;weights.hr*=.7;weights.h2*=.88;weights.bb*=.8;
+  }
   if(action==='power'){
     weights.hr*=1.65;weights.h2*=1.25;weights.k*=1.32;weights.h1*=.82;
   }else if(action==='attack'){
     weights.bb*=.5;weights.k*=1.25;weights.hr*=1.35;weights.h2*=1.15;
   }else if(action==='infield'){
     weights.go*=1.30;weights.h1*=1.20;weights.dp*=.6;
-  }else if(action==='hitrun'){
-    // 打帶跑：打者只求碰到球，三振與雙殺變少，長打也變少
-    weights.k*=.84;weights.dp*=.3;weights.go*=1.08;weights.hr*=.7;weights.h2*=.88;weights.bb*=.8;
   }else if(action==='shift'||action==='deep'){
     // 佈陣的效果看打者類型：力量型（力量高於擊球）吃虧，擊球型反而佔便宜
     const pull=Math.max(-1,Math.min(1,((batter?.power??70)-(batter?.contact??70))/15));
@@ -993,30 +994,33 @@ function leadRunnerBase(){
   for(let i=2;i>=0;i--)if(gs.bases[i])return i;
   return -1;
 }
-function replaceRunner(benchIdx){
+function replaceRunner(benchIdx,isTop=true){
   const base=leadRunnerBase();
-  const bench=gs.myBench;
+  const bench=getOffenseBench(isTop);
+  const batters=getOffenseBatters(isTop);
   if(base<0||!bench[benchIdx])return null;
   const runner=gs.bases[base];
   // 同一位球員可能有不同年份的卡同時上場，只能用卡片 id 比對；沒有 id 才退回用名字
-  const slot=gs.myBatters.findIndex(b=>runner.cardId?b.cardId===runner.cardId:b.name===runner.name);
+  const slot=batters.findIndex(b=>runner.cardId?b.cardId===runner.cardId:b.name===runner.name);
   if(slot<0)return null;
   const [candidate]=bench.splice(benchIdx,1);
   candidate._pinchRun=true;
-  gs.myBatters[slot]=candidate;
+  batters[slot]=candidate;
   gs.bases[base]={...candidate};
-  gs.myBox.push(candidate);
-  gs.myField=fieldSkills(gs.myBatters);
-  addGameLog(`我方代跑：${candidate.name} 換下 ${runner.name}`,'sys');
+  (isTop?gs.myBox:gs.oppBox).push(candidate);
+  gs[isTop?'myField':'oppField']=fieldSkills(batters);
+  addGameLog(`${isTop?'我方':'對方'}代跑：${candidate.name} 換下 ${runner.name}`,'sys');
   return candidate;
 }
 // 強迫取分：三壘跑者起跑，打者觸擊。成功率看打者的擊球能力
 function squeezeChance(batter){
   return Math.max(.42,Math.min(.72,.56+((batter?.contact??70)-70)*.005));
 }
-function resolveSqueeze(batter){
+// 內野趨前能提早處理觸擊，成功率下降。
+const INFIELD_VS_SQUEEZE=.2;
+function resolveSqueeze(batter,infield=false){
   const runner=gs.bases[2];
-  if(Math.random()<squeezeChance(batter)){
+  if(Math.random()<squeezeChance(batter)-(infield?INFIELD_VS_SQUEEZE:0)){
     gs.outs++;
     const [first,second]=gs.bases;
     gs.bases=[null,first,second];
@@ -1033,6 +1037,32 @@ function resolveSqueeze(batter){
   return {play:'fc',scored:0};
 }
 
+// ── 對手戰術 ── 只在後段、對手平手或小幅落後時使用；用期望得分接近持平的情況，不會每次都用。
+const OPP_TACTICS={squeezeInning:7,squeeze:.5,walkoffSqueeze:.8,hitRunInning:5,hitRun:.45,runnerInning:8,runnerSpeedGain:12};
+function opponentPinchRun(){
+  const diff=gs.scores[1]-gs.scores[0];
+  if(gs.oppPinchRan||gs.inning<OPP_TACTICS.runnerInning||gs.outs>1||diff>0||diff<-1)return null;
+  const base=leadRunnerBase();
+  if(base<0||base===2)return null;
+  const speed=gs.bases[base].speed??70;
+  let best=-1;
+  gs.oppBench.forEach((p,i)=>{if((p.speed??0)>=speed+OPP_TACTICS.runnerSpeedGain&&(best<0||p.speed>gs.oppBench[best].speed))best=i;});
+  if(best<0)return null;
+  const runner=replaceRunner(best,false);
+  if(runner)gs.oppPinchRan=true;
+  return runner;
+}
+function opponentTactic(){
+  const diff=gs.scores[1]-gs.scores[0];
+  if(gs.outs>1||diff>0||diff<-2)return null;
+  if(gs.outs===1&&gs.bases[2]&&diff>=-1&&gs.inning>=OPP_TACTICS.squeezeInning){
+    const walkoff=diff===0&&gs.inning>=9;
+    if(Math.random()<(walkoff?OPP_TACTICS.walkoffSqueeze:OPP_TACTICS.squeeze))return 'squeeze';
+  }
+  if(gs.bases[0]&&!gs.bases[1]&&gs.inning>=OPP_TACTICS.hitRunInning&&(getCurBatter(false).contact??70)>=70&&
+     Math.random()<OPP_TACTICS.hitRun)return 'hitrun';
+  return null;
+}
 function stealTarget(){
   if(gs.outs>=2)return null;
   const [first,second,third]=gs.bases;
@@ -1066,7 +1096,7 @@ function attemptSteal(isTop,force=false){
   }
   return true;
 }
-function playProbabilities(action='auto',duel=calcMatchSig()){
+function playProbabilities(action='auto',duel=calcMatchSig(),hitRun=action==='hitrun'){
   const {sig,batter,pitcher}=duel;
   const powerAdj=((batter?.power??70)-(pitcher?.stuff??70))*0.0007;
   const eyeAdj=((batter?.eye??70)-(pitcher?.control??70))*0.00055;
@@ -1085,15 +1115,15 @@ function playProbabilities(action='auto',duel=calcMatchSig()){
   const goW=Math.max(0.052,(1-sig)*0.315+0.066-speedAdj*0.22-breakAdj*0.4);
   const foW=Math.max(0.048,(1-sig)*0.270+0.050-powerAdj*0.12);
   const dpW=gs.bases[0]&&gs.outs<2?Math.max(0.003,(1-sig)*0.038+0.0035-speedAdj*0.45):0;
-  const weights=adjustedWeights({sh:shW,sf:sfW,hr:hrW,h3:h3W,h2:h2W,h1:h1W,bb:bbW,k:kW,go:goW,fo:foW,dp:dpW},batter,pitcher,action);
-  if(action==='power'||action==='hitrun'||(action==='normal'&&gs.half==='top'))weights.sh=0;
+  const weights=adjustedWeights({sh:shW,sf:sfW,hr:hrW,h3:h3W,h2:h2W,h1:h1W,bb:bbW,k:kW,go:goW,fo:foW,dp:dpW},batter,pitcher,action,hitRun);
+  if(action==='power'||hitRun||(action==='normal'&&gs.half==='top'))weights.sh=0;
   const total=Object.values(weights).reduce((sum,w)=>sum+w,0);
   for(const type in weights)weights[type]/=total;
   return weights;
 }
-function pickPlayAdvanced(action){
+function pickPlayAdvanced(action,hitRun=action==='hitrun'){
   let roll=Math.random();
-  for(const [type,prob] of Object.entries(playProbabilities(action))){
+  for(const [type,prob] of Object.entries(playProbabilities(action,undefined,hitRun))){
     roll-=prob;
     if(roll<0)return type;
   }
@@ -1104,6 +1134,7 @@ function simNext(action='auto'){
   const isTop=gs.half==='top';
   const outsBefore=gs.outs;
   if(action==='auto'&&(!isTop||!gs.manualBatter))maybePinchHit(isTop);
+  if(!isTop&&action!=='walk')opponentPinchRun();
   if(action==='steal'||(action==='auto'&&!gs.manualBatter)){
     if(attemptSteal(isTop,action==='steal')){
       const stealPitcher=getCurPitcher(isTop);
@@ -1113,8 +1144,12 @@ function simNext(action='auto'){
     }
   }
   const batter=getCurBatter(isTop);
-  const squeeze=action==='squeeze'&&gs.bases[2]?resolveSqueeze(batter):null;
-  const t=squeeze?squeeze.play:action==='walk'?'bb':action==='bunt'?(Math.random()<BUNT_CHANCE?'sh':'k'):pickPlayAdvanced(action);
+  // 我方選防守戰術時，對手仍可能用自己的進攻戰術；故意四壞除外。
+  const rival=!isTop&&action!=='walk'?opponentTactic():null;
+  const hitRun=(isTop?action:rival)==='hitrun';
+  if(rival)addGameLog('對方戰術 · '+(rival==='squeeze'?'強迫取分':'打帶跑'),'sys');
+  const squeeze=(isTop?action:rival)==='squeeze'&&gs.bases[2]?resolveSqueeze(batter,action==='infield'):null;
+  const t=squeeze?squeeze.play:action==='walk'?'bb':action==='bunt'?(Math.random()<BUNT_CHANCE?'sh':'k'):pickPlayAdvanced(action,hitRun);
   const isOut=['k','go','fo','dp','sh','sf','sq','fc'].includes(t);
   const pitcher=getCurPitcher(isTop);
   let scored=0;
@@ -1137,7 +1172,7 @@ function simNext(action='auto'){
     gs.outs++;
     if(isTop)gs.stats.oppK++;else gs.stats.myK++;
     // 打帶跑遇到三振：一壘跑者已經起跑，可能被傳殺
-    if(action==='hitrun'&&gs.outs<3&&gs.bases[0]&&!gs.bases[1]){
+    if(hitRun&&gs.outs<3&&gs.bases[0]&&!gs.bases[1]){
       const runner=gs.bases[0];
       gs.bases[0]=null;
       if(Math.random()<stealProbability(runner,isTop))gs.bases[1]=runner;
@@ -1184,7 +1219,7 @@ function simNext(action='auto'){
       batter.hr++;
       if(isTop)gs.stats.myHR++;else gs.stats.oppHR++;
     }else{
-      const run=advanceOnHit(t==='h3'?3:t==='h2'?2:1,batter,action==='hitrun');
+      const run=advanceOnHit(t==='h3'?3:t==='h2'?2:1,batter,hitRun);
       scored=run.scored;
       hustle=run.hustle;
     }
@@ -1307,7 +1342,7 @@ function tacticOptions(){
     const attack=playProbabilities('attack');
     option('attack','搶好球','三振 '+pct(attack.k)+' · 被轟 '+pct(attack.hr));
     if(!gs.bases[0])option('walk','故意四壞','讓打者上一壘');
-    if(gs.bases[2]&&gs.outs<2)option('infield','內野趨前','防滾地回壘 · 一壘安打機會增加');
+    if(gs.bases[2]&&gs.outs<2)option('infield','內野趨前','防滾地回壘與強迫取分 · 一安機會增加');
     const shift=playProbabilities('shift');
     option('shift','拉打佈陣','一安 '+pct(shift.h1)+' · 長打 '+pct(shift.h2+shift.h3)+' · 適合力量型');
     const deep=playProbabilities('deep');
