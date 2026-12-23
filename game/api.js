@@ -158,7 +158,13 @@ function formatSyncTime(ts){
   return `${d.getMonth()+1}/${d.getDate()} ${hh}:${mm}`;
 }
 
+// 正式站是靜態網站，沒有後端；這一區只在本機開發或真的連上後端時出現。
+function backendSectionVisible(){
+  return backendSyncState.available||location.protocol==='file:'||['localhost','127.0.0.1'].includes(location.hostname);
+}
 function updateBackendSyncUI(){
+  const section=document.getElementById('backend-section');
+  if(section)section.hidden=!backendSectionVisible();
   const sub=document.getElementById('backend-sync-sub');
   const note=document.getElementById('backend-sync-note');
   const statusBtn=document.getElementById('backend-status-btn');

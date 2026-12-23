@@ -1516,3 +1516,30 @@ test('the ability tab uses the same recorded stats as the advanced tab',()=>{
   `);
   assert.ok(r.borrowed>0);assert.equal(r.blank,'');
 });
+
+test('the version shown in settings matches the release in sw.js',()=>{
+  const shown=game()(`APP_VERSION`);
+  const cache=fs.readFileSync(new URL('../sw.js',import.meta.url),'utf8').split('\n')[0];
+  assert.ok(cache.includes('-ios-'+shown.slice(1)+'-'),shown+' vs '+cache);
+});
+
+test('the home banner names the real next WBC opponent',()=>{
+  matchCase(`
+    GameState.wbc=null;
+    assert.equal(WBC2026.headline(),'預賽第 1 場 · 對戰澳洲');
+    selMatchMode='wbc';WBC2026.play();stopSimulation();
+    assert.equal(WBC2026.headline().split('對戰')[1],gs.opp.name.replace(/ \\d{4}$/,''));
+    gs.scores=[5,2];gs.defensiveOuts=[27,27];endGame();
+    assert.equal(WBC2026.headline(),'預賽第 2 場 · 對戰日本');
+    assert.equal(getSeasonBannerSub(),WBC2026.headline());
+    gs=null;
+  `);
+});
+
+test('pages do not advertise things the game does not have',()=>{
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  const app=fs.readFileSync(new URL('../game/app.js',import.meta.url),'utf8');
+  for(const text of ['金幣','商店兌換','任務解鎖','93 位'])assert.ok(!html.includes(text),text);
+  assert.ok(!app.includes("uiIcon('coin')"),'coach upgrades cost gems');
+  assert.match(html,/id="backend-section" hidden/);
+});

@@ -8,7 +8,7 @@
 .ui-icon{display:inline-block;width:var(--ui-icon-size,1.15em);height:var(--ui-icon-size,1.15em);min-width:var(--ui-icon-size,1.15em);vertical-align:-.2em;color:inherit;overflow:visible;flex-shrink:0}
 .flag-icon{display:inline-block;width:var(--flag-w,1.35em);height:auto;vertical-align:-.14em;flex-shrink:0;border-radius:3px;box-shadow:0 1px 3px rgba(15,26,48,.16)}
 [data-ui-icon],[data-flag-icon]{display:inline-flex;align-items:center;justify-content:center;line-height:1}
-.nav-icon .ui-icon,.co-way-i .ui-icon,.scr-icon .ui-icon,.ss-icon .ui-icon,.dr-i .ui-icon,.ds-sk-i .ui-icon{width:1.15em;height:1.15em;vertical-align:0}
+.nav-icon .ui-icon,.scr-icon .ui-icon,.ss-icon .ui-icon,.dr-i .ui-icon,.ds-sk-i .ui-icon{width:1.15em;height:1.15em;vertical-align:0}
 .icon-label{display:inline-flex;align-items:center;gap:.35em}
 .pcb-btn.icon-label,.gb.icon-label,.db-btn.icon-label,.recruit-tab.icon-label,.sub-tab.icon-label,.scout-tab.icon-label,.ls-start-btn.icon-label,.cb.icon-label,.ds-tab.icon-label{justify-content:center}
 .currency-icon{color:#53c9e8}
@@ -407,7 +407,6 @@ html[data-theme="dark"] .pack-card.selected{border-color:#bdf469;box-shadow:0 0 
 .pcb-btn.cancel{background:transparent;color:var(--color-text-tertiary);font-size:14px;padding:8px;font-weight:600}
 .pcb-btn:hover{opacity:.9}
 .cost-row{display:flex;align-items:center;justify-content:center;gap:10px;font-size:12.5px;color:var(--color-text-tertiary)}
-.gem-chip{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:6px;background:var(--color-background-secondary);color:var(--hm-pct-all);border:1px solid var(--color-border-tertiary);font-size:12px;font-weight:700}
 .result-stage{min-height:180px;padding:0 14px 8px;display:flex;flex-direction:column;align-items:center;gap:10px}
 .cards-fan{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;width:100%}
 .rc{width:calc(33.3% - 5px);max-width:90px;aspect-ratio:3/4.2;border-radius:9px;overflow:hidden;display:flex;flex-direction:column;animation:cardIn .35s ease both;position:relative;cursor:pointer}
@@ -807,7 +806,6 @@ html[data-theme="dark"] #match-mode-special .mmc-k{color:#7fb2ff}
 .match-detail-card{background:var(--hm-card-bg);border:1px solid var(--hm-card-bd);border-radius:14px;padding:14px 12px 12px;box-shadow:var(--hm-card-shadow)}
 .match-detail-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .match-detail-close{width:28px;height:28px;border:1px solid var(--color-border-tertiary);border-radius:8px;background:var(--color-background-secondary);color:var(--color-text-secondary);font-size:16px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
-.match-detail-empty{padding:24px 16px;text-align:center;color:var(--color-text-tertiary);font-size:13px;line-height:1.7}
 .match-detail-title{font-family:'Bebas Neue','Noto Sans TC',sans-serif;font-size:21px;font-weight:800;color:var(--color-text-primary);line-height:1.1}
 .match-detail-sub{font-size:12.5px;color:var(--color-text-tertiary);margin-top:4px;line-height:1.55}
 .special-event-card{background:var(--hm-card-bg);border:1px solid var(--hm-card-bd);border-radius:14px;padding:16px 14px;box-shadow:var(--hm-card-shadow)}
@@ -1489,11 +1487,8 @@ html[data-theme="dark"] .cb.unequip{color:#ff8694}
 .cb.locked{background:var(--color-background-secondary);border-color:var(--color-border-tertiary);color:var(--color-text-tertiary)}
 .cb:disabled{opacity:.42;cursor:not-allowed}
 .coach-obtain{padding:14px;border-top:1px solid var(--color-border-tertiary);background:var(--hm-bg)}
-.co-title{font-size:12.5px;font-weight:800;color:var(--color-text-secondary);letter-spacing:.06em;margin-bottom:9px}
-.co-ways{display:flex;gap:8px}
-.co-way{flex:1;background:var(--hm-card-bg);border:1px solid var(--hm-card-bd);border-radius:10px;padding:11px 6px;text-align:center;cursor:pointer;transition:all .15s;box-shadow:var(--hm-card-shadow)}
-.co-way:hover{border-color:var(--hm-accent);transform:translateY(-1px)}
-.co-way-i{font-size:20px;margin-bottom:5px;color:var(--hm-title-accent)}.co-way-n{font-size:12px;font-weight:800;color:var(--color-text-primary)}.co-way-d{font-size:11px;color:var(--color-text-tertiary);margin-top:2px;line-height:1.35}
+.coach-more{width:100%;min-height:46px;border-radius:10px;border:1px solid var(--hm-card-bd);background:var(--hm-card-bg);color:var(--hm-title-accent);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.ch-bonus-row[hidden],.scout-slots-row[hidden]{display:none}
 
 /* ══ 球探中心（競技雙主題） ══ */
 .scout-hero{
@@ -1513,7 +1508,7 @@ html[data-theme="dark"] .cb.unequip{color:#ff8694}
 .scout-hero-sub{font-family:'Noto Sans TC',sans-serif;font-size:12.5px;color:#c1d4fc;margin-top:4px;line-height:1.45}
 .scout-slots-row{display:flex;gap:7px;padding:11px 14px;flex-shrink:0;border-bottom:1px solid var(--color-border-tertiary);background:var(--hm-bg)}
 .scout-slot{flex:1;border-radius:11px;border:1.5px dashed var(--color-border-secondary);background:var(--hm-card-bg);padding:10px 6px;text-align:center;cursor:pointer;transition:all .2s;min-height:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative}
-.scout-slot.empty{opacity:.78}.scout-slot.active{border-style:solid;border-color:var(--hm-pct-all);background:var(--hm-rew-bg)}
+.scout-slot.active{border-style:solid;border-color:var(--hm-pct-all);background:var(--hm-rew-bg)}
 .scout-slot.done{border-style:solid;border-color:var(--hm-feat-bd);background:var(--hm-ready-bg);animation:scoutPulse 2s ease-in-out infinite}
 @keyframes scoutPulse{0%,100%{box-shadow:0 0 0 0 rgba(121,199,60,.3)}50%{box-shadow:0 0 0 6px rgba(121,199,60,0)}}
 .ss-icon{font-size:21px;color:var(--hm-title-accent)}.ss-name{font-size:12px;font-weight:800;color:var(--color-text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}

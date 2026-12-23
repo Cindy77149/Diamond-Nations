@@ -375,7 +375,7 @@ function renderMatchSetup(){
     }else if(selMatchMode==='wbc'){
       WBC2026.render(detail);
     }else{
-      detail.innerHTML='<div class="match-detail-empty">選擇上方一種模式，查看比賽詳情。</div>';
+      detail.innerHTML='';
     }
   }
   if(selEraIdx>=PLAYABLE_WBC_ERAS.length)selEraIdx=0;
@@ -2027,5 +2027,11 @@ const WBC2026=(()=>{
     if(v.finish)return v.champion===myNation?name(myNation)+' · 世界冠軍':v.finish+' · 冠軍 '+name(v.champion);
     return '下一場　'+nextLabel(v)+' · '+name(other(v.next,myNation));
   }
-  return {render,select,play,again,resetView,result,makeSeason,project,current,record,opponent,matches,mercy,rankings};
+  // 主頁橫幅用：下一場是哪一輪、對誰
+  function headline(){
+    if(!poolOf(myNation))return '';
+    const v=current()||{mine:[],next:rounds.find(g=>involves(g,myNation))};
+    return v.next?nextLabel(v)+' · 對戰'+teams[other(v.next,myNation)].name:'本屆'+v.finish+' · 挑戰新一屆';
+  }
+  return {headline,render,select,play,again,resetView,result,makeSeason,project,current,record,opponent,matches,mercy,rankings};
 })();
