@@ -183,12 +183,51 @@ function adjustedWeights(weights,batter,pitcher,action){
   return weights;
 }
 
+// ── 先發輪值與跨場疲勞 ──
+// 每場結束：所有投手先恢復 recover 點，有登板的再加上「這場用掉的體力 × carry」；
+// 後援連續兩場登板再多 backToBack。疲勞 f 的投手下一場從 100−f 的體力開始。
+const PITCH_FATIGUE={recover:20,carry:0.8,backToBack:12,max:80,restedAt:40};
+function pitcherFatigue(player){
+  const st=GameState.pitching||{};
+  return player?(st.fatigue?.[getPlayerKey(player)]||0):0;
+}
+// 今天的先發：從輪值的下一位開始找，跳過疲勞超過 restedAt 的；都很累就挑最不累的。
+function todayStarter(){
+  const slots=rotation.map((p,i)=>p?{player:p,index:i}:null).filter(Boolean);
+  if(!slots.length)return null;
+  const next=(GameState.pitching?.next||0)%rotation.length;
+  const ordered=[...slots.filter(s=>s.index>=next),...slots.filter(s=>s.index<next)];
+  return ordered.find(s=>pitcherFatigue(s.player)<=PITCH_FATIGUE.restedAt)
+    ||[...ordered].sort((a,b)=>pitcherFatigue(a.player)-pitcherFatigue(b.player))[0];
+}
+function applyPitchingFatigue(game){
+  const st=sanitizePitching(GameState.pitching);
+  const lastSet=new Set(st.last);
+  const fatigue={};
+  const staff=[...rotation,...getActiveBullpen()].filter(Boolean);
+  for(const p of staff){
+    const id=getPlayerKey(p);
+    const f=Math.max(0,(st.fatigue[id]||0)-PITCH_FATIGUE.recover);
+    if(f>0)fatigue[id]=f;
+  }
+  const pitched=game.myPitchers.filter(p=>p.faced>0&&p.cardId);
+  for(const p of pitched){
+    const used=Math.max(0,(p.startStamina??100)-p.stamina);
+    const extra=p.type!=='SP'&&lastSet.has(p.cardId)?PITCH_FATIGUE.backToBack:0;
+    const f=Math.min(PITCH_FATIGUE.max,Math.round((fatigue[p.cardId]||0)+used*PITCH_FATIGUE.carry+extra));
+    if(f>0)fatigue[p.cardId]=f;else delete fatigue[p.cardId];
+  }
+  const next=game.starterIndex==null?st.next:(game.starterIndex+1)%Math.max(1,rotation.length);
+  GameState.pitching={next,fatigue,last:pitched.map(p=>p.cardId)};
+}
+
 function getMyMatchPreviewRatings(){
   const {batBonus,pitBonus,mgrBonus}=getCoachBonus();
   const slots=battingOrder.map(idx=>({player:lineup[idx],idx})).filter(s=>s.player);
   const bats=slots.map(({player,idx})=>matchPlayerOvr(player,'lineup',idx,batBonus+mgrBonus));
   const batOvr=bats.length?Math.round(bats.reduce((sum,v)=>sum+v,0)/bats.length):0;
-  const pitOvr=rotation[0]?matchPlayerOvr(rotation[0],'rotation',0,pitBonus+mgrBonus):0;
+  const starter=todayStarter();
+  const pitOvr=starter?matchPlayerOvr(starter.player,'rotation',starter.index,pitBonus+mgrBonus):0;
   return {batOvr,pitOvr,overall:clampRating(batOvr*.56+pitOvr*.44)};
 }
 function getOpponentMatchPreviewRatings(opp){
@@ -212,7 +251,32 @@ function getOpponentMatchPreviewRatings(opp){
     overall:clampRating(batOvr*.56+starterPitOvr*.44),
   };
 }
+// 賽前投手狀態：今天的先發，以及還在疲勞中的投手（體力會從較低的值開始）
+function renderMatchStaff(){
+  const box=document.getElementById('match-staff');
+  if(!box)return;
+  const starter=todayStarter();
+  box.hidden=!starter;
+  box.replaceChildren();
+  if(!starter)return;
+  const head=document.createElement('div');head.className='ms-head';
+  const lbl=document.createElement('span');lbl.textContent='今日先發';
+  const name=document.createElement('b');name.textContent=cardLabel(starter.player);
+  const tag=document.createElement('em');
+  const f=pitcherFatigue(starter.player);
+  tag.textContent=f?'體力 '+(100-f):'體力充足';
+  head.append(lbl,name,tag);
+  box.appendChild(head);
+  const tired=[...rotation,...getActiveBullpen()].filter(p=>p&&p!==starter.player&&pitcherFatigue(p)>0)
+    .sort((a,b)=>pitcherFatigue(b)-pitcherFatigue(a));
+  if(tired.length){
+    const row=document.createElement('div');row.className='ms-tired';
+    row.textContent='疲勞中（剩餘體力）：'+tired.slice(0,4).map(p=>cardLabel(p)+' '+(100-pitcherFatigue(p))).join('、')+(tired.length>4?' 等 '+tired.length+' 人':'');
+    box.appendChild(row);
+  }
+}
 function renderMatchSetup(){
+  renderMatchStaff();
   const myPreview=getMyMatchPreviewRatings();
   const n=getNationConfig(myNation);
   const summary=document.getElementById('match-effects');
@@ -449,18 +513,23 @@ function startGame(opp){
       slotIndex:9+i,
       boost:matchPlayerBonus(player,'bench'),
     }));
-  // 第一位先發投手先發；其餘先發投手這場當長中繼，吃牛棚加成
+  // 輪值輪到的先發投手先發；其餘先發投手這場當長中繼，吃牛棚加成。體力從上一場留下的疲勞扣起。
+  const starter=todayStarter();
+  const rested=(profile,player)=>{
+    profile.stamina=profile.startStamina=100-pitcherFatigue(player);
+    return profile;
+  };
   const mySP=rotation.map((p,i)=>{
     if(!p)return null;
-    const relief=i>0;
-    return buildPitcherProfile({name:p.name,ovr:matchPlayerOvr(p,'rotation',i,pitBonus+mgrBonus,{relief}),
-      type:relief?'LR':'SP',player:p,boost:matchPlayerBonus(p,'rotation',{relief})});
-  }).filter(Boolean);
-  const myRP=getActiveBullpen().map((p,i)=>p?buildPitcherProfile({name:p.name,ovr:matchPlayerOvr(p,'bullpen',i,pitBonus+mgrBonus),type:hasPos(p,'CP')?'CP':'RP',player:p,boost:matchPlayerBonus(p,'bullpen')}):null).filter(Boolean);
+    const relief=i!==starter?.index;
+    return rested(buildPitcherProfile({name:p.name,ovr:matchPlayerOvr(p,'rotation',i,pitBonus+mgrBonus,{relief}),
+      type:relief?'LR':'SP',player:p,boost:matchPlayerBonus(p,'rotation',{relief})}),p);
+  });
+  const myRP=getActiveBullpen().map((p,i)=>p?rested(buildPitcherProfile({name:p.name,ovr:matchPlayerOvr(p,'bullpen',i,pitBonus+mgrBonus),type:hasPos(p,'CP')?'CP':'RP',player:p,boost:matchPlayerBonus(p,'bullpen')}),p):null).filter(Boolean);
   const myPitchers=[
-    ...(mySP[0]?[mySP[0]]:[]),
+    ...(starter?[mySP[starter.index]]:[]),
     ...myRP,
-    ...mySP.slice(1),
+    ...mySP.filter((p,i)=>p&&i!==starter?.index),
   ];
 
   const oppRoster=buildOpponentTeamFromYear(opp);
@@ -531,7 +600,7 @@ function startGame(opp){
     oppBench:oppBenchProfiles,
     oppRotation:oppRoster.rotation,
     oppBullpen:oppRoster.bullpen,
-    myPitchers,myPitIdx:0,
+    myPitchers,myPitIdx:0,starterIndex:starter?starter.index:null,
     oppPitchers,oppPitIdx:0,
     stats:{myH:0,myHR:0,myK:0,myBB:0,oppH:0,oppHR:0,oppK:0,oppBB:0}};
   document.getElementById('gs-title').textContent='vs '+opp.name;
@@ -1397,6 +1466,7 @@ function endGame(){
     win?`${gs.opp.name} ${dynastyFirstClear?'王朝首通完成':isJourney?`征途 ${journeyStars}★ 擊敗`:'擊敗'} (${s1}:${s2})`:`不敵 ${gs.opp.name} (${s1}:${s2})`,
     totalReward>0?`+${totalReward} 寶石`:'繼續加油！'
   );
+  applyPitchingFatigue(gs);
   renderMatchMvp();
   renderMatchCombos();
   renderMatchGrowth(awardMatchXP(win));

@@ -29,6 +29,7 @@ const GameState={
   rewards:null,
   focusId:null,
   shards:{},
+  pitching:{next:0,fatigue:{},last:[]},
   wbc:null,
   scoutCandidates:[],
   naturalizedPlayers:[],
@@ -109,6 +110,7 @@ function buildSaveable(){
     rewards:cloneSaveValue(GameState.rewards),
     focusId:GameState.focusId,
     shards:sanitizeShards(GameState.shards),
+    pitching:sanitizePitching(GameState.pitching),
     wbc:cloneSaveValue(GameState.wbc),
     collection:GameState.collection.map(ownedRef),
     lineup:GameState.lineup.map(p=>buildPlayerRef(p)),
@@ -257,6 +259,19 @@ function sanitizeShards(value){
   }
   return shards;
 }
+// 投手跨場狀態：下一位輪值先發的位置、每位投手的疲勞（0–80）、上一場登板的投手。
+function sanitizePitching(raw){
+  const src=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
+  const next=Number.isSafeInteger(src.next)&&src.next>=0&&src.next<50?src.next:0;
+  const fatigue={};
+  if(src.fatigue&&typeof src.fatigue==='object'&&!Array.isArray(src.fatigue)){
+    for(const [id,n] of Object.entries(src.fatigue)){
+      if(typeof id==='string'&&id.length<=120&&Number.isFinite(n)&&n>0)fatigue[id]=Math.min(80,Math.round(n));
+    }
+  }
+  const last=Array.isArray(src.last)?src.last.filter(id=>typeof id==='string'&&id.length<=120).slice(0,20):[];
+  return {next,fatigue,last};
+}
 function shardCount(rar){
   return GameState.shards?.[rar]||0;
 }
@@ -313,6 +328,8 @@ function restoreTeam(saved){
   saved.focusId=GameState.focusId;
   GameState.shards=sanitizeShards(saved.shards);
   saved.shards={...GameState.shards};
+  GameState.pitching=sanitizePitching(saved.pitching);
+  saved.pitching=sanitizePitching(GameState.pitching);
   saved._collectionCount=saved.collection.length;
   for(const group of Object.keys(sizes))saved[group]=GameState[group].map(p=>buildPlayerRef(p));
   saved._ovr=getOvr(Object.keys(sizes).flatMap(group=>GameState[group]));
