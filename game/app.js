@@ -1395,7 +1395,7 @@ function openPullChoice(packId){
   const header=document.getElementById('pcb-header');
   const body=document.getElementById('pcb-body');
   header.style.background=_packHeaderBg(pack.color);
-  header.innerHTML=`<div class="pcb-pack-art" style="font-size:52px;margin-bottom:8px;color:#fff">${typeof packCoverSVG==='function'?packCoverSVG(pack.id):uiIconFromToken(pack.emoji)}</div><div style="font-family:'Bebas Neue','Noto Sans TC',sans-serif;font-size:22px;font-weight:900;color:#fff;letter-spacing:.04em;margin-top:10px;text-shadow:0 1px 8px rgba(0,0,0,.6)">${pack.name}</div><div style="font-size:13px;color:rgba(255,255,255,.85);margin-top:4px;text-shadow:0 1px 4px rgba(0,0,0,.5)">${pack.desc}</div>`;
+  header.innerHTML=`<div class="pcb-pack-art" style="font-size:52px;margin-bottom:8px;color:#fff">${typeof packCoverSVG==='function'?packCoverSVG(pack.id):uiIconFromToken(pack.emoji)}</div><div style="font-family:'Bebas Neue','Noto Sans TC',sans-serif;font-size:22px;font-weight:900;color:#fff;letter-spacing:.04em;margin-top:10px;text-shadow:0 1px 8px rgba(0,0,0,.6)">${pack.name}</div>`;
   const cur=packPity[packId]||0;
   const pct=Math.min(100,Math.round(cur/pack.pity*100));
   const upHtml=pack.up?`<div style="display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--hm-rew-bg);border-radius:8px;border:1px solid var(--hm-rew-bd);margin-bottom:10px"><span class="up-badge">UP</span><span style="font-size:12.5px;font-weight:700;color:var(--color-text-primary);flex:1">${pack.up.name}</span><span style="font-size:11.5px;font-weight:700;color:var(--hm-title-accent)">同稀有度中 ${pack.up.upBonus}%</span></div>`:'';
@@ -1843,14 +1843,10 @@ function renderCoach(){
         <div class="cs-row"><span class="cs-lbl">${ct.label}能力</span><div class="cs-bar"><div class="cs-fill" style="background:${ct.color};width:${c.ovr}%"></div></div><span class="cs-val">${c.ovr}</span></div>
         <div class="cs-row"><span class="cs-lbl">加成效果</span><div style="flex:1;font-size:13px;font-weight:700;color:${ct.color}">${coach.bonusLabel}</div></div>
       </div>
-      <div class="coach-btns">
-        ${!isOwned
-          ?`<button class="cb locked" disabled>尚未持有</button>`
-          :isEquipped
-            ?`<button class="cb unequip" data-id="${c.id}">卸下教練</button>`
-            :`<button class="cb equip" data-id="${c.id}">裝備教練</button>`}
-        <button class="cb upgrade icon-label" data-id="${c.id}" ${!isOwned||coach.level>=c.maxLv?'disabled':''}>升級 (${uiIcon('gem',{className:'currency-icon'})} 500)</button>
-      </div>`;
+      ${isOwned?`<div class="coach-btns">
+        ${isEquipped?`<button class="cb unequip" data-id="${c.id}">卸下教練</button>`:`<button class="cb equip" data-id="${c.id}">裝備教練</button>`}
+        ${coach.level>=c.maxLv?'':`<button class="cb upgrade icon-label" data-id="${c.id}">升級 ${uiIcon('gem',{className:'currency-icon'})} 500</button>`}
+      </div>`:''}`;
     card.querySelector('.cb.equip, .cb.unequip')?.addEventListener('click',()=>{
       if(isEquipped){delete equippedCoaches[c.type];}else{equippedCoaches[c.type]=c.id;rewardState().daily.coach=true;}
       renderCoach();autoSave();
@@ -2160,7 +2156,7 @@ function renderExcelMetricCards(src, entries){
     .filter(([key])=>src[key]!==undefined&&src[key]!==null&&src[key]!=='')
     .map(([key,label])=>`<div class="adv-card ${['avg','obp','slg','ops','era','whip','so9','bb9'].includes(key)?'highlight':''}">
       <div class="adv-lbl">${label}</div>
-      <div class="adv-val" style="font-size:22px">${src[key]}</div>
+      <div class="adv-val">${src[key]}</div>
       <div class="adv-sub">${EXCEL_METRIC_HINTS[key]||'原始紀錄數據'}</div>
     </div>`)
     .join('');
@@ -3035,26 +3031,23 @@ function openDispatch(scoutId){
   if(!scout||scout.dispatched)return;
   dispatchingScoutId=scoutId;selRegionId=null;
   document.getElementById('db-scout-icon').innerHTML=uiIcon(scout.icon);
-  document.getElementById('db-scout-name').textContent=scout.name+' 派遣地區';
+  document.getElementById('db-scout-name').textContent=scout.name+' · 選擇地區';
   document.getElementById('dispatch-confirm-btn').disabled=true;
   document.getElementById('dispatch-free-btn').disabled=true;
+  document.getElementById('dispatch-free-btn').textContent=`免費 · ${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘`;
+  document.getElementById('dispatch-confirm-btn').innerHTML=`立即完成 ${uiIcon('gem')} ${scout.cost}`;
   const grid=document.getElementById('region-grid');grid.innerHTML='';
-  const infoEl=document.getElementById('dispatch-info');
   const selectRegion=(reg,btn)=>{
     selRegionId=reg.id;
     grid.querySelectorAll('.region-btn').forEach(b=>b.classList.remove('selected'));
     btn.classList.add('selected');
-    const regFlagHtml=reg.flag==='globe'?uiIcon('globe'):flagIcon(reg.flag,{width:18});
-    const natFlagsHtml=reg.nations.map(f=>flagIcon(f,{width:15})).join(' ');
-    infoEl.innerHTML=`<b style="color:var(--hm-title-accent)">${regFlagHtml} ${reg.name}</b><br>免費搜尋：${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘後回報<br>快速完成：${uiIcon('gem')} ${scout.cost}<br>搜尋區域：${reg.name}<br>搜尋國籍：${natFlagsHtml}`;
     document.getElementById('dispatch-confirm-btn').disabled=false;
     document.getElementById('dispatch-free-btn').disabled=false;
-    document.getElementById('dispatch-confirm-btn').innerHTML=`快速完成 ${uiIcon('gem')} ${scout.cost}`;
   };
   let firstBtn=null,firstRegion=null;
   SCOUT_REGIONS.forEach(reg=>{
     const btn=document.createElement('div');btn.className='region-btn';
-    btn.innerHTML=`<div class="rb-flag">${reg.flag==='globe'?uiIcon('globe'):flagIcon(reg.flag,{width:26})}</div><div class="rb-name">${reg.name}</div><div class="rb-qual">${reg.desc}</div><div style="font-size:11.5px;font-weight:700;color:var(--hm-title-accent);margin-top:3px">搜尋區域</div>`;
+    btn.innerHTML=`<div class="rb-flag">${reg.flag==='globe'?uiIcon('globe'):flagIcon(reg.flag,{width:26})}</div><div class="rb-name">${reg.name}</div><div class="rb-qual">${reg.nations.map(f=>flagIcon(f,{width:15})).join(' ')}</div>`;
     btn.onclick=()=>selectRegion(reg,btn);
     if(!firstBtn){firstBtn=btn;firstRegion=reg;}
     grid.appendChild(btn);
@@ -3071,7 +3064,7 @@ function confirmDispatch(mode='free'){
   if(!scout||!reg)return;
   if(mode==='fast'){
     const cost=scout.cost;
-    if(gems<cost){alert(`寶石不足！需要 ${cost} 寶石`);return;}
+    if(gems<cost){showSaveToast('寶石不足！需要 '+cost);return;}
     gems-=cost;
   }
   scout.dispatched=true;

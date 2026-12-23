@@ -12,10 +12,10 @@
     'game/core.js?v=189',
     'game/api.js?v=187',
     'game/home.js?v=188',
-    'game/team.js?v=188',
+    'game/team.js?v=189',
     'game/gacha.js?v=90',
     'game/app.js?v=189',
-    'game/match.js?v=188',
+    'game/match.js?v=189',
   ];
 
   function ensureBootSplash() {
