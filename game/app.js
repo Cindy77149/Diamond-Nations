@@ -1137,34 +1137,22 @@ function closeCollectionPicker(e){
   document.getElementById('collection-picker-overlay')?.classList.remove('show');
   closeCollectionDropdown();
 }
-// 收藏頁上方的碎片總覽：沒有碎片時不顯示；有碎片時收成一行，點開才看各稀有度數量
-function renderShardOverview(){
-  const box=document.getElementById('shard-overview');
-  if(!box||typeof SHARD_RARITIES==='undefined')return;
-  const owned=Array.from(new Map(collection.filter(Boolean).map(p=>[getPlayerKey(p),p])).values());
-  const ready=owned.filter(card=>{
-    const g=cardGrowth(card),cost=breakthroughCost(card);
-    return g.needsBreak&&cost!==null&&shardCount(card.rar)>=cost;
-  }).length;
-  const total=['x','h','l','r','c'].reduce((sum,rar)=>sum+shardCount(rar),0);
-  box.hidden=!total;
-  box.replaceChildren();
-  if(!total)return;
-  const head=document.createElement('summary');head.className='shard-head';
-  const title=document.createElement('b');title.textContent='突破碎片 '+total;
-  const note=document.createElement('span');note.className='shard-ready'+(ready?' on':'');
-  note.textContent=ready?ready+' 位球員可突破':'查看';
-  head.append(title,note);
-  const row=document.createElement('div');row.className='shard-row';
-  for(const rar of ['x','h','l','r','c']){
-    const st=RAR[rar]||RAR.c;
-    const chip=document.createElement('span');chip.className='shard-chip';
-    chip.style.setProperty('--shard-c',rar==='x'?'#c98a4b':st.c);
-    const lbl=document.createElement('i');lbl.textContent=st.lbl;
-    const n=document.createElement('b');n.textContent=shardCount(rar);
-    chip.append(lbl,n);row.appendChild(chip);
-  }
-  box.append(head,row);
+// 升到等級上限、碎片也夠的球員。只有這時才需要玩家處理，所以收藏頁平時不顯示碎片。
+function canBreakNow(card){
+  const cost=breakthroughCost(card);
+  return cardGrowth(card).needsBreak&&cost!==null&&shardCount(card.rar)>=cost;
+}
+let collectionBreakOnly=false;
+function toggleBreakFilter(){
+  collectionBreakOnly=!collectionBreakOnly;
+  renderCollection({fromTop:true});
+}
+function renderBreakChip(count){
+  const chip=document.getElementById('break-chip');
+  if(!chip)return;
+  chip.hidden=!count;
+  chip.textContent=collectionBreakOnly?'顯示全部':'可突破 '+count;
+  chip.setAttribute('aria-pressed',String(collectionBreakOnly));
 }
 
 // 收藏頁分批畫卡：先畫第一批，捲到接近底部再補。重畫時保留已展開的張數，才不會跳掉捲動位置。
@@ -1177,15 +1165,17 @@ function renderCollection({fromTop=false}={}){
   collectionObserver=null;
   // 收藏頁沒開著就不畫；goScreen('collection') 進頁時會重畫。
   if(!document.getElementById('sc-collection')?.classList.contains('show'))return;
-  const viewKey=[collectionStatusFilter,collectionNationFilter,collectionTypeFilter,collectionRarityFilter].join('|');
+  const viewKey=[collectionStatusFilter,collectionNationFilter,collectionTypeFilter,collectionRarityFilter,collectionBreakOnly].join('|');
   if(fromTop||viewKey!==collectionViewKey)collectionShown=COLLECTION_BATCH;
   collectionViewKey=viewKey;
-  renderShardOverview();
   const nation=getNationConfig(myNation);
   const myFlag=nation?.flag||null;
   const allUnique=Array.from(new Map(ALL_PLAYERS.filter(Boolean).map(p=>[getPlayerKey(p),p])).values());
   const ownedUnique=Array.from(new Map(collection.filter(Boolean).map(p=>[getPlayerKey(p),p])).values());
   const ownedById=new Map(ownedUnique.map(p=>[getPlayerKey(p),p]));
+  const breakable=new Set(ownedUnique.filter(canBreakNow));
+  if(!breakable.size)collectionBreakOnly=false;
+  renderBreakChip(breakable.size);
   const hitters=ownedUnique.filter(p=>!isPitcherPlayer(p));
   const pitchers=ownedUnique.filter(p=>isPitcherPlayer(p));
   const ownNation=myFlag?ownedUnique.filter(p=>p.nat===myFlag):[];
@@ -1274,6 +1264,7 @@ function renderCollection({fromTop=false}={}){
   else if(collectionTypeFilter==='RP')list=list.filter(p=>hasPos(p,'RP'));
   else if(collectionTypeFilter==='CP')list=list.filter(p=>hasPos(p,'CP'));
   if(collectionRarityFilter!=='all')list=list.filter(p=>p.rar===collectionRarityFilter);
+  if(collectionBreakOnly)list=[...breakable]; // 不受其他篩選影響，數量才會和按鈕一致
   list.sort((a,b)=>
     (ownedById.has(getPlayerKey(b))?1:0)-(ownedById.has(getPlayerKey(a))?1:0)||
     b.ovr-a.ovr||cleanName(a.name).localeCompare(cleanName(b.name),'zh-Hant')
@@ -1299,6 +1290,7 @@ function renderCollection({fromTop=false}={}){
           <span class="cc-rar-tag">${isXc?'RETRO':rs.lbl}</span>
         </div>
         ${buildPlayerPortraitHTML(p,{className:'cc-fig'})}
+        ${breakable.has(p)?'<span class="cc-break">可突破</span>':''}
       </div>
       <div class="collection-card-foot">
         <div class="cc-name-row">
@@ -1310,7 +1302,7 @@ function renderCollection({fromTop=false}={}){
           <span class="cc-en-last">${lastName}</span>
         </div>
       </div>`;
-    card.onclick=()=>showDetail(p);
+    card.onclick=()=>showDetail(p,null,breakable.has(p)?'tab-growth':'tab-base');
     return card;
   };
   const canObserve=typeof IntersectionObserver==='function';
@@ -2460,7 +2452,8 @@ function renderCardTraining(card){
       ${cost===null?'':`<button type="button" data-act="break" ${owned>=cost?'':'disabled'}>突破</button>`}
     </div>
     <details><summary>如何養成與突破？</summary><p>完成比賽後，完成打席的打者及面對過打者的投手可得 ${TRAINING.appearance} XP，勝場再加 ${TRAINING.win} XP。可指定 1 人重點培養，每場另得 ${TRAINING.focus} XP，沒上場也能拿。每級 OVR 與各項能力 +1，最高 99。</p>
-      <p>等級上限 Lv.${TRAINING.baseLevels}，每突破 1 星上限 +${TRAINING.levelsPerStar} 級、技能效果 +${BREAKTHROUGH.skillPerStar}%，最高 ★${BREAKTHROUGH.maxStars}（Lv.${TRAINING.baseLevels+BREAKTHROUGH.maxStars*TRAINING.levelsPerStar}）。抽到重複卡時該卡自動 +1 星，並得到 1 個同稀有度碎片；碎片可突破同稀有度的任何球員。已滿星的卡再重複時，以寶石取代星級，碎片照發。</p></details>
+      <p>等級上限 Lv.${TRAINING.baseLevels}，每突破 1 星上限 +${TRAINING.levelsPerStar} 級、技能效果 +${BREAKTHROUGH.skillPerStar}%，最高 ★${BREAKTHROUGH.maxStars}（Lv.${TRAINING.baseLevels+BREAKTHROUGH.maxStars*TRAINING.levelsPerStar}）。抽到重複卡時該卡自動 +1 星，並得到 1 個同稀有度碎片；碎片可突破同稀有度的任何球員。已滿星的卡再重複時，以寶石取代星級，碎片照發。</p>
+      <p>目前碎片：${['x','h','l','r','c'].map(r=>RAR[r].lbl+' '+shardCount(r)).join('　')}</p></details>
   `;
   renderTrainDirections(panel,card);
   const breakBtn=panel.querySelector('[data-act=break]');
@@ -2469,6 +2462,7 @@ function renderCardTraining(card){
     showDetail(card,detailContext,'tab-growth');
     document.getElementById('ds-growth')?.scrollIntoView({block:'nearest'});
     renderHomeTraining();
+    renderCollection();
     showSaveToast(cardLabel(card)+' 突破成功 · '+starText(cardStars(card)));
   };
   if(max)return;

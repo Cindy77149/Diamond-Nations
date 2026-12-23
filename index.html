@@ -161,6 +161,7 @@
 <div class="screen" id="sc-collection">
   <div class="top-bar">
     <div style="display:flex;align-items:center;gap:10px"><button class="back-btn" onclick="goScreen('home')" aria-label="返回主頁">‹</button><div class="tb-title tb-title-match">球員收藏</div></div>
+    <button class="break-chip" id="break-chip" type="button" aria-pressed="false" onclick="toggleBreakFilter()" hidden></button>
   </div>
   <div class="scroll">
     <div class="collection-page-head">
@@ -184,7 +185,6 @@
           </div>
         </div>
       </div>
-      <details class="shard-overview" id="shard-overview" hidden></details>
     </div>
     <div class="collection-controls">
       <div class="collection-select-scroll">
