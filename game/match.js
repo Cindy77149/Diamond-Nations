@@ -203,12 +203,12 @@ function todayStarter(){
 function applyPitchingFatigue(game){
   const st=sanitizePitching(GameState.pitching);
   const lastSet=new Set(st.last);
+  // 每位有疲勞的投手都恢復一次，不管這場在不在名單上（移到板凳不會直接清掉疲勞）
+  const owned=new Set(collection.filter(Boolean).map(getPlayerKey));
   const fatigue={};
-  const staff=[...rotation,...getActiveBullpen()].filter(Boolean);
-  for(const p of staff){
-    const id=getPlayerKey(p);
-    const f=Math.max(0,(st.fatigue[id]||0)-PITCH_FATIGUE.recover);
-    if(f>0)fatigue[id]=f;
+  for(const [id,n] of Object.entries(st.fatigue)){
+    const f=Math.max(0,n-PITCH_FATIGUE.recover);
+    if(f>0&&owned.has(id))fatigue[id]=f;
   }
   const pitched=game.myPitchers.filter(p=>p.faced>0&&p.cardId);
   for(const p of pitched){
@@ -1481,6 +1481,11 @@ function endGame(){
 function closeGame(){
   hideTactics();
   stopSimulation();
+  // 比賽中途離開：已經投的球還是算疲勞，輪值也往下走；一球都沒投就不算
+  if(gs&&!gs.done&&gs.myPitchers?.some(p=>p.faced>0)){
+    applyPitchingFatigue(gs);
+    autoSave();
+  }
   gs=null;
   document.getElementById('game-result').classList.remove('show');
   document.getElementById('gr-box').innerHTML='';

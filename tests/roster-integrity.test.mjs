@@ -1261,3 +1261,23 @@ test('a tired starter is skipped and the preview uses the starter of the day',()
     assert.equal(todayStarter().index,sids.filter(Boolean).length-1);
   `);
 });
+
+test('benching a tired pitcher or leaving mid-game does not wipe fatigue',()=>{
+  matchCase(`
+    autoSave=saveToSlot=()=>true;
+    const ace=rotation[0],aceId=getPlayerKey(ace);
+    GameState.pitching={next:1,fatigue:{[aceId]:80},last:[]};
+    const second=rotation[1];
+    rotation[0]=second;rotation[1]=null;
+    startGame(opp);
+    stopSimulation();
+    gs.half='bottom';pickPlayAdvanced=()=>'k';simNext();
+    closeGame();
+    rotation[0]=ace;rotation[1]=second;
+    assert.equal(GameState.pitching.fatigue[aceId],60,'benched ace recovers only 20');
+    assert.ok(Object.keys(GameState.pitching.fatigue).length>=2,'the pitcher who threw before leaving is tired');
+    const before=JSON.stringify(GameState.pitching);
+    startGame(opp);stopSimulation();closeGame();
+    assert.equal(JSON.stringify(GameState.pitching),before,'quitting before a pitch changes nothing');
+  `);
+});
