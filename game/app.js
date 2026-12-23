@@ -2619,7 +2619,7 @@ function buildLookEditorHTML(p){
   const hasCustom=Object.keys(cur).length>0;
   const catDefs=[
     {id:'face',label:'五官配件',fields:['eyewear','face']},
-    {id:'acc',label:'飾品裝備',fields:['headgear','neck']},
+    {id:'acc',label:'飾品裝備',fields:['headgear']},
     {id:'gear',label:'球衣姿勢',fields:['variant','pose']},
     {id:'fx',label:'舞台特效',fields:['backdrop','stage','aura','tone']},
   ];
@@ -2637,13 +2637,14 @@ function buildLookEditorHTML(p){
     </div>`;
   let activeBody='';
   if(lookEditorCat==='face'){
+    const masked=typeof isMaskedSprite==='function'&&isMaskedSprite(info.spriteKey);
     activeBody=`
+      ${masked?'<div class="look-note">捕手戴著面罩，眼部配件和臉部彩繪不會顯示。</div>':''}
       ${renderChips('eyewear','眼部配件',opts.eyewear)}
-      ${renderChips('face','臉部造型與鬍型',opts.face)}`;
+      ${renderChips('face','臉部彩繪',opts.face)}`;
   }else if(lookEditorCat==='acc'){
     activeBody=`
-      ${renderChips('headgear','帽飾與耳飾',opts.headgear)}
-      ${renderChips('neck','頸部裝備',opts.neck)}`;
+      ${renderChips('headgear','帽飾',opts.headgear)}`;
   }else if(lookEditorCat==='gear'){
     activeBody=`
       ${info.team?renderChips('variant','球衣與臉型款',opts.variant):''}
@@ -2706,7 +2707,6 @@ function randomizeCurrentPlayerLook(){
     eyewear:Math.random()<0.65?pick(nonEmpty(opts.eyewear)):'',
     face:Math.random()<0.7?pick(nonEmpty(opts.face)):'',
     headgear:Math.random()<0.55?pick(nonEmpty(opts.headgear)):'',
-    neck:Math.random()<0.65?pick(nonEmpty(opts.neck)):'',
     variant:info.team?pick(nonEmpty(opts.variant)):'',
     pose:Math.random()<0.25?pick(nonEmpty(opts.pose)):'',
     backdrop:Math.random()<0.7?pick(nonEmpty(opts.backdrop)):'',

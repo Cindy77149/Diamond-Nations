@@ -139,14 +139,14 @@ test('v7 saves round-trip and sanitize playerLooks while staying backward-compat
   assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext('playerLooks', context))), {});
 });
 
-test('backdrop, stage, halo, headgear, neck and face/eyewear normalize and render cleanly while stripping legacy hair keys', () => {
+test('backdrop, stage, halo, headgear and face/eyewear normalize and render cleanly while stripping legacy hair keys', () => {
   const { context } = loadAppearanceAndCore();
   const clean = JSON.parse(JSON.stringify(context.normalizePlayerLook({
     hair: 'spiky',
     hairColor: 'blonde',
     headgear: 'halo',
     eyewear: 'pink_shades',
-    face: 'bubblegum',
+    face: 'eyeblack',
     neck: 'gold_chain',
     backdrop: 'wings',
     stage: 'gold_ring',
@@ -156,8 +156,7 @@ test('backdrop, stage, halo, headgear, neck and face/eyewear normalize and rende
   assert.deepEqual(clean, {
     headgear: 'halo',
     eyewear: 'pink_shades',
-    face: 'bubblegum',
-    neck: 'gold_chain',
+    face: 'eyeblack',
     backdrop: 'wings',
     stage: 'gold_ring',
     aura: 'emerald',
@@ -194,3 +193,27 @@ test('backdrop, stage, halo, headgear, neck and face/eyewear normalize and rende
   assert.match(context.buildFaceOverlaySVG('pose_catcher', { headgear: 'halo' }), /class="pf-face-svg"/);
 });
 
+
+test('only the seven curated accessories remain and removed ones are dropped from saves', () => {
+  const { context } = loadAppearanceAndCore();
+  const O = context.PLAYER_LOOK_OPTIONS;
+  const ids = f => [...O[f].map(o => o.id).filter(Boolean)];
+  assert.deepEqual(ids('eyewear'), ['sport', 'aviator', 'visor', 'pink_shades']);
+  assert.deepEqual(ids('face'), ['eyeblack']);
+  assert.deepEqual(ids('headgear'), ['crown', 'halo']);
+  assert.equal(O.neck, undefined);
+  const old = { eyewear: 'eyepatch', face: 'beard', headgear: 'earring', neck: 'gold_chain' };
+  assert.equal(context.normalizePlayerLook(old), null);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.normalizePlayerLook({ ...old, headgear: 'crown' }))), { headgear: 'crown' });
+});
+
+test('catcher masks hide eyewear and face paint but keep headgear', () => {
+  const { context } = loadAppearanceAndCore();
+  for (const key of ['tw_catcher', 'us_catcher_b', 'jp_catcher_c', 'pose_catcher']) {
+    assert.equal(context.isMaskedSprite(key), true, key);
+    assert.equal(context.buildFaceOverlaySVG(key, { eyewear: 'aviator', face: 'eyeblack' }), '', key);
+    assert.match(context.buildFaceOverlaySVG(key, { headgear: 'crown' }), /pf-face-svg/, key);
+  }
+  assert.equal(context.isMaskedSprite('tw_pitcher'), false);
+  assert.match(context.buildFaceOverlaySVG('tw_pitcher', { eyewear: 'aviator' }), /pf-face-svg/);
+});
