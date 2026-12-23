@@ -617,6 +617,7 @@ function startGame(opp){
     oppBullpen:oppRoster.bullpen,
     myPitchers,myPitIdx:0,starterIndex:starter?starter.index:null,
     oppPitchers,oppPitIdx:0,
+    lineScore:[[],[]], // 每局得分：[我方, 對方]；沒打的半局留空
     stats:{myH:0,myHR:0,myK:0,myBB:0,oppH:0,oppHR:0,oppK:0,oppBB:0}};
   document.getElementById('gs-title').textContent='vs '+opp.name;
   document.getElementById('game-screen').classList.add('show');
@@ -1133,6 +1134,8 @@ function simNext(action='auto'){
   if(!gs||gs.done||gs.decision)return;
   const isTop=gs.half==='top';
   const outsBefore=gs.outs;
+  const line=gs.lineScore[isTop?0:1];
+  line[gs.inning-1]??=0;
   if(action==='auto'&&(!isTop||!gs.manualBatter))maybePinchHit(isTop);
   if(!isTop&&action!=='walk')opponentPinchRun();
   if(action==='steal'||(action==='auto'&&!gs.manualBatter)){
@@ -1227,9 +1230,12 @@ function simNext(action='auto'){
   }
   gs.defensiveOuts[isTop?1:0]+=gs.outs-outsBefore;
   gs.scores[isTop?0:1]+=scored;
+  line[gs.inning-1]+=scored;
   pitcher.outsRec=(pitcher.outsRec||0)+gs.outs-outsBefore;
   pitcher.ra=(pitcher.ra||0)+scored;
   if(t==='k')pitcher.k=(pitcher.k||0)+1;
+  if(t==='bb')pitcher.bb=(pitcher.bb||0)+1;
+  if(['h1','h2','h3','hr'].includes(t))pitcher.hitsAllowed=(pitcher.hitsAllowed||0)+1;
   let logTxt=`${batter.name} ${TXTS[t]}`;
   if(scored>0)logTxt+=`・${scored}分得分！`;
   if(hustle.length)logTxt+=`（${hustle.map(cleanName).join('、')} 多跑一壘得分）`;
@@ -1493,10 +1499,46 @@ function matchMvp(){
   const pitchers=gs.myPitchers.filter(p=>p.faced>0).map(p=>{
     const outs=p.outsRec||0;
     return {name:p.name,score:outs/3+(p.k||0)*0.5-(p.ra||0)*1.2,
-      line:Math.floor(outs/3)+'.'+outs%3+' 局 '+(p.k||0)+' K '+(p.ra||0)+' 失分'};
+      line:inningsPitched(outs)+' 局 '+(p.k||0)+' K '+(p.ra||0)+' 失分'};
   });
   const best=[...batters,...pitchers].sort((a,b)=>b.score-a.score)[0];
   return best&&best.score>0?best:null;
+}
+function inningsPitched(outs=0){return Math.floor(outs/3)+'.'+outs%3;}
+function statTable(caption,head,rows){
+  const table=document.createElement('table');
+  const title=document.createElement('caption');title.textContent=caption;
+  table.append(title);
+  for(const [i,cells] of [head,...rows].entries()){
+    const tr=document.createElement('tr');
+    cells.forEach((value,c)=>{
+      const cell=document.createElement(i&&c?'td':'th');
+      cell.textContent=value;
+      if(!i||!c)cell.setAttribute('scope',i?'row':'col');
+      tr.append(cell);
+    });
+    table.append(tr);
+  }
+  return table;
+}
+// 每局比分。至少列出 9 局；沒打的半局：已分出勝負的下半局記 X，其餘記 –。
+function renderLineScore(){
+  const box=document.getElementById('gr-line');
+  if(!box)return;
+  const played=Math.max(gs.lineScore[0].length,gs.lineScore[1].length);
+  const innings=Array.from({length:Math.max(9,played)},(_,i)=>i);
+  const row=(name,side,hits)=>[name,
+    ...innings.map(i=>gs.lineScore[side][i]??(side===1&&i===played-1?'X':'–')),gs.scores[side],hits];
+  box.replaceChildren(statTable('每局比分',['',...innings.map(i=>i+1),'分','安'],[
+    row('我方',0,gs.stats.myH),row(gs.opp.name.replace(/ \d{4}$/,''),1,gs.stats.oppH),
+  ]));
+}
+function renderPitchingLines(){
+  const box=document.getElementById('gr-pitching');
+  if(!box)return;
+  const rows=gs.myPitchers.filter(p=>p.faced>0).map(p=>
+    [cleanName(p.name),inningsPitched(p.outsRec),p.hitsAllowed||0,p.ra||0,p.bb||0,p.k||0]);
+  box.replaceChildren(statTable('投手成績',['投手','局','安','失分','保送','三振'],rows));
 }
 function renderMatchMvp(){
   const box=document.getElementById('gr-mvp');
@@ -1620,6 +1662,8 @@ function endGame(){
     totalReward>0?`+${totalReward} 寶石`:'繼續加油！'
   );
   applyPitchingFatigue(gs);
+  renderLineScore();
+  renderPitchingLines();
   renderMatchMvp();
   renderMatchCombos();
   renderMatchGrowth(awardMatchXP(win));

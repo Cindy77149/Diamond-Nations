@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=165">
 <title>Diamond Nations</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=Shippori+Antique+B1&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=177">
+<link rel="stylesheet" href="style.css?v=182">
 <script>(function(){try{var t=localStorage.getItem('dn_theme');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'light';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
@@ -509,12 +509,14 @@
       <div class="gr-banner" id="gr-banner">勝利！</div>
       <div class="gr-score" id="gr-score">5:3</div>
       <div id="wc-result" hidden></div>
+      <div class="gr-table" id="gr-line"></div>
       <div class="gr-mvp" id="gr-mvp" hidden></div>
       <div class="gr-stats" id="gr-stats"></div>
       <div class="gr-stats gr-combos" id="gr-combos" hidden></div>
       <div id="gr-growth" hidden></div>
       <!-- 打線統計 -->
       <div id="gr-box" style="background:#162542;border:1px solid #2b4066;border-radius:11px;padding:10px 12px;width:100%;max-width:320px;overflow-x:auto;margin-top:-2px"></div>
+      <div class="gr-table gr-pitching" id="gr-pitching"></div>
       <div class="gr-btns"><button class="gr-btn" onclick="closeGame()">返回</button><button id="gr-again" class="gr-btn primary" onclick="resetGame()">再戰</button></div>
     </div>
   </div>
@@ -728,7 +730,7 @@
 </div><!-- /.phone-device -->
 </div><!-- /.device-stage -->
   <script src="data-loader.js?v=179"></script>
-<script src="bootstrap.js?v=181"></script>
+<script src="bootstrap.js?v=182"></script>
 <script>
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));

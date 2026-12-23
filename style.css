@@ -998,6 +998,15 @@ html[data-theme="dark"] .champ-tag{background:rgba(245,202,82,.16);color:#f5ca52
 .gr-stats{background:#162542;border:1px solid #2b4066;border-radius:11px;padding:12px 16px;width:100%;max-width:320px}
 .gr-row{display:flex;justify-content:space-between;font-size:11px;color:#a9bddb;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.07)}
 .gr-row:last-child{border:none}.gr-val{color:#ffffff;font-weight:800}
+.gr-table{background:#162542;border:1px solid #2b4066;border-radius:11px;padding:8px 10px;width:100%;max-width:320px;overflow-x:auto}
+.gr-table table{width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums;color:#dbe7fc}
+.gr-table caption{text-align:left;color:#a9bddb;font-size:10px;font-weight:700;padding-bottom:4px}
+.gr-table th,.gr-table td{padding:4px 3px;text-align:right;white-space:nowrap;font-weight:600}
+.gr-table tr+tr>*{border-top:1px solid rgba(255,255,255,.07)}
+.gr-table tr:first-of-type th{color:#a9bddb;font-size:10px}
+.gr-table th:first-child{text-align:left;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+#gr-line th:first-child{max-width:62px}
+#gr-line td:nth-last-child(2){color:#bdf469;font-weight:800}
 .gr-btns{display:flex;gap:8px;width:100%;max-width:320px}
 .gr-btn{flex:1;padding:11px;border-radius:9px;border:1px solid #30476b;background:#1a2b4a;font-size:12px;font-weight:800;cursor:pointer;font-family:'Noto Sans TC',sans-serif;color:#dbe7fc}
 .gr-btn.primary{background:#bdf469;border-color:#bdf469;color:#102217}
