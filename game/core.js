@@ -38,7 +38,7 @@ const GameState={
   playerLooks:{},
 };
 // Proxy shortcuts for backward compatibility
-const APP_VERSION='v189'; // 顯示在設定頁；發版時和 sw.js 的版本號一起改
+const APP_VERSION='v190'; // 顯示在設定頁；發版時和 sw.js 的版本號一起改
 let gems,pity,myNation,myLegend,collection,lineup,battingOrder,bench,benchSlots,rotation,bullpen,bullpenSlots,ownedCoaches,equippedCoaches,coachLevels,matchCount,scoutCandidates,naturalizedPlayers,clearedDynasties,journeyProgress,playerLooks;
 let teamViewMode,teamSortMode,positionPenaltyEnabled;
 function syncFromState(){
@@ -110,6 +110,7 @@ function buildSaveable(){
     journeyProgress:GameState.journeyProgress,
     rewards:cloneSaveValue(GameState.rewards),
     focusId:GameState.focusId,
+    trainRules:TRAIN_RULES,
     shards:sanitizeShards(GameState.shards),
     pitching:sanitizePitching(GameState.pitching),
     wbc:cloneSaveValue(GameState.wbc),
@@ -214,17 +215,18 @@ function cardGrowth(card){
 const TRAIN_DIRECTIONS={
   bat:{
     bal:{name:'均衡型',gain:[1,1,1,1,1,1]},
-    power:{name:'力量型',gain:[2,3,0,0,0,1]},
+    power:{name:'力量型',gain:[1,3,0,0,1,1]},
     speed:{name:'速度型',gain:[1,0,1,3,1,0]},
   },
   pit:{
     bal:{name:'均衡型',gain:[1,1,1,1,1]},
-    power:{name:'威力型',gain:[3,0,2,0,0]},
+    power:{name:'威力型',gain:[2,0,3,0,0]},
     control:{name:'控球型',gain:[1,3,1,0,0]},
-    stamina:{name:'耐力型',gain:[1,0,0,3,1]},
+    stamina:{name:'耐力型',gain:[2,0,0,3,0]},
   },
 };
 const TRAIN_CHANGE_COST=200;
+const TRAIN_RULES=2;
 function trainGroup(card){return card?.pit?'pit':'bat';}
 function cardTrain(card,train=card?.train){
   return TRAIN_DIRECTIONS[trainGroup(card)][train]?train:'bal';
@@ -237,20 +239,41 @@ function trainedCard(card,xp,stars=card?.stars,train=card?.train){
   const steps=growth.level-1;
   const direction=cardTrain(base,train);
   const gain=TRAIN_DIRECTIONS[trainGroup(base)][direction].gain;
-  const up=(value,i)=>Math.min(99,value+steps*gain[i]);
   const result={...card,xp:growth.xp,stars:starCount,train:direction,ovr:Math.min(99,base.ovr+steps)};
-  if(base.pit){
-    if(base.stats)result.stats=base.stats.map(up);
-  }else{
-    // 野手 stats 依序為 打擊、選球、速度、守備、心理；力量另存在 power。
-    const order=[0,2,3,4,5];
-    if(base.stats)result.stats=base.stats.map((v,i)=>up(v,order[i]??0));
-    // 部分傳奇卡沒有 power，畫面與比賽都以打擊力代替；有加點時才存一份自己的力量值。
-    if(Number.isFinite(base.power))result.power=up(base.power,1);
-    else if(steps>0&&Number.isFinite(base.stats?.[0]))result.power=up(base.stats[0],1);
-    else delete result.power;
+  // 投手 stats 就是能力順序；野手 stats 依序為 打擊、選球、速度、守備、心理，力量另存在 power。
+  // 部分傳奇卡沒有 power，畫面與比賽都以打擊力代替；有加點時才存一份自己的力量值。
+  if(!base.stats)return result;
+  if(!base.pit&&steps===0){
+    result.stats=base.stats.slice();
+    if(Number.isFinite(base.power))result.power=base.power;else delete result.power;
+    return result;
+  }
+  const values=base.pit?base.stats.slice():[base.stats[0],base.power??base.stats[0],...base.stats.slice(1)];
+  for(let n=0;n<steps;n++)addTrainPoints(values,gain);
+  if(base.pit)result.stats=values;
+  else{
+    result.power=values[1];
+    result.stats=[values[0],...values.slice(2)];
   }
   return result;
+}
+// 升 1 級的加點：滿 99 用不到的點數，逐點補給目前最低的能力，不浪費。
+function addTrainPoints(values,gain){
+  let spare=0;
+  values.forEach((value,i)=>{
+    const next=Math.min(99,value+(gain[i]||0));
+    spare+=value+(gain[i]||0)-next;
+    values[i]=next;
+  });
+  for(;spare>0;spare--){
+    const low=Math.min(...values);
+    if(low>=99)return;
+    values[values.indexOf(low)]++;
+  }
+}
+// 加點規則改版（TRAIN_RULES）前就練過的卡，可以免費改一次方向。
+function trainChangeCost(card){
+  return cardGrowth(card).level>1&&!card.freeTrain?TRAIN_CHANGE_COST:0;
 }
 function sanitizeShards(value){
   const shards={};
@@ -281,7 +304,7 @@ function breakthroughCost(card){
   return stars<BREAKTHROUGH.maxStars?BREAKTHROUGH.shardCost[stars]:null;
 }
 function ownedRef(card){
-  return buildPlayerRef(card,{_naturalized:!!card._naturalized,_origNat:card._origNat||null,xp:cardGrowth(card).xp,stars:cardStars(card),train:cardTrain(card)});
+  return buildPlayerRef(card,{_naturalized:!!card._naturalized,_origNat:card._origNat||null,xp:cardGrowth(card).xp,stars:cardStars(card),train:cardTrain(card),...(card.freeTrain?{freeTrain:true}:{})});
 }
 function trainingFocus(){
   return collection.find(p=>getPlayerKey(p)===GameState.focusId);
@@ -292,7 +315,10 @@ function restoreTeam(saved){
   GameState.collection=[];
   for(const ref of saved.collection||[]){
     const p=findPlayerCompat(ref);
-    if(p)GameState.collection.push(trainedCard({...p,_naturalized:!!ref._naturalized,_origNat:ref._origNat||null},ref.xp,ref.stars,ref.train));
+    if(!p)continue;
+    const card=trainedCard({...p,_naturalized:!!ref._naturalized,_origNat:ref._origNat||null},ref.xp,ref.stars,ref.train);
+    if(ref.freeTrain===true||(saved.trainRules!==TRAIN_RULES&&cardGrowth(card).level>1))card.freeTrain=true;
+    GameState.collection.push(card);
   }
   const legend=getNationLegends(NATION_MAP.get(saved.myNation)).find(p=>p.name===saved.myLegend);
   const available=new Map(GameState.collection.map(p=>[getPlayerKey(p),p]));
@@ -324,6 +350,7 @@ function restoreTeam(saved){
   }
   // 後端讀檔會把回傳值寫進本機，兩邊必須使用同一份修復後的名單。
   saved.collection=GameState.collection.map(ownedRef);
+  saved.trainRules=TRAIN_RULES;
   const focus=GameState.collection.find(p=>getPlayerKey(p)===saved.focusId);
   GameState.focusId=focus&&!cardGrowth(focus).max?saved.focusId:null;
   saved.focusId=GameState.focusId;
