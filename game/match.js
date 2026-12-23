@@ -967,7 +967,8 @@ function replaceRunner(benchIdx){
   const bench=gs.myBench;
   if(base<0||!bench[benchIdx])return null;
   const runner=gs.bases[base];
-  const slot=gs.myBatters.findIndex(b=>b===runner||(runner.cardId&&b.cardId===runner.cardId)||b.name===runner.name);
+  // 同一位球員可能有不同年份的卡同時上場，只能用卡片 id 比對；沒有 id 才退回用名字
+  const slot=gs.myBatters.findIndex(b=>runner.cardId?b.cardId===runner.cardId:b.name===runner.name);
   if(slot<0)return null;
   const [candidate]=bench.splice(benchIdx,1);
   candidate._pinchRun=true;
@@ -993,8 +994,10 @@ function resolveSqueeze(batter){
   // 失敗：三壘跑者在本壘前被觸殺，打者靠野手選擇上一壘
   gs.outs++;
   const [first,second]=gs.bases;
-  // 打者上一壘，壘上跑者被迫各推進一個壘包
-  gs.bases=[{...batter},first||null,second||null];
+  // 打者上一壘；一壘跑者被迫上二壘，二壘跑者只有在一壘有人時才被迫上三壘
+  gs.bases=first
+    ?[{...batter},first,second||null]
+    :[{...batter},second||null,null];
   addGameLog(`${runner.name} 本壘前被觸殺`,'out');
   return {play:'fc',scored:0};
 }
@@ -1052,7 +1055,7 @@ function playProbabilities(action='auto',duel=calcMatchSig()){
   const foW=Math.max(0.048,(1-sig)*0.270+0.050-powerAdj*0.12);
   const dpW=gs.bases[0]&&gs.outs<2?Math.max(0.003,(1-sig)*0.038+0.0035-speedAdj*0.45):0;
   const weights=adjustedWeights({sh:shW,sf:sfW,hr:hrW,h3:h3W,h2:h2W,h1:h1W,bb:bbW,k:kW,go:goW,fo:foW,dp:dpW},batter,pitcher,action);
-  if(action==='power'||(action==='normal'&&gs.half==='top'))weights.sh=0;
+  if(action==='power'||action==='hitrun'||(action==='normal'&&gs.half==='top'))weights.sh=0;
   const total=Object.values(weights).reduce((sum,w)=>sum+w,0);
   for(const type in weights)weights[type]/=total;
   return weights;

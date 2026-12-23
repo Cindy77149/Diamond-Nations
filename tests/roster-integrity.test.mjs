@@ -1325,6 +1325,12 @@ test('hit-and-run, squeeze and alignments resolve as described',()=>{
     simNext('squeeze');
     assert.equal(gs.scores[0],s0+1,'failed squeeze scores nothing');
     assert.ok(gs.bases[0]&&!gs.bases[2],'runner out at home, batter on first');
+    gs.outs=0;gs.bases=[null,{...gs.myBatters[7]},{...gs.myBatters[6]}];
+    simNext('squeeze');
+    assert.ok(gs.bases[0]&&gs.bases[1]&&!gs.bases[2],'unforced runner on second stays at second');
+    Math.random=()=>0.5;
+    gs.outs=0;gs.bases=[{...gs.myBatters[5]},null,null];
+    assert.equal(playProbabilities('hitrun').sh,0,'hit-and-run never turns into a bunt');
     const b=getCurBatter(false);
     gs.half='bottom';
     const power={...b,power:90,contact:70},contact={...b,power:65,contact:85};
@@ -1334,5 +1340,22 @@ test('hit-and-run, squeeze and alignments resolve as described',()=>{
     assert.ok(base(contact,'shift').h1>base(contact,'normal').h1,'shift gives singles to contact hitters');
     assert.ok(base(power,'deep').h2<base(power,'normal').h2&&base(power,'deep').h1>base(power,'normal').h1);
     closeGame();
+  `);
+});
+
+test('pinch runner finds the runner by card id even when a namesake is in the lineup',()=>{
+  matchCase(`
+    startGame(opp);stopSimulation();
+    gs.half='top';gs.outs=0;
+    const a=gs.myBatters[0],b=gs.myBatters[4];
+    const origName=b.name;
+    b.name=a.name;
+    gs.bases=[{...b},null,null];
+    const sub=gs.myBench[0];
+    replaceRunner(0);
+    assert.equal(gs.myBatters[0],a,'the namesake batting first stays');
+    assert.equal(gs.myBatters[4],sub);
+    assert.equal(gs.bases[0].cardId,sub.cardId);
+    b.name=origName;closeGame();
   `);
 });
