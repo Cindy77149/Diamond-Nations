@@ -321,7 +321,7 @@ function renderHome(){
   ACTS.forEach(a=>{
     const r=document.createElement('div');
     r.className='daily-row';
-    r.innerHTML=`<div class="dr-i">${uiIconFromToken(a.i)}</div><div class="dr-inf"><div class="dr-n">${a.t}</div><div class="dr-p">${a.s}</div></div><div style="font-size:9px;color:var(--color-text-tertiary)">${a.tm}</div>`;
+    r.innerHTML=`<div class="dr-i">${uiIconFromToken(a.i)}</div><div class="dr-inf"><div class="dr-n">${a.t}</div><div class="dr-p">${a.s}</div></div><div style="font-size:11.5px;color:var(--color-text-tertiary)">${a.tm}</div>`;
     alFrag.appendChild(r);
   });
   al.innerHTML='';
