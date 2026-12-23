@@ -2407,41 +2407,34 @@ function setTrainingDirection(card,direction){
   if(typeof updateGemDisp==='function')updateGemDisp();
   return true;
 }
-function renderTrainDirections(panel,card){
+// 選方向只是預覽：下面的能力條會換成該方向的數值，按下方按鈕才真的變更。
+function renderTrainDirections(panel,card,picked=cardTrain(card)){
   const group=TRAIN_DIRECTIONS[trainGroup(card)];
   const current=cardTrain(card);
   const cost=cardGrowth(card).level>1?TRAIN_CHANGE_COST:0;
-  const box=document.createElement('div');
-  box.className='train-dirs';
-  const head=document.createElement('div');
-  head.className='xp-line';
-  head.innerHTML=`<b>培養方向（每級）</b><span class="icon-label">${cost?'變更 '+uiIcon('gem',{className:'currency-icon'})+' '+cost:'可免費變更'}</span>`;
-  box.appendChild(head);
-  const row=document.createElement('div');
-  row.className='train-dir-row';
-  row.setAttribute('role','group');
-  row.setAttribute('aria-label','培養方向');
-  for(const [id,dir] of Object.entries(group)){
-    const btn=document.createElement('button');
-    btn.type='button';
-    btn.className='train-dir';
-    btn.setAttribute('aria-pressed',String(id===current));
-    btn.innerHTML=`<b>${dir.name}</b><small>${dir.desc.replace(/(\S+) (\+\d)/g,'<span>$1 $2</span>')}</small>`;
-    btn.onclick=()=>{
-      if(id===current)return;
-      const change=()=>{
-        if(!setTrainingDirection(card,id))return;
-        showDetail(card,detailContext,'tab-growth');
-        document.getElementById('ds-growth')?.scrollIntoView({block:'nearest'});
-        showSaveToast(cardLabel(card)+' 改為'+dir.name);
-      };
-      if(cost)confirmSpend('改為'+dir.name+'？',cost,change);else change();
+  const box=panel.querySelector('.train-dirs');
+  if(!box)return;
+  const shown=trainedCard(card,cardGrowth(card).xp,cardStars(card),picked);
+  box.innerHTML=`
+    <div class="train-dir-row" role="group" aria-label="培養方向">${Object.entries(group).map(([id,dir])=>
+      `<button type="button" class="train-dir" data-dir="${id}" aria-pressed="${id===picked}">${dir.name}</button>`).join('')}</div>
+    <div class="train-stats">${(card.pit?P_STATS:B_STATS).map((stat,n)=>{
+      const value=getAbilityValue(shown,n),gain=group[picked].gain[n];
+      return `<div class="train-stat${gain?'':' off'}"><span>${stat.zh}</span><i><em style="width:${value}%"></em></i><b>${value}</b><u>${value>=99?'MAX':gain?'+'+gain:''}</u></div>`;
+    }).join('')}</div>
+    ${picked===current?'':`<button type="button" class="train-save icon-label">改為${group[picked].name}${cost?' '+uiIcon('gem',{className:'currency-icon'})+' '+cost:''}</button>`}`;
+  box.querySelectorAll('.train-dir').forEach(btn=>{
+    btn.onclick=()=>renderTrainDirections(panel,card,btn.dataset.dir);
+  });
+  const save=box.querySelector('.train-save');
+  if(save)save.onclick=()=>{
+    const change=()=>{
+      if(!setTrainingDirection(card,picked))return;
+      showDetail(card,detailContext,'tab-growth');
+      showSaveToast(cardLabel(card)+' 改為'+group[picked].name);
     };
-    row.appendChild(btn);
-  }
-  box.appendChild(row);
-  const help=panel.querySelector('details');
-  if(help&&typeof help.before==='function')help.before(box);else panel.appendChild(box);
+    if(cost)confirmSpend('改為'+group[picked].name+'？',cost,change);else change();
+  };
 }
 function renderCardTraining(card){
   const panel=document.getElementById('ds-growth');
@@ -2450,25 +2443,23 @@ function renderCardTraining(card){
   const {xp,level,start,next,percent,max,stars,maxLevel,needsBreak,complete}=growth;
   const focus=trainingFocus();
   const active=focus===card;
-  const bonus=card.ovr-(PLAYER_ID_MAP.get(getPlayerKey(card))?.ovr??card.ovr);
-  const action=active?'取消重點培養':focus?'改為重點培養':'設為重點培養';
   const rar=SHARD_RARITIES.includes(card.rar)?card.rar:'c';
-  const rarLabel=(RAR[rar]||RAR.c).lbl;
   const cost=breakthroughCost(card);
   const owned=shardCount(rar);
-  const status=complete?'完全養成':needsBreak?'需要突破':active?'重點培養中':'球員養成';
   panel.innerHTML=`
-    <div class="xp-line"><b>Lv.${level} / ${maxLevel}　${status}</b>
-      <span>${max?xp+' XP':(xp-start)+' / '+(next-start)+' XP'}</span></div>
-    <div class="xp-track"><div style="width:${percent}%"></div></div>
-    <div class="xp-line"><span>${bonus?'OVR +'+bonus+' · ':''}${complete?'已達最高等級':needsBreak?'突破後可繼續升級':'再 '+(next-xp)+' XP 升級'}</span>
-      ${max?'':`<button type="button" data-act="focus" aria-pressed="${active}">${action}</button>`}</div>
+    <div class="gw-top">
+      <div class="gw-lv"><small>Lv.</small><b>${level}</b><small>/ ${maxLevel}</small></div>
+      <div class="gw-xp"><div class="xp-track"><div style="width:${percent}%"></div></div>
+        <span>${complete?'已滿級':needsBreak?'突破後可再升級':(xp-start)+' / '+(next-start)+' XP'}</span></div>
+      ${max?'':`<button type="button" data-act="focus" aria-pressed="${active}">${active?'培養中':'重點培養'}</button>`}
+    </div>
     <div class="bt-row">
       <span class="bt-stars" aria-label="突破 ${stars} 星">${starText(stars)}</span>
-      <span class="bt-info">${cost===null?'已滿星':`${rarLabel} 碎片 ${owned} / ${cost}`}</span>
+      <span class="bt-info">${cost===null?'已滿星':`碎片 ${owned} / ${cost}`}</span>
       ${cost===null?'':`<button type="button" data-act="break" ${owned>=cost?'':'disabled'}>突破</button>`}
     </div>
-    <details><summary>如何養成與突破？</summary><ul>
+    <div class="train-dirs"></div>
+    <details><summary>養成規則</summary><ul>
         <li>出賽 +${TRAINING.appearance} XP，贏球再 +${TRAINING.win}</li>
         <li>重點培養（1 人）每場再 +${TRAINING.focus}，沒上場也有</li>
         <li>每突破 1 星，等級上限 +${TRAINING.levelsPerStar}、技能 +${BREAKTHROUGH.skillPerStar}%，最高 ★${BREAKTHROUGH.maxStars}</li>
@@ -2490,7 +2481,7 @@ function renderCardTraining(card){
   const button=panel.querySelector('[data-act=focus]');
   if(focus&&!active){
     const note=document.createElement('small');
-    note.textContent='目前重點培養 · '+cardLabel(focus)+' '+(focus.year||'');
+    note.textContent='目前重點：'+cardLabel(focus)+' '+(focus.year||'');
     panel.appendChild(note);
   }
   button.onclick=()=>{
@@ -2517,11 +2508,11 @@ function showDetail(p,context=null,initialTab='tab-base'){
   const sheet=document.querySelector('.detail-sheet');
   // 根據等級設定 sheet 背景色與邊框
   const rarTheme={
-    h:{bg1:'#fffdf6',bg2:'#fff8df',bg3:'#f7efd0',border:'#d4a017',glow:'0 0 28px rgba(212,160,23,.18)',text:'#201606',text2:'#9b7412',text3:'#7d6730'},
-    l:{bg1:'#fcf9ff',bg2:'#f4ecff',bg3:'#ece1ff',border:'#8a50d8',glow:'0 0 24px rgba(138,80,216,.16)',text:'#1c1028',text2:'#7d4cc3',text3:'#76618f'},
-    r:{bg1:'#f9fbff',bg2:'#eef4ff',bg3:'#dfe9ff',border:'#4a6acc',glow:'0 0 18px rgba(74,106,204,.14)',text:'#10203f',text2:'#476cc9',text3:'#66789e'},
-    x:{bg1:'#fdf7ef',bg2:'#f5ead9',bg3:'#ead8bf',border:'#8b4513',glow:'0 0 16px rgba(139,69,19,.14)',text:'#3a1a00',text2:'#9a5f2b',text3:'#8a6c4f'},
-    c:{bg1:'#fbfffb',bg2:'#f0faef',bg3:'#dff0df',border:'#3a6a3a',glow:'0 0 14px rgba(58,106,58,.12)',text:'#122412',text2:'#3f8248',text3:'#667f66'},
+    h:{bg1:'#fffdf6',accent:'#8f6200',bg2:'#fff8df',bg3:'#f7efd0',border:'#d4a017',glow:'0 0 28px rgba(212,160,23,.18)',text:'#201606',text2:'#9b7412',text3:'#7d6730'},
+    l:{bg1:'#fcf9ff',accent:'#6d28d9',bg2:'#f4ecff',bg3:'#ece1ff',border:'#8a50d8',glow:'0 0 24px rgba(138,80,216,.16)',text:'#1c1028',text2:'#7d4cc3',text3:'#76618f'},
+    r:{bg1:'#f9fbff',accent:'#2458c4',bg2:'#eef4ff',bg3:'#dfe9ff',border:'#4a6acc',glow:'0 0 18px rgba(74,106,204,.14)',text:'#10203f',text2:'#476cc9',text3:'#66789e'},
+    x:{bg1:'#fdf7ef',accent:'#8b4513',bg2:'#f5ead9',bg3:'#ead8bf',border:'#8b4513',glow:'0 0 16px rgba(139,69,19,.14)',text:'#3a1a00',text2:'#9a5f2b',text3:'#8a6c4f'},
+    c:{bg1:'#fbfffb',accent:'#1f7a3c',bg2:'#f0faef',bg3:'#dff0df',border:'#3a6a3a',glow:'0 0 14px rgba(58,106,58,.12)',text:'#122412',text2:'#3f8248',text3:'#667f66'},
   };
   const th=rarTheme[p.rar]||rarTheme.c;
   const rarLabelMap={h:'HERO',l:'LEGEND',r:'RARE',c:'COMMON',x:'RETRO'};
@@ -2534,7 +2525,7 @@ function showDetail(p,context=null,initialTab='tab-base'){
   };
   if(sheet){
     sheet.className=`detail-sheet rar-${p.rar}`;
-    sheet.style.cssText=`background:${th.bg1};--ds-bg:${th.bg1};--ds-bg2:${th.bg2};--ds-bg3:${th.bg3};--ds-text:${th.text};--ds-text2:${th.text2};--ds-text3:${th.text3};--ds-border:rgba(20,20,20,.08);--ds-border2:${th.border};border-color:${th.border};box-shadow:${th.glow}`;
+    sheet.style.cssText=`background:${th.bg1};--ds-accent:${th.accent};--ds-bg:${th.bg1};--ds-bg2:${th.bg2};--ds-bg3:${th.bg3};--ds-text:${th.text};--ds-text2:${th.text2};--ds-text3:${th.text3};--ds-border:rgba(20,20,20,.08);--ds-border2:${th.border};border-color:${th.border};box-shadow:${th.glow}`;
   }
   const ov=document.getElementById('detail-overlay');
   if(ov){ov.style.background=`radial-gradient(circle at 50% 25%,${th.bg2}cc,rgba(0,0,0,.7) 65%)`;}

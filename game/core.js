@@ -38,7 +38,7 @@ const GameState={
   playerLooks:{},
 };
 // Proxy shortcuts for backward compatibility
-const APP_VERSION='v188'; // 顯示在設定頁；發版時和 sw.js 的版本號一起改
+const APP_VERSION='v189'; // 顯示在設定頁；發版時和 sw.js 的版本號一起改
 let gems,pity,myNation,myLegend,collection,lineup,battingOrder,bench,benchSlots,rotation,bullpen,bullpenSlots,ownedCoaches,equippedCoaches,coachLevels,matchCount,scoutCandidates,naturalizedPlayers,clearedDynasties,journeyProgress,playerLooks;
 let teamViewMode,teamSortMode,positionPenaltyEnabled;
 function syncFromState(){
@@ -213,15 +213,15 @@ function cardGrowth(card){
 // 所以 OVR 照舊每級 +1，只改變能力的分配。
 const TRAIN_DIRECTIONS={
   bat:{
-    bal:{name:'均衡型',desc:'全能力 +1',gain:[1,1,1,1,1,1]},
-    power:{name:'力量型',desc:'力量 +3 打擊 +2 心理 +1',gain:[2,3,0,0,0,1]},
-    speed:{name:'速度型',desc:'速度 +3 打擊 +1 選球 +1 守備 +1',gain:[1,0,1,3,1,0]},
+    bal:{name:'均衡型',gain:[1,1,1,1,1,1]},
+    power:{name:'力量型',gain:[2,3,0,0,0,1]},
+    speed:{name:'速度型',gain:[1,0,1,3,1,0]},
   },
   pit:{
-    bal:{name:'均衡型',desc:'全能力 +1',gain:[1,1,1,1,1]},
-    power:{name:'威力型',desc:'投球 +3 變化球 +2',gain:[3,0,2,0,0]},
-    control:{name:'控球型',desc:'控球 +3 投球 +1 變化球 +1',gain:[1,3,1,0,0]},
-    stamina:{name:'耐力型',desc:'體力 +3 投球 +1 心理 +1',gain:[1,0,0,3,1]},
+    bal:{name:'均衡型',gain:[1,1,1,1,1]},
+    power:{name:'威力型',gain:[3,0,2,0,0]},
+    control:{name:'控球型',gain:[1,3,1,0,0]},
+    stamina:{name:'耐力型',gain:[1,0,0,3,1]},
   },
 };
 const TRAIN_CHANGE_COST=200;
