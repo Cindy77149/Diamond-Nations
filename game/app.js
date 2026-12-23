@@ -2815,10 +2815,9 @@ function addFromDetail(p){
   window._closeDetail();
   addPlayer(p);
 }
+// 玩家自己移除的位子就留空，不自動補人，否則常會把同一位又補回來
 function removeFromTeam(p){
   clearExistingPlayerFromTeam(p);
-  autoFillBenchIfPossible();
-  autoFillBullpenIfPossible();
   window._closeDetail();
   refreshTeamUI({save:true});
 }

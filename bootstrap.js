@@ -12,7 +12,7 @@
     'game/core.js?v=187',
     'game/api.js?v=187',
     'game/home.js?v=184',
-    'game/team.js?v=184',
+    'game/team.js?v=187',
     'game/gacha.js?v=90',
     'game/app.js?v=187',
     'game/match.js?v=187',

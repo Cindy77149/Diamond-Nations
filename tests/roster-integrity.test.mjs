@@ -1543,3 +1543,19 @@ test('pages do not advertise things the game does not have',()=>{
   assert.ok(!app.includes("uiIcon('coin')"),'coach upgrades cost gems');
   assert.match(html,/id="backend-section" hidden/);
 });
+
+test('a player removed by hand leaves the slot empty and the removal is saved',()=>{
+  game()(`
+    startTaiwan();
+    for(const slots of [bench,lineup,rotation,bullpen]){
+      const i=slots.findIndex(Boolean),p=slots[i];
+      removeFromTeam(p);
+      assert.equal(slots[i],null);
+      assert.ok(![...lineup,...bench,...rotation,...bullpen].includes(p),'not put back elsewhere');
+    }
+    const layout=()=>JSON.stringify([lineup,bench,rotation,bullpen].map(a=>a.map(p=>p?getPlayerKey(p):null)));
+    const now=layout();
+    assert.ok(loadFromSlot(AUTO_SLOT));
+    assert.equal(layout(),now,'same after reload');
+  `);
+});
