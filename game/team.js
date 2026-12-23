@@ -318,15 +318,7 @@ function mkSlot(leftLbl,p,type,idx){
     body.querySelector('.sl-inf').onclick=(e)=>{e.stopPropagation();showDetail(p,buildTeamDetailContext(detailType,actualIdx));};
     body.querySelector('.sl-rm').onclick=(e)=>{
       e.stopPropagation();
-      if(type==='bat'||type==='lineup'||type==='defense')lineup[actualIdx]=null;
-      else if(type==='bench')bench[idx]=null;
-      else if(type==='rotation')rotation[idx]=null;
-      else bullpen[idx]=null;
-      if(type!=='bench'&&type!=='bullpen'){
-        autoFillBenchIfPossible();
-        autoFillBullpenIfPossible();
-      }
-      refreshTeamUI();
+      removeFromTeam(p);
     };
     slot.appendChild(body);
     slot.onclick=(e)=>{

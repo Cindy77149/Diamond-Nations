@@ -971,12 +971,8 @@ function buildBannerArtSVG(kind){
 
 function getSeasonBannerSub(){
   const n=getNationConfig(myNation);
-  const era2026=(PLAYABLE_WBC_ERAS||[]).find(e=>e.year===2026)||(PLAYABLE_WBC_ERAS||[]).slice(-1)[0];
-  const opp=era2026?.teams?.find(t=>t.flag!==n?.flag);
-  if(opp?.name){
-    const oppName=String(opp.name).replace(/\s*20\d{2}$/,'').trim();
-    return `小組預賽 · 對戰${oppName}`;
-  }
+  const season=n&&typeof WBC2026!=='undefined'?WBC2026.headline():'';
+  if(season)return season;
   return n?`帶領${n.name}征戰世界舞台`:'世界預賽 · 挑戰各國強權';
 }
 function refreshSeasonBannerSub(){
@@ -1325,7 +1321,7 @@ function renderCollection({fromTop=false}={}){
 }
 
 /* ═══ GACHA ═══ */
-function updateGemDisp(){['gem-home','gem-gacha','gem-disp','gem-scout','gem-pack-summary'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=gems.toLocaleString();});}
+function updateGemDisp(){['gem-home','gem-gacha','gem-disp','gem-scout'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=gems.toLocaleString();});}
 function applyRecruitTab(){
   const packsPage=document.getElementById('recruit-page-packs');
   const scoutPage=document.getElementById('recruit-page-scout');
@@ -1430,7 +1426,7 @@ function renderUPInfo(){
   const pack=PACKS.find(p=>p.id===selPack);
   const row=document.getElementById('up-info-row');if(!row)return;
   if(pack&&pack.up)row.innerHTML=`<span class="up-badge">UP</span> <span style="font-size:12px;color:var(--color-text-secondary);margin-left:4px">${pack.up.name}</span><span style="font-size:11.5px;color:var(--color-text-tertiary);margin-left:6px">同稀有度中 ${pack.up.upBonus}% 為UP</span>`;
-  else row.innerHTML=`<span class="gem-chip icon-label">${uiIcon('gem',{className:'currency-icon'})}<span id="gem-pack-summary">${gems.toLocaleString()}</span></span><span style="font-size:12px;color:var(--color-text-tertiary);margin-left:8px">單抽300 · 十連2700</span>`;
+  else row.innerHTML=`<span class="icon-label" style="font-size:13px;color:var(--color-text-secondary)">${uiIcon('gem',{className:'currency-icon'})}單抽 300 · 十連 2700</span>`;
 }
 // 重複卡：該卡 +1 星（最高 ★5）並得 1 個同稀有度碎片；已滿星改發寶石。
 // 回傳 undo，存檔失敗時把星級與碎片一起還原。
@@ -1778,6 +1774,8 @@ function recruitCoach(){
 }
 let deferredInstallPrompt=null;
 /* ═══ COACH ═══ */
+// 比對教練中英文名是否相同（忽略重音符號與大小寫），相同就不重複顯示
+function plainName(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();}
 function renderCoach(){
   const br=document.getElementById('coach-bonus-row');br.innerHTML='';
   const colorMap={bat:'#d4a017',pit:'#5a7aee',def:'#4adb6a',fit:'#e8804a',psy:'#cc88ff',mgr:'#e05a2a'};
@@ -1786,11 +1784,13 @@ function renderCoach(){
   const bonusFrag=document.createDocumentFragment();
   COACH_TYPES.forEach(t=>{
     const cid=equippedCoaches[t.id];const c=cid?COACH_MAP.get(cid):null;
+    if(!c)return;
     const chip=document.createElement('div');
     chip.className='coach-bonus-chip';chip.style.cssText=`background:${colorMap[t.id]}20;color:${colorMap[t.id]};border:.5px solid ${colorMap[t.id]}`;
-    chip.innerHTML=c?`${uiIconFromToken(t.icon)} ${getCoachBonusLabel(c)}`:`${uiIconFromToken(t.icon)} 未裝備`;bonusFrag.appendChild(chip);
+    chip.innerHTML=`${uiIconFromToken(t.icon)} ${getCoachBonusLabel(c)}`;bonusFrag.appendChild(chip);
   });
   br.innerHTML='';br.appendChild(bonusFrag);
+  br.hidden=!br.children.length;
   const tabFrag=document.createDocumentFragment();
   COACH_TYPES.forEach(t=>{
     const tab=document.createElement('div');tab.className='coach-tab'+(coachTab===t.id?' active':'');
@@ -1817,7 +1817,7 @@ function renderCoach(){
             <div class="cc-name">${c.name}</div>
             <div class="cc-badge" style="background:${rs.bgC};border:1px solid ${rs.bd};color:${rs.c}">${isOwned?(rs.lbl||''):'未持有'}</div>
           </div>
-          <div class="cc-role">${c.en||''} · ${ct.label} · ${c.obtain}獲得</div>
+          <div class="cc-role">${plainName(c.en)===plainName(c.name)?'':c.en+' · '}${ct.label}</div>
           <div class="cc-desc">${c.desc}</div>
         </div>
         <div class="cc-lv-wrap">
@@ -1835,7 +1835,7 @@ function renderCoach(){
           :isEquipped
             ?`<button class="cb unequip" data-id="${c.id}">卸下教練</button>`
             :`<button class="cb equip" data-id="${c.id}">裝備教練</button>`}
-        <button class="cb upgrade icon-label" data-id="${c.id}" ${!isOwned||coach.level>=c.maxLv?'disabled':''}>升級 (${uiIcon('coin')} 500)</button>
+        <button class="cb upgrade icon-label" data-id="${c.id}" ${!isOwned||coach.level>=c.maxLv?'disabled':''}>升級 (${uiIcon('gem',{className:'currency-icon'})} 500)</button>
       </div>`;
     const desc=card.querySelector('.cc-desc');
     if(desc&&isEquipped)desc.insertAdjacentHTML('beforeend',' <span style="color:var(--hm-title-accent);font-weight:800">· 目前裝備中</span>');
@@ -1858,6 +1858,10 @@ function renderCoach(){
 /* ═══ 設定 ═══ */
 function updateSettingsStats(){
   const el=document.getElementById('stat-collection');if(el)el.textContent=collection.length+' 位';
+  const total=document.getElementById('stat-total');
+  if(total)total.textContent=new Set(ALL_PLAYERS.filter(Boolean).map(getPlayerKey)).size.toLocaleString()+' 位';
+  const version=document.getElementById('stat-version');
+  if(version)version.textContent=APP_VERSION;
   const benchVal=document.getElementById('bench-slots-val');
   const benchValTeam=document.getElementById('bench-slots-val-team');
   const bullVal=document.getElementById('bullpen-slots-val');
@@ -2811,10 +2815,9 @@ function addFromDetail(p){
   window._closeDetail();
   addPlayer(p);
 }
+// 玩家自己移除的位子就留空，不自動補人，否則常會把同一位又補回來
 function removeFromTeam(p){
   clearExistingPlayerFromTeam(p);
-  autoFillBenchIfPossible();
-  autoFillBullpenIfPossible();
   window._closeDetail();
   refreshTeamUI({save:true});
 }
@@ -2975,13 +2978,13 @@ function renderScoutScreen(){
 }
 
 function renderScoutSlots(){
+  // 只列出搜尋中或有結果的球探；空閒的在下面的球探卡就看得到
   const row=document.getElementById('scout-slots-row');row.innerHTML='';
-  myScouts.forEach(scout=>{
+  const busy=myScouts.filter(scout=>scout.dispatched);
+  row.hidden=!busy.length;
+  busy.forEach(scout=>{
     const slot=document.createElement('div');
-    if(!scout.dispatched){
-      slot.className='scout-slot empty';
-      slot.innerHTML=`<div class="ss-icon">${uiIcon('scout')}</div><div class="ss-sub" style="font-size:11.5px">空閒</div><div style="font-size:11.5px;font-weight:700;color:var(--color-text-primary)">${scout.name}</div>`;
-    } else if(scout.candidate){
+    if(scout.candidate){
       slot.className='scout-slot done';
       slot.innerHTML=`<div class="ss-icon">${uiIconFromToken(scout.candidate.av)}</div><div class="ss-name" style="font-size:11.5px">${scout.candidate.name}</div><div class="ss-sub">點擊查看</div>`;
       slot.onclick=()=>{switchScoutTab(document.querySelector('.scout-tab:nth-child(2)'),'stab-candidates');};
