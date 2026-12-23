@@ -1,6 +1,6 @@
 /* ============================================================
    Diamond Nations — game/appearance.js
-   球員外觀自訂器：球衣款／姿勢／髮型／髮色／頭飾／眼部配件／臉部造型／頸部配件／色調／氣場／背號
+   球員外觀自訂器：五官配件／頭飾頸飾／球衣姿勢／背景戰紋／腳底底座／氣場色調／背號
    純資料與渲染工具，支援瀏覽器全域與 Node 測試環境
    ============================================================ */
 (function (root) {
@@ -24,34 +24,6 @@
   ]);
 
   const PLAYER_LOOK_OPTIONS = {
-    hair: [
-      { id: '', label: '預設' },
-      { id: 'spiky', label: '刺蝟短髮' },
-      { id: 'curtain', label: '層次側髮' },
-      { id: 'flow', label: '飄逸長髮' },
-      { id: 'mullet', label: '熱血狼尾' },
-      { id: 'dreads', label: '雷鬼髒辮' },
-      { id: 'ponytail', label: '動感馬尾' },
-      { id: 'curly', label: '蓬鬆捲髮' },
-    ],
-    hairColor: [
-      { id: '', label: '深棕黑', swatch: '#271e19' },
-      { id: 'blonde', label: '耀眼金', swatch: '#f2c144' },
-      { id: 'silver', label: '白金銀', swatch: '#d7e0ee' },
-      { id: 'brown', label: '焦糖棕', swatch: '#925329' },
-      { id: 'red', label: '烈焰紅', swatch: '#d6332c' },
-      { id: 'blue', label: '電光藍', swatch: '#2b6ef3' },
-      { id: 'mint', label: '薄荷綠', swatch: '#22c55e' },
-      { id: 'pink', label: '櫻花粉', swatch: '#ec6ca8' },
-    ],
-    headgear: [
-      { id: '', label: '無' },
-      { id: 'headband', label: '運動頭帶' },
-      { id: 'bandana', label: '熱血頭巾' },
-      { id: 'cap_goggles', label: '帽上風鏡' },
-      { id: 'crown', label: '王者金冠' },
-      { id: 'earring', label: '炫金耳環' },
-    ],
     eyewear: [
       { id: '', label: '無' },
       { id: 'sport', label: '運動風鏡' },
@@ -72,6 +44,13 @@
       { id: 'goatee', label: '山羊鬍' },
       { id: 'beard', label: '落腮鬍' },
       { id: 'mustache', label: '復古八字鬍' },
+    ],
+    headgear: [
+      { id: '', label: '無' },
+      { id: 'cap_goggles', label: '帽上風鏡' },
+      { id: 'crown', label: '王者金冠' },
+      { id: 'halo', label: '傳奇光環' },
+      { id: 'earring', label: '炫金耳環' },
     ],
     neck: [
       { id: '', label: '無' },
@@ -94,13 +73,22 @@
       { id: 'infielder', label: '內野' },
       { id: 'outfielder', label: '外野' },
     ],
-    tone: [
-      { id: '', label: '原色' },
-      { id: 'warm', label: '陽光古銅' },
-      { id: 'cool', label: '賽場冷光' },
-      { id: 'vintage', label: '懷舊復古' },
-      { id: 'vivid', label: '鮮明漫畫' },
-      { id: 'neon', label: '夜賽霓虹' },
+    backdrop: [
+      { id: '', label: '無' },
+      { id: 'diamond', label: '鑽石徽紋' },
+      { id: 'speed_lines', label: '疾風衝擊' },
+      { id: 'wings', label: '冠軍金翼' },
+      { id: 'flame_ring', label: '烈焰鬥氣' },
+      { id: 'lightning_arc', label: '雷霆電弧' },
+      { id: 'stars', label: '明星星軌' },
+    ],
+    stage: [
+      { id: '', label: '無' },
+      { id: 'spotlight', label: '球場聚光' },
+      { id: 'gold_ring', label: 'MVP 金環' },
+      { id: 'fire_ring', label: '炎環底座' },
+      { id: 'cyber_ring', label: '霓虹光環' },
+      { id: 'diamond_plate', label: '本壘金座' },
     ],
     aura: [
       { id: '', label: '預設' },
@@ -111,17 +99,14 @@
       { id: 'emerald', label: '翡翠疾風' },
       { id: 'frost', label: '冰霜極光' },
     ],
-  };
-
-  const HAIR_PALETTES = {
-    '': { base: '#271e19', shade: '#17110e', hi: '#544238', stroke: '#120d0a' },
-    blonde: { base: '#f2c144', shade: '#c48d1a', hi: '#fff1a8', stroke: '#4d3206' },
-    silver: { base: '#d7e0ee', shade: '#99aac4', hi: '#ffffff', stroke: '#314057' },
-    brown: { base: '#8f4f27', shade: '#5e2f14', hi: '#c98552', stroke: '#2c1508' },
-    red: { base: '#d6332c', shade: '#8f1b17', hi: '#ff8a80', stroke: '#3c0b09' },
-    blue: { base: '#2b6ef3', shade: '#1844a6', hi: '#8ab8ff', stroke: '#0c2052' },
-    mint: { base: '#22c55e', shade: '#15803d', hi: '#9ef5bc', stroke: '#0b3a1d' },
-    pink: { base: '#ec6ca8', shade: '#b53b75', hi: '#ffc0de', stroke: '#4c1430' },
+    tone: [
+      { id: '', label: '原色' },
+      { id: 'warm', label: '陽光古銅' },
+      { id: 'cool', label: '賽場冷光' },
+      { id: 'vintage', label: '懷舊復古' },
+      { id: 'vivid', label: '鮮明漫畫' },
+      { id: 'neon', label: '夜賽霓虹' },
+    ],
   };
 
   const LOOK_KEYS = Object.keys(PLAYER_LOOK_OPTIONS);
@@ -354,149 +339,156 @@
     };
   }
 
-  function getHairPalette(hairColor) {
-    return HAIR_PALETTES[hairColor || ''] || HAIR_PALETTES[''];
-  }
-
-  // Layer rendered BEHIND the character sprite (z-index: 0) for all hair & trailing headband ribbons.
-  // All hair coordinates stay strictly at/below the ear/cap-rim line (y >= eyeY) so hair NEVER
-  // protrudes from the upper cap dome or overlaps the hat brim.
+  // Layer rendered BEHIND the full character sprite (z-index: 0) for full-body card backdrops & foot stage rings.
+  // Never overlaps or fights with the sprite's pre-drawn cap/helmet or hair.
   function buildBackOverlaySVG(spriteKey, look) {
     const cleanLook = normalizePlayerLook(look);
     if (!cleanLook) return '';
-    const hair = cleanLook.hair || (cleanLook.hairColor ? 'tint' : '');
-    const headgear = cleanLook.headgear || '';
-    if (!hair && headgear !== 'headband' && headgear !== 'bandana') return '';
+    const backdrop = cleanLook.backdrop || '';
+    const stage = cleanLook.stage || '';
+    if (!backdrop && !stage) return '';
 
-    const g = getHeadGeometry(spriteKey);
-    const { cx, eyeY, ew, fh, tilt, dir, isFront } = g;
-    const pal = getHairPalette(cleanLook.hairColor);
+    const defs = [];
     const layers = [];
-    const hy = k => r1(eyeY + fh * k);
 
-    // Build under-cap hair shapes strictly below the cap edge on one side (side = +1 left/back, -1 right/back)
-    const addBackHairForSide = side => {
-      const bx = k => r1(cx - side * ew * k);
-      if (hair === 'spiky') {
-        // Sharp anime spikes emerging cleanly from under the lower back rim of the cap/helmet
-        layers.push(
-          `<g fill="${pal.base}" stroke="${pal.stroke}" stroke-width="2.3" stroke-linejoin="round">` +
-          `<path d="M${bx(0.56)} ${hy(0.04)} L${bx(1.24)} ${hy(0.06)} L${bx(1.02)} ${hy(0.26)} L${bx(1.36)} ${hy(0.36)} L${bx(1.06)} ${hy(0.52)} L${bx(1.24)} ${hy(0.72)} L${bx(0.88)} ${hy(0.68)} L${bx(0.76)} ${hy(0.86)} L${bx(0.52)} ${hy(0.68)} Z"/>` +
-          `<path d="M${bx(0.76)} ${hy(0.18)} L${bx(1.18)} ${hy(0.34)} M${bx(0.74)} ${hy(0.42)} L${bx(1.08)} ${hy(0.62)}" fill="none" stroke="${pal.hi}" stroke-width="2.0" stroke-linecap="round" opacity="0.72"/>` +
-          `</g>`
+    // 1. Full-body card backdrop emblem (behind torso/shoulders on 384x480 canvas)
+    if (backdrop === 'diamond') {
+      const gid = 'pf-bd-' + (++_svgUid);
+      defs.push(`<linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde68a" stop-opacity="0.92"/><stop offset="50%" stop-color="#d4a017" stop-opacity="0.72"/><stop offset="100%" stop-color="#92630a" stop-opacity="0.88"/></linearGradient>`);
+      layers.push(
+        `<g>` +
+        `<polygon points="192,98 334,244 192,390 50,244" fill="rgba(12,24,46,0.28)" stroke="url(#${gid})" stroke-width="5" stroke-linejoin="round"/>` +
+        `<polygon points="192,118 314,244 192,370 70,244" fill="none" stroke="url(#${gid})" stroke-width="2" stroke-dasharray="10 6" opacity="0.82"/>` +
+        `<polygon points="192,88 202,98 192,108 182,98" fill="#fef08a" stroke="#713f12" stroke-width="1.5"/>` +
+        `<polygon points="334,234 344,244 334,254 324,244" fill="#fef08a" stroke="#713f12" stroke-width="1.5"/>` +
+        `<polygon points="192,380 202,390 192,400 182,390" fill="#fef08a" stroke="#713f12" stroke-width="1.5"/>` +
+        `<polygon points="50,234 60,244 50,254 40,244" fill="#fef08a" stroke="#713f12" stroke-width="1.5"/>` +
+        `</g>`
+      );
+    } else if (backdrop === 'speed_lines') {
+      const rays = [
+        [192, 240, 26, 98, 6.5, '#fde047', 0.85],
+        [192, 240, 358, 98, 6.5, '#fde047', 0.85],
+        [192, 240, 14, 184, 5.0, '#38bdf8', 0.78],
+        [192, 240, 370, 184, 5.0, '#38bdf8', 0.78],
+        [192, 240, 22, 294, 5.5, '#ffffff', 0.74],
+        [192, 240, 362, 294, 5.5, '#ffffff', 0.74],
+        [192, 240, 62, 372, 4.5, '#fde047', 0.72],
+        [192, 240, 322, 372, 4.5, '#fde047', 0.72],
+        [192, 240, 96, 56, 4.0, '#ffffff', 0.72],
+        [192, 240, 288, 56, 4.0, '#ffffff', 0.72],
+      ];
+      const raySvg = rays.map(([x0, y0, x1, y1, sw, col, op]) => {
+        const sx = r1(x0 + (x1 - x0) * 0.34);
+        const sy = r1(y0 + (y1 - y0) * 0.34);
+        return `<line x1="${sx}" y1="${sy}" x2="${x1}" y2="${y1}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" opacity="${op}"/>`;
+      }).join('');
+      layers.push(`<g>${raySvg}</g>`);
+    } else if (backdrop === 'wings') {
+      const gid = 'pf-bw-' + (++_svgUid);
+      defs.push(`<linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff7c2"/><stop offset="52%" stop-color="#f5bd27"/><stop offset="100%" stop-color="#b47506"/></linearGradient>`);
+      const makeWing = sign => {
+        const wx = x => r1(192 + sign * x);
+        return (
+          `<path d="M${wx(26)} 228 C${wx(72)} 188 ${wx(126)} 150 ${wx(170)} 146 C${wx(152)} 178 ${wx(124)} 198 ${wx(96)} 210 C${wx(128)} 206 ${wx(154)} 200 ${wx(168)} 196 C${wx(146)} 226 ${wx(114)} 242 ${wx(82)} 250 C${wx(112)} 250 ${wx(138)} 248 ${wx(152)} 246 C${wx(128)} 272 ${wx(90)} 284 ${wx(44)} 286 Z" fill="url(#${gid})" stroke="#543304" stroke-width="2.6" stroke-linejoin="round" opacity="0.92"/>` +
+          `<path d="M${wx(54)} 226 C${wx(92)} 202 ${wx(126)} 178 ${wx(152)} 164 M${wx(58)} 250 C${wx(94)} 238 ${wx(124)} 224 ${wx(146)} 214" fill="none" stroke="#fffbeb" stroke-width="2.2" stroke-linecap="round" opacity="0.72"/>`
         );
-      } else if (hair === 'curtain') {
-        // Soft layered mid-length hair curving neatly behind the ear & nape from under the cap
-        layers.push(
-          `<g fill="${pal.base}" stroke="${pal.stroke}" stroke-width="2.3" stroke-linejoin="round">` +
-          `<path d="M${bx(0.54)} ${hy(0.04)} C${bx(1.10)} ${hy(0.06)} ${bx(1.22)} ${hy(0.36)} ${bx(1.08)} ${hy(0.72)} C${bx(0.94)} ${hy(0.68)} ${bx(0.84)} ${hy(0.80)} ${bx(0.62)} ${hy(0.82)} C${bx(0.66)} ${hy(0.62)} ${bx(0.54)} ${hy(0.56)} ${bx(0.42)} ${hy(0.48)} Z"/>` +
-          `<path d="M${bx(0.72)} ${hy(0.18)} C${bx(1.00)} ${hy(0.24)} ${bx(1.04)} ${hy(0.48)} ${bx(0.88)} ${hy(0.68)}" fill="none" stroke="${pal.hi}" stroke-width="2.1" stroke-linecap="round" opacity="0.72"/>` +
-          `</g>`
-        );
-      } else if (hair === 'tint') {
-        // Subtle under-cap nape hair tuft when only hairColor is chosen
-        layers.push(
-          `<g fill="${pal.base}" stroke="${pal.stroke}" stroke-width="2.1" stroke-linejoin="round">` +
-          `<path d="M${bx(0.56)} ${hy(0.08)} L${bx(1.10)} ${hy(0.16)} L${bx(0.98)} ${hy(0.34)} L${bx(1.14)} ${hy(0.50)} L${bx(0.88)} ${hy(0.58)} L${bx(0.80)} ${hy(0.74)} L${bx(0.52)} ${hy(0.62)} Z"/>` +
-          `<path d="M${bx(0.74)} ${hy(0.26)} L${bx(1.00)} ${hy(0.44)}" fill="none" stroke="${pal.hi}" stroke-width="1.8" stroke-linecap="round" opacity="0.68"/>` +
-          `</g>`
-        );
-      } else if (hair === 'flow') {
-        // Classic baseball shoulder-length flow emerging from under the back cap rim
-        layers.push(
-          `<g fill="${pal.base}" stroke="${pal.stroke}" stroke-width="2.4" stroke-linejoin="round">` +
-          `<path d="M${bx(0.50)} ${hy(0.02)} C${bx(1.12)} ${hy(0.06)} ${bx(1.36)} ${hy(0.40)} ${bx(1.24)} ${hy(0.86)} C${bx(1.08)} ${hy(0.78)} ${bx(0.98)} ${hy(0.96)} ${bx(0.78)} ${hy(1.00)} C${bx(0.76)} ${hy(0.82)} ${bx(0.58)} ${hy(0.90)} ${bx(0.42)} ${hy(0.86)} L${bx(0.36)} ${hy(0.36)} Z"/>` +
-          `<path d="M${bx(0.64)} ${hy(0.24)} C${bx(1.02)} ${hy(0.30)} ${bx(1.14)} ${hy(0.62)} ${bx(1.02)} ${hy(0.86)}" fill="none" stroke="${pal.hi}" stroke-width="2.2" stroke-linecap="round" opacity="0.65"/>` +
-          `</g>`
-        );
-      } else if (hair === 'mullet') {
-        layers.push(
-          `<g fill="${pal.base}" stroke="${pal.stroke}" stroke-width="2.3" stroke-linejoin="round">` +
-          `<path d="M${bx(0.50)} ${hy(0.06)} L${bx(1.24)} ${hy(0.14)} L${bx(1.04)} ${hy(0.34)} L${bx(1.36)} ${hy(0.48)} L${bx(1.08)} ${hy(0.62)} L${bx(1.22)} ${hy(0.84)} L${bx(0.90)} ${hy(0.80)} L${bx(0.80)} ${hy(1.00)} L${bx(0.54)} ${hy(0.82)} L${bx(0.36)} ${hy(0.60)} Z"/>` +
-          `<path d="M${bx(0.70)} ${hy(0.24)} L${bx(1.16)} ${hy(0.44)} M${bx(0.70)} ${hy(0.48)} L${bx(1.08)} ${hy(0.74)}" fill="none" stroke="${pal.hi}" stroke-width="2.0" stroke-linecap="round" opacity="0.65"/>` +
-          `</g>`
-        );
-      } else if (hair === 'dreads') {
-        const strands = isFront
-          ? [
-              { k0: 0.64, k1: 1.14, y0: 0.14, y1: 0.62 },
-              { k0: 0.58, k1: 1.18, y0: 0.26, y1: 0.82 },
-              { k0: 0.50, k1: 1.00, y0: 0.36, y1: 0.96 },
-            ]
-          : [
-              { k0: 0.70, k1: 1.28, y0: 0.08, y1: 0.58 },
-              { k0: 0.64, k1: 1.34, y0: 0.18, y1: 0.80 },
-              { k0: 0.56, k1: 1.16, y0: 0.28, y1: 0.96 },
-              { k0: 0.46, k1: 0.92, y0: 0.38, y1: 1.02 },
-            ];
-        const sw = Math.max(7.0, ew * 0.115);
-        const parts = strands.map((s, idx) => {
-          const x0 = bx(s.k0), y0 = hy(s.y0);
-          const x1 = bx(s.k1), y1 = hy(s.y1);
-          const mx = r1((Number(x0) + Number(x1)) / 2 - side * 4);
-          const my = r1((Number(y0) + Number(y1)) / 2 + 4);
-          const beadX = r1(Number(x0) + (Number(x1) - Number(x0)) * 0.76);
-          const beadY = r1(Number(y0) + (Number(y1) - Number(y0)) * 0.76);
-          const bead = idx % 2 === 0
-            ? `<circle cx="${beadX}" cy="${beadY}" r="${r1(sw * 0.46)}" fill="#f2c144" stroke="#6a4508" stroke-width="1.3"/>`
-            : '';
-          return (
-            `<path d="M${x0} ${y0} Q${mx} ${my} ${x1} ${y1}" fill="none" stroke="${pal.stroke}" stroke-width="${r1(sw + 3.6)}" stroke-linecap="round"/>` +
-            `<path d="M${x0} ${y0} Q${mx} ${my} ${x1} ${y1}" fill="none" stroke="${pal.base}" stroke-width="${r1(sw)}" stroke-linecap="round"/>` +
-            `<path d="M${x0} ${y0} Q${mx} ${my} ${x1} ${y1}" fill="none" stroke="${pal.hi}" stroke-width="${r1(sw * 0.24)}" stroke-dasharray="3 6" stroke-linecap="round" opacity="0.65"/>` +
-            bead
-          );
-        });
-        layers.push(`<g>${parts.join('')}</g>`);
-      } else if (hair === 'ponytail') {
-        layers.push(
-          `<g>` +
-          `<path d="M${bx(0.76)} ${hy(0.06)} C${bx(1.30)} ${hy(-0.08)} ${bx(1.60)} ${hy(0.24)} ${bx(1.42)} ${hy(0.78)} C${bx(1.28)} ${hy(0.64)} ${bx(1.14)} ${hy(0.78)} ${bx(0.98)} ${hy(0.86)} C${bx(1.06)} ${hy(0.54)} ${bx(0.98)} ${hy(0.28)} ${bx(0.70)} ${hy(0.24)} Z" fill="${pal.base}" stroke="${pal.stroke}" stroke-width="2.4" stroke-linejoin="round"/>` +
-          `<path d="M${bx(0.90)} ${hy(0.10)} C${bx(1.28)} ${hy(0.06)} ${bx(1.42)} ${hy(0.36)} ${bx(1.26)} ${hy(0.64)}" fill="none" stroke="${pal.hi}" stroke-width="2.3" stroke-linecap="round" opacity="0.72"/>` +
-          `<rect x="${r1(Number(bx(0.84)) - 4.5)}" y="${r1(Number(hy(0.08)) - 6)}" width="9" height="12" rx="4" fill="#e11d48" stroke="#4c0519" stroke-width="1.5"/>` +
-          `</g>`
-        );
-      } else if (hair === 'curly') {
-        const puffs = isFront
-          ? [[0.84, 0.14, 0.20], [0.96, 0.36, 0.21], [0.88, 0.58, 0.19]]
-          : [[0.88, 0.10, 0.21], [1.08, 0.28, 0.22], [1.06, 0.50, 0.21], [0.88, 0.70, 0.20], [0.66, 0.78, 0.18]];
-        const circles = puffs.map(([k, yk, rk]) => `<circle cx="${bx(k)}" cy="${hy(yk)}" r="${r1(ew * rk)}"/>`).join('');
-        const hiArcs = puffs.slice(0, 3)
-          .map(([k, yk, rk]) => `<circle cx="${bx(k + 0.04)}" cy="${hy(yk - 0.04)}" r="${r1(ew * rk * 0.38)}" fill="${pal.hi}" stroke="none" opacity="0.45"/>`)
-          .join('');
-        layers.push(`<g fill="${pal.base}" stroke="${pal.stroke}" stroke-width="2.3">${circles}${hiArcs}</g>`);
-      }
-    };
-
-    if (hair) {
-      if (isFront && hair !== 'ponytail') {
-        addBackHairForSide(1);
-        addBackHairForSide(-1);
-      } else {
-        addBackHairForSide(dir || 1);
-      }
+      };
+      layers.push(`<g>${makeWing(-1)}${makeWing(1)}</g>`);
+    } else if (backdrop === 'flame_ring') {
+      const gid = 'pf-bf-' + (++_svgUid);
+      defs.push(`<linearGradient id="${gid}" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#dc2626"/><stop offset="52%" stop-color="#f97316"/><stop offset="100%" stop-color="#fde047"/></linearGradient>`);
+      layers.push(
+        `<g>` +
+        `<circle cx="192" cy="248" r="126" fill="none" stroke="url(#${gid})" stroke-width="10" opacity="0.82"/>` +
+        `<path d="M96 320 C52 276 58 206 94 166 C88 204 108 214 118 190 C124 148 152 106 192 78 C222 114 236 146 238 182 C254 168 268 150 278 134 C312 184 328 256 290 322 C280 286 266 266 248 252 C240 296 218 336 192 356 C164 334 142 296 134 256 C118 272 106 294 96 320 Z" fill="url(#${gid})" opacity="0.42"/>` +
+        `<circle cx="192" cy="248" r="110" fill="none" stroke="#fef08a" stroke-width="2.5" stroke-dasharray="16 12" opacity="0.75"/>` +
+        `</g>`
+      );
+    } else if (backdrop === 'lightning_arc') {
+      layers.push(
+        `<g>` +
+        `<circle cx="192" cy="244" r="122" fill="none" stroke="#38bdf8" stroke-width="4.5" opacity="0.55"/>` +
+        `<path d="M68 134 L108 176 L88 188 L124 234" fill="none" stroke="#fde047" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `<path d="M68 134 L108 176 L88 188 L124 234" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `<path d="M318 138 L278 180 L298 192 L262 238" fill="none" stroke="#38bdf8" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `<path d="M318 138 L278 180 L298 192 L262 238" fill="none" stroke="#e0f2fe" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `<path d="M84 336 L116 296 L102 288 L130 256" fill="none" stroke="#38bdf8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>` +
+        `<path d="M300 336 L268 296 L282 288 L254 256" fill="none" stroke="#fde047" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>` +
+        `</g>`
+      );
+    } else if (backdrop === 'stars') {
+      const starPts = (sx, sy, r) => {
+        const pts = [];
+        for (let i = 0; i < 8; i++) {
+          const ang = -Math.PI / 2 + (i * Math.PI) / 4;
+          const rad = i % 2 === 0 ? r : r * 0.34;
+          pts.push(`${r1(sx + Math.cos(ang) * rad)},${r1(sy + Math.sin(ang) * rad)}`);
+        }
+        return pts.join(' ');
+      };
+      const starCoords = [
+        [78, 128, 18], [306, 122, 16], [56, 238, 13], [326, 224, 15], [96, 338, 12], [296, 328, 13],
+      ];
+      layers.push(
+        `<g>` +
+        `<ellipse cx="192" cy="240" rx="146" ry="72" transform="rotate(-18 192 240)" fill="none" stroke="#fde68a" stroke-width="3.2" stroke-dasharray="14 8" opacity="0.72"/>` +
+        starCoords.map(([x, y, r]) => `<polygon points="${starPts(x, y, r)}" fill="#fde047" stroke="#854d0e" stroke-width="1.5" stroke-linejoin="round"/>`).join('') +
+        `</g>`
+      );
     }
 
-    // Trailing knot & tails emerging cleanly from under the lower back rim of the cap
-    if (headgear === 'headband' || headgear === 'bandana') {
-      const fill = headgear === 'bandana' ? '#dc2626' : '#f8fafc';
-      const trim = headgear === 'bandana' ? '#7f1d1d' : '#1e293b';
-      const stripe = headgear === 'bandana' ? '#fca5a5' : '#bdf469';
-      const side = dir || 1;
-      const bx = k => r1(cx - side * ew * k);
+    // 2. Foot-level stage base / ring (aligned to bottom-anchored cleats at y ~ 438)
+    if (stage === 'spotlight') {
+      const gid = 'pf-sp-' + (++_svgUid);
+      const bid = 'pf-sb-' + (++_svgUid);
+      defs.push(
+        `<radialGradient id="${gid}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.72"/><stop offset="58%" stop-color="#fde68a" stop-opacity="0.34"/><stop offset="100%" stop-color="#fde68a" stop-opacity="0"/></radialGradient>` +
+        `<linearGradient id="${bid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fffbeb" stop-opacity="0"/><stop offset="45%" stop-color="#fffbeb" stop-opacity="0.14"/><stop offset="100%" stop-color="#fde68a" stop-opacity="0.22"/></linearGradient>`
+      );
       layers.push(
-        `<g stroke="${trim}" stroke-width="2.0" stroke-linejoin="round">` +
-        `<path d="M${bx(0.76)} ${hy(0.02)} Q${bx(1.26)} ${hy(-0.04)} ${bx(1.50)} ${hy(0.16)} L${bx(1.36)} ${hy(0.32)} Q${bx(1.12)} ${hy(0.12)} ${bx(0.74)} ${hy(0.16)} Z" fill="${fill}"/>` +
-        `<path d="M${bx(0.78)} ${hy(0.14)} Q${bx(1.20)} ${hy(0.22)} ${bx(1.40)} ${hy(0.50)} L${bx(1.20)} ${hy(0.56)} Q${bx(1.02)} ${hy(0.30)} ${bx(0.72)} ${hy(0.26)} Z" fill="${fill}"/>` +
-        `<path d="M${bx(0.92)} ${hy(0.08)} Q${bx(1.20)} ${hy(0.08)} ${bx(1.38)} ${hy(0.22)}" fill="none" stroke="${stripe}" stroke-width="2.1" stroke-linecap="round"/>` +
-        `<circle cx="${bx(0.84)}" cy="${hy(0.12)}" r="${r1(Math.max(5.0, ew * 0.085))}" fill="${fill}"/>` +
+        `<g>` +
+        `<polygon points="118,0 266,0 336,442 48,442" fill="url(#${bid})"/>` +
+        `<ellipse cx="192" cy="438" rx="134" ry="26" fill="url(#${gid})"/>` +
+        `<ellipse cx="192" cy="438" rx="94" ry="15" fill="none" stroke="#fef9c3" stroke-width="2.4" opacity="0.78"/>` +
+        `</g>`
+      );
+    } else if (stage === 'gold_ring') {
+      layers.push(
+        `<g>` +
+        `<ellipse cx="192" cy="438" rx="130" ry="24" fill="rgba(212,160,23,0.18)" stroke="#f5bd27" stroke-width="5.2"/>` +
+        `<ellipse cx="192" cy="438" rx="102" ry="17" fill="none" stroke="#fff4b8" stroke-width="2.4" stroke-dasharray="14 8" opacity="0.9"/>` +
+        `<ellipse cx="192" cy="438" rx="130" ry="24" fill="none" stroke="#713f12" stroke-width="1.6" opacity="0.5"/>` +
+        `</g>`
+      );
+    } else if (stage === 'fire_ring') {
+      layers.push(
+        `<g>` +
+        `<ellipse cx="192" cy="438" rx="132" ry="25" fill="rgba(239,68,68,0.2)" stroke="#f97316" stroke-width="5.5"/>` +
+        `<ellipse cx="192" cy="438" rx="106" ry="18" fill="none" stroke="#fde047" stroke-width="2.8" opacity="0.92"/>` +
+        `<circle cx="76" cy="424" r="4.5" fill="#fde047"/><circle cx="308" cy="422" r="4.5" fill="#fb923c"/><circle cx="118" cy="408" r="3.2" fill="#f97316"/><circle cx="272" cy="406" r="3.5" fill="#fde047"/>` +
+        `</g>`
+      );
+    } else if (stage === 'cyber_ring') {
+      layers.push(
+        `<g>` +
+        `<ellipse cx="192" cy="438" rx="132" ry="25" fill="rgba(56,189,248,0.16)" stroke="#22d3ee" stroke-width="4.8"/>` +
+        `<ellipse cx="192" cy="438" rx="108" ry="18" fill="none" stroke="#c084fc" stroke-width="3.0" stroke-dasharray="12 6"/>` +
+        `<ellipse cx="192" cy="438" rx="76" ry="12" fill="none" stroke="#e0f2fe" stroke-width="1.6" opacity="0.8"/>` +
+        `</g>`
+      );
+    } else if (stage === 'diamond_plate') {
+      layers.push(
+        `<g>` +
+        `<polygon points="104,412 280,412 300,440 192,464 84,440" fill="rgba(255,253,245,0.88)" stroke="#d4a017" stroke-width="4.8" stroke-linejoin="round"/>` +
+        `<polygon points="118,419 266,419 282,438 192,456 102,438" fill="none" stroke="#713f12" stroke-width="1.8" opacity="0.55"/>` +
         `</g>`
       );
     }
 
     if (!layers.length) return '';
-    const rotAttr = Math.abs(tilt) >= 0.4 ? ` transform="rotate(${r1(tilt)} ${r1(cx)} ${r1(eyeY)})"` : '';
-    return `<svg class="pf-back-svg" viewBox="0 0 384 480" aria-hidden="true" focusable="false"><g${rotAttr}>${layers.join('')}</g></svg>`;
+    const defsTag = defs.length ? `<defs>${defs.join('')}</defs>` : '';
+    return `<svg class="pf-back-svg" viewBox="0 0 384 480" aria-hidden="true" focusable="false">${defsTag}${layers.join('')}</svg>`;
   }
 
   // Layer rendered IN FRONT of the character sprite (z-index: 2)
@@ -506,14 +498,13 @@
     const hasFront = Boolean(
       cleanLook.eyewear ||
       cleanLook.face ||
-      (cleanLook.headgear && cleanLook.headgear !== 'headband' && cleanLook.headgear !== 'bandana') ||
+      cleanLook.headgear ||
       cleanLook.neck
     );
     if (!hasFront) return '';
 
     const g = getHeadGeometry(spriteKey);
     const { cx, eyeY, ew, fh, tilt, dir, isFront, capCx, capTopY, brimY, noseY, cheekY, mouthY, chinY, neckY, halfW, earX, earY, neckX } = g;
-    const pal = getHairPalette(cleanLook.hairColor);
     const sDir = dir || 1; // +1 for right/front, -1 for left
     const bx = k => r1(cx - sDir * ew * k);
     const fx = k => r1(cx + sDir * ew * k);
@@ -562,7 +553,7 @@
       );
     }
 
-    // 2. Front headgear layer (cap goggles / crown / earring)
+    // 2. Front headgear layer (cap goggles / crown / floating legend halo / earring)
     if (cleanLook.headgear === 'cap_goggles') {
       // Positioned right on the brim crease (between cap dome and visor), never covering eyes or floating
       const gid = 'pf-cg-' + (++_svgUid);
@@ -596,6 +587,19 @@
         `<circle cx="${r1(kx + cw * 0.54)}" cy="${r1(ky + ch * 0.00)}" r="2.2" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1"/>` +
         `</g>`
       );
+    } else if (cleanLook.headgear === 'halo') {
+      // Floating golden legend halo above measured CAP_TOPS [capCx, capTopY]
+      const hx = capCx;
+      const hy = Math.max(18, capTopY - Math.max(16, fh * 0.28));
+      const rx = ew * 0.58;
+      const ry = Math.max(7.5, fh * 0.13);
+      unrotatedLayers.push(
+        `<g>` +
+        `<ellipse cx="${r1(hx)}" cy="${r1(hy)}" rx="${r1(rx)}" ry="${r1(ry)}" fill="none" stroke="rgba(250,204,21,0.42)" stroke-width="9"/>` +
+        `<ellipse cx="${r1(hx)}" cy="${r1(hy)}" rx="${r1(rx)}" ry="${r1(ry)}" fill="none" stroke="#f5bd27" stroke-width="4.4"/>` +
+        `<ellipse cx="${r1(hx)}" cy="${r1(hy)}" rx="${r1(rx)}" ry="${r1(ry)}" fill="none" stroke="#fffbeb" stroke-width="1.8" opacity="0.92"/>` +
+        `</g>`
+      );
     } else if (cleanLook.headgear === 'earring') {
       const renderEar = ex => (
         `<g>` +
@@ -612,9 +616,9 @@
       }
     }
 
-    // 4. Face layer (underneath eyewear; facial hair picks up hairColor with deeper tone for silver)
-    const facialFill = cleanLook.hairColor === 'silver' ? '#98a6bb' : (cleanLook.hairColor ? pal.base : '#231914');
-    const facialStroke = cleanLook.hairColor === 'silver' ? '#2c394d' : (cleanLook.hairColor ? pal.stroke : '#110b08');
+    // 3. Face layer (underneath eyewear; natural dark tone matching original sprite hair)
+    const facialFill = '#231914';
+    const facialStroke = '#110b08';
 
     if (cleanLook.face === 'eyeblack') {
       const w = ew * 0.28;
@@ -780,7 +784,7 @@
       const ph = Math.max(13, fh * 0.30);
       layers.push(
         `<g>` +
-        `<line x1="${bx(0.72)}" y1="${r1(eyeY - ph * 0.45)}" x2="${fx(0.56)}" y2="${r1(eyeY - ph * 0.16)}" stroke="#141720" stroke-width="2.8" stroke-linecap="round"/>` +
+        `<line x1="${bx(0.58)}" y1="${r1(eyeY - ph * 0.42)}" x2="${fx(0.46)}" y2="${r1(eyeY - ph * 0.14)}" stroke="#141720" stroke-width="2.6" stroke-linecap="round"/>` +
         `<rect x="${r1(px - pw / 2)}" y="${r1(eyeY - ph * 0.48)}" width="${r1(pw)}" height="${r1(ph)}" rx="${r1(ph * 0.44)}" fill="#161b26" stroke="#475569" stroke-width="2.1"/>` +
         `<path d="M${r1(px - pw * 0.22)} ${r1(eyeY - ph * 0.16)} L${r1(px + pw * 0.22)} ${r1(eyeY + ph * 0.16)}" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" opacity="0.4"/>` +
         `</g>`

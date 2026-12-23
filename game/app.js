@@ -2581,9 +2581,9 @@ function buildLookPreviewCardHTML(p){
     </div>
   </div>`;
 }
-let lookEditorCat='hair';
+let lookEditorCat='face';
 function setLookEditorCat(cat){
-  lookEditorCat=cat||'hair';
+  lookEditorCat=cat||'face';
   if(!detailPlayer)return;
   const tabLook=document.getElementById('tab-look');
   if(tabLook)tabLook.innerHTML=buildLookEditorHTML(detailPlayer);
@@ -2595,12 +2595,12 @@ function buildLookEditorHTML(p){
   const info=getPlayerPoseInfo(p,cur);
   const hasCustom=Object.keys(cur).length>0;
   const catDefs=[
-    {id:'hair',label:'髮型頭飾',fields:['hair','hairColor','headgear']},
-    {id:'face',label:'五官配件',fields:['eyewear','face','neck']},
+    {id:'face',label:'五官配件',fields:['eyewear','face']},
+    {id:'acc',label:'飾品裝備',fields:['headgear','neck']},
     {id:'gear',label:'球衣姿勢',fields:['variant','pose','num']},
-    {id:'fx',label:'氣場色調',fields:['aura','tone']},
+    {id:'fx',label:'舞台特效',fields:['backdrop','stage','aura','tone']},
   ];
-  if(!catDefs.some(c=>c.id===lookEditorCat))lookEditorCat='hair';
+  if(!catDefs.some(c=>c.id===lookEditorCat))lookEditorCat='face';
   const renderChips=(field,title,items)=>`
     <div class="look-group">
       <div class="look-group-lbl">${title}</div>
@@ -2613,16 +2613,14 @@ function buildLookEditorHTML(p){
       </div>
     </div>`;
   let activeBody='';
-  if(lookEditorCat==='hair'){
-    activeBody=`
-      ${renderChips('hair','髮型',opts.hair)}
-      ${renderChips('hairColor','髮色（同步套用於鬍型）',opts.hairColor)}
-      ${renderChips('headgear','頭飾與耳飾',opts.headgear)}`;
-  }else if(lookEditorCat==='face'){
+  if(lookEditorCat==='face'){
     activeBody=`
       ${renderChips('eyewear','眼部配件',opts.eyewear)}
-      ${renderChips('face','臉部造型與鬍型',opts.face)}
-      ${renderChips('neck','頸部配件',opts.neck)}`;
+      ${renderChips('face','臉部造型與鬍型',opts.face)}`;
+  }else if(lookEditorCat==='acc'){
+    activeBody=`
+      ${renderChips('headgear','帽飾與耳飾',opts.headgear)}
+      ${renderChips('neck','頸部裝備',opts.neck)}`;
   }else if(lookEditorCat==='gear'){
     activeBody=`
       ${info.team?renderChips('variant','球衣與臉型款',opts.variant):''}
@@ -2637,6 +2635,8 @@ function buildLookEditorHTML(p){
       </div>`;
   }else{
     activeBody=`
+      ${renderChips('backdrop','背景戰紋',opts.backdrop)}
+      ${renderChips('stage','腳底底座',opts.stage)}
       ${renderChips('aura','卡面氣場',opts.aura)}
       ${renderChips('tone','光影色調',opts.tone)}`;
   }
@@ -2647,11 +2647,8 @@ function buildLookEditorHTML(p){
   return `
     <div class="look-editor">
       <div class="look-toolbar">
-        <div class="look-status-pill${hasCustom?' is-custom':''}">${hasCustom?'已自訂外觀':'預設外觀'}</div>
-        <div class="look-quick-btns">
-          <button type="button" class="look-act-btn primary icon-label" onclick="randomizeCurrentPlayerLook()">${uiIcon('sparkle',{size:12})}隨機造型</button>
-          <button type="button" class="look-act-btn icon-label" onclick="resetCurrentPlayerLook()"${hasCustom?'':' disabled'}>${uiIcon('refresh',{size:12})}恢復預設</button>
-        </div>
+        <button type="button" class="look-act-btn primary icon-label" onclick="randomizeCurrentPlayerLook()">${uiIcon('sparkle',{size:12})}隨機造型</button>
+        <button type="button" class="look-act-btn icon-label" onclick="resetCurrentPlayerLook()"${hasCustom?'':' disabled'}>${uiIcon('refresh',{size:12})}恢復預設</button>
       </div>
       <div class="look-cat-tabs" role="tablist" aria-label="外觀分類">${catTabsHTML}</div>
       <div class="look-cat-body">${activeBody}</div>
@@ -2676,9 +2673,7 @@ function applyCurrentPlayerLook(nextRaw,{keepInput=false}={}){
   const wm=document.getElementById('ds-hero-wm');
   if(wm)wm.textContent=clean?.num||(detailPlayer.year?String(detailPlayer.year).slice(-2):String(detailPlayer.ovr));
   if(keepInput){
-    const pill=document.querySelector('#tab-look .look-status-pill');
-    if(pill){pill.textContent=clean?'已自訂外觀':'預設外觀';pill.classList.toggle('is-custom',Boolean(clean));}
-    const resetBtn=document.querySelector('#tab-look .look-quick-btns .look-act-btn:last-child');
+    const resetBtn=document.querySelector('#tab-look .look-toolbar .look-act-btn:last-child');
     if(resetBtn)resetBtn.disabled=!clean;
   }else{
     const tabLook=document.getElementById('tab-look');
@@ -2700,14 +2695,14 @@ function randomizeCurrentPlayerLook(){
   const nonEmpty=arr=>arr.filter(x=>x.id);
   const info=getPlayerPoseInfo(detailPlayer,null);
   const next={
-    hair:Math.random()<0.85?pick(nonEmpty(opts.hair)):'',
-    hairColor:Math.random()<0.7?pick(nonEmpty(opts.hairColor)):'',
+    eyewear:Math.random()<0.65?pick(nonEmpty(opts.eyewear)):'',
+    face:Math.random()<0.7?pick(nonEmpty(opts.face)):'',
     headgear:Math.random()<0.55?pick(nonEmpty(opts.headgear)):'',
+    neck:Math.random()<0.65?pick(nonEmpty(opts.neck)):'',
     variant:info.team?pick(nonEmpty(opts.variant)):'',
     pose:Math.random()<0.25?pick(nonEmpty(opts.pose)):'',
-    eyewear:Math.random()<0.6?pick(nonEmpty(opts.eyewear)):'',
-    face:Math.random()<0.7?pick(nonEmpty(opts.face)):'',
-    neck:Math.random()<0.65?pick(nonEmpty(opts.neck)):'',
+    backdrop:Math.random()<0.7?pick(nonEmpty(opts.backdrop)):'',
+    stage:Math.random()<0.65?pick(nonEmpty(opts.stage)):'',
     aura:Math.random()<0.65?pick(nonEmpty(opts.aura)):'',
     tone:Math.random()<0.35?pick(nonEmpty(opts.tone)):'',
     num:getPlayerLook(detailPlayer)?.num||'',

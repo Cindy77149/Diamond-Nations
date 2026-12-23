@@ -8,13 +8,13 @@
     'game/icons.js?v=127',
     'players-data.js?v=90',
     'nations-data.js?v=90',
-    'game/appearance.js?v=169',
+    'game/appearance.js?v=170',
     'game/core.js?v=162',
     'game/api.js?v=127',
     'game/home.js?v=164',
     'game/team.js?v=162',
     'game/gacha.js?v=90',
-    'game/app.js?v=169',
+    'game/app.js?v=170',
     'game/match.js?v=162',
   ];
 

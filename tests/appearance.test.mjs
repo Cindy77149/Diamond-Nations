@@ -140,54 +140,58 @@ test('v7 saves round-trip and sanitize playerLooks while staying backward-compat
   assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext('playerLooks', context))), {});
 });
 
-test('hair, hairColor, headgear, neck and expanded face/eyewear normalize and render cleanly', () => {
+test('backdrop, stage, halo, headgear, neck and face/eyewear normalize and render cleanly while stripping legacy hair keys', () => {
   const { context } = loadAppearanceAndCore();
   const clean = JSON.parse(JSON.stringify(context.normalizePlayerLook({
-    hair: 'dreads',
+    hair: 'spiky',
     hairColor: 'blonde',
-    headgear: 'crown',
+    headgear: 'halo',
     eyewear: 'pink_shades',
     face: 'bubblegum',
     neck: 'gold_chain',
+    backdrop: 'wings',
+    stage: 'gold_ring',
     aura: 'emerald',
     tone: 'neon',
   })));
   assert.deepEqual(clean, {
-    hair: 'dreads',
-    hairColor: 'blonde',
-    headgear: 'crown',
+    headgear: 'halo',
     eyewear: 'pink_shades',
     face: 'bubblegum',
     neck: 'gold_chain',
+    backdrop: 'wings',
+    stage: 'gold_ring',
     aura: 'emerald',
     tone: 'neon',
   });
 
-  const backRight = context.buildBackOverlaySVG('tw_pitcher', clean);
-  const backLeft = context.buildBackOverlaySVG('tw_outfielder', clean);
-  const front = context.buildFaceOverlaySVG('tw_pitcher', clean);
-  assert.match(backRight, /class="pf-back-svg"/);
-  assert.match(backLeft, /class="pf-back-svg"/);
-  assert.notEqual(backRight, backLeft);
-  assert.match(front, /class="pf-face-svg"/);
-  assert.doesNotMatch(backRight + backLeft + front, /\p{Extended_Pictographic}/u);
+  // Legacy headband/bandana and hair-only saves safely normalize to null
+  assert.equal(context.normalizePlayerLook({ hair: 'dreads', hairColor: 'red', headgear: 'headband' }), null);
+
+  const backSvg = context.buildBackOverlaySVG('tw_pitcher', clean);
+  const frontSvg = context.buildFaceOverlaySVG('tw_pitcher', clean);
+  assert.match(backSvg, /class="pf-back-svg"/);
+  assert.match(frontSvg, /class="pf-face-svg"/);
+  assert.doesNotMatch(backSvg + frontSvg, /\p{Extended_Pictographic}/u);
 
   const figHtml = context.buildPlayerFigureHTML('icons/players/tw_pitcher.webp', 'tw_pitcher', clean);
-  assert.ok(figHtml.indexOf('pf-back-svg') < figHtml.indexOf('<img'), 'back hair layer must render behind sprite img');
+  assert.ok(figHtml.indexOf('pf-back-svg') < figHtml.indexOf('<img'), 'backdrop/stage layer must render behind sprite img');
   assert.ok(figHtml.indexOf('<img') < figHtml.indexOf('pf-face-svg'), 'front overlay layer must render in front of sprite img');
 
-  // Hair-only and headband-only looks must render strictly behind the sprite (never on top of cap/helmet brim)
-  for (const hair of ['spiky', 'curtain', 'flow', 'mullet', 'dreads', 'ponytail', 'curly']) {
-    assert.match(context.buildBackOverlaySVG('tw_pitcher', { hair, hairColor: 'blonde' }), /class="pf-back-svg"/);
-    assert.equal(context.buildFaceOverlaySVG('tw_pitcher', { hair, hairColor: 'blonde' }), '');
+  // Every backdrop & stage option renders strictly behind the sprite
+  for (const backdrop of ['diamond', 'speed_lines', 'wings', 'flame_ring', 'lightning_arc', 'stars']) {
+    assert.match(context.buildBackOverlaySVG('tw_pitcher', { backdrop }), /class="pf-back-svg"/);
+    assert.equal(context.buildFaceOverlaySVG('tw_pitcher', { backdrop }), '');
   }
-  assert.match(context.buildBackOverlaySVG('tw_pitcher', { headgear: 'headband' }), /class="pf-back-svg"/);
-  assert.equal(context.buildFaceOverlaySVG('tw_pitcher', { headgear: 'headband' }), '');
+  for (const stage of ['spotlight', 'gold_ring', 'fire_ring', 'cyber_ring', 'diamond_plate']) {
+    assert.match(context.buildBackOverlaySVG('tw_pitcher', { stage }), /class="pf-back-svg"/);
+    assert.equal(context.buildFaceOverlaySVG('tw_pitcher', { stage }), '');
+  }
 
   // Fallback pose_*.png sprites for non-8-nation players get dedicated calibrated spriteKeys
   const mxCatcher = context.resolvePlayerPoseInfo({ name: 'Test', nat: '🇲🇽', pos: ['C'] }, null, { nations: context.NATIONS });
   assert.equal(mxCatcher.spriteKey, 'pose_catcher');
-  assert.match(context.buildBackOverlaySVG('pose_catcher', { hair: 'spiky', hairColor: 'blonde' }), /class="pf-back-svg"/);
-  assert.match(context.buildFaceOverlaySVG('pose_catcher', { headgear: 'crown' }), /class="pf-face-svg"/);
+  assert.match(context.buildBackOverlaySVG('pose_catcher', { backdrop: 'diamond', stage: 'diamond_plate' }), /class="pf-back-svg"/);
+  assert.match(context.buildFaceOverlaySVG('pose_catcher', { headgear: 'halo' }), /class="pf-face-svg"/);
 });
 
