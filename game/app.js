@@ -482,8 +482,14 @@ function cardSeasonLabel(p){
   return p.year?'WBC '+p.year:'WBC';
 }
 
+// 詳情頁背景的大字：球員背號，沒有背號才用年份末兩碼
+function jerseyWatermark(p){
+  if(/^\d{1,2}$/.test(String(p?.jersey??'')))return String(p.jersey);
+  return p?.year?String(p.year).slice(-2):String(p?.ovr??'');
+}
+
 function setupNumber(p){
-  const number=getPlayerLook(p)?.num??p.jersey;
+  const number=p.jersey;
   return /^\d{1,2}$/.test(String(number))?' #'+number:'';
 }
 
@@ -2493,7 +2499,7 @@ function showDetail(p,context=null,initialTab='tab-base'){
   const curLook=getPlayerLook(p);
   const lookEditorHTML=buildLookEditorHTML(p);
   const stageOvrColor=isRetro?'#f4d092':rs.c;
-  const wmText=curLook?.num||(p.year?String(p.year).slice(-2):String(p.ovr));
+  const wmText=jerseyWatermark(p);
   const gMeta=owned?cardGrowth(owned):null;
 
   document.getElementById('ds-content').innerHTML=`
@@ -2614,7 +2620,7 @@ function buildLookEditorHTML(p){
   const catDefs=[
     {id:'face',label:'五官配件',fields:['eyewear','face']},
     {id:'acc',label:'飾品裝備',fields:['headgear','neck']},
-    {id:'gear',label:'球衣姿勢',fields:['variant','pose','num']},
+    {id:'gear',label:'球衣姿勢',fields:['variant','pose']},
     {id:'fx',label:'舞台特效',fields:['backdrop','stage','aura','tone']},
   ];
   if(!catDefs.some(c=>c.id===lookEditorCat))lookEditorCat='face';
@@ -2641,15 +2647,7 @@ function buildLookEditorHTML(p){
   }else if(lookEditorCat==='gear'){
     activeBody=`
       ${info.team?renderChips('variant','球衣與臉型款',opts.variant):''}
-      ${renderChips('pose','動作姿勢',opts.pose)}
-      <div class="look-group">
-        <div class="look-group-lbl">球衣背號水印（選填 0–99）</div>
-        <div class="look-num-row">
-          <span class="look-num-hash">#</span>
-          <input type="text" inputmode="numeric" maxlength="2" class="look-num-input" id="look-num-input" placeholder="未設定" value="${cur.num||''}" oninput="setCurrentPlayerLookField('num',this.value,{keepInput:true})">
-          <button type="button" class="look-chip" onclick="setCurrentPlayerLookField('num','')">清除</button>
-        </div>
-      </div>`;
+      ${renderChips('pose','動作姿勢',opts.pose)}`;
   }else{
     activeBody=`
       ${renderChips('backdrop','背景戰紋',opts.backdrop)}
@@ -2671,7 +2669,7 @@ function buildLookEditorHTML(p){
       <div class="look-cat-body">${activeBody}</div>
     </div>`;
 }
-function applyCurrentPlayerLook(nextRaw,{keepInput=false}={}){
+function applyCurrentPlayerLook(nextRaw){
   if(!detailPlayer)return;
   const key=getPlayerKey(detailPlayer);
   const clean=typeof normalizePlayerLook==='function'?normalizePlayerLook(nextRaw):nextRaw;
@@ -2679,7 +2677,7 @@ function applyCurrentPlayerLook(nextRaw,{keepInput=false}={}){
   if(clean)playerLooks[key]=clean;
   else delete playerLooks[key];
   autoSave();
-  // Live-update detail sheet Hero Stage portrait, badge & watermark
+  // Live-update detail sheet Hero Stage portrait and badge
   const heroFig=document.getElementById('ds-hero-fig');
   if(heroFig)heroFig.innerHTML=buildPlayerPortraitHTML(detailPlayer,{className:'ds-hero-fig-inner',compact:true});
   const editBtn=document.getElementById('ds-hero-edit-btn');
@@ -2687,23 +2685,16 @@ function applyCurrentPlayerLook(nextRaw,{keepInput=false}={}){
     editBtn.classList.toggle('is-custom',Boolean(clean));
     editBtn.innerHTML=`${uiIcon('sparkle',{size:11})}${clean?'已自訂外觀':'外觀自訂'}`;
   }
-  const wm=document.getElementById('ds-hero-wm');
-  if(wm)wm.textContent=clean?.num||(detailPlayer.year?String(detailPlayer.year).slice(-2):String(detailPlayer.ovr));
-  if(keepInput){
-    const resetBtn=document.querySelector('#tab-look .look-toolbar .look-act-btn:last-child');
-    if(resetBtn)resetBtn.disabled=!clean;
-  }else{
-    const tabLook=document.getElementById('tab-look');
-    if(tabLook)tabLook.innerHTML=buildLookEditorHTML(detailPlayer);
-  }
+  const tabLook=document.getElementById('tab-look');
+  if(tabLook)tabLook.innerHTML=buildLookEditorHTML(detailPlayer);
   refreshCustomizedViews();
 }
-function setCurrentPlayerLookField(field,value,opts){
+function setCurrentPlayerLookField(field,value){
   if(!detailPlayer)return;
   const cur={...(getPlayerLook(detailPlayer)||{})};
   if(value)cur[field]=value;
   else delete cur[field];
-  applyCurrentPlayerLook(cur,opts);
+  applyCurrentPlayerLook(cur);
 }
 function randomizeCurrentPlayerLook(){
   if(!detailPlayer||!window.PLAYER_LOOK_OPTIONS)return;
@@ -2722,7 +2713,6 @@ function randomizeCurrentPlayerLook(){
     stage:Math.random()<0.65?pick(nonEmpty(opts.stage)):'',
     aura:Math.random()<0.65?pick(nonEmpty(opts.aura)):'',
     tone:Math.random()<0.35?pick(nonEmpty(opts.tone)):'',
-    num:getPlayerLook(detailPlayer)?.num||'',
   };
   applyCurrentPlayerLook(next);
 }

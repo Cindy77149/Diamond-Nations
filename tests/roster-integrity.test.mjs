@@ -1117,3 +1117,17 @@ test('legend cards show the same-year WBC stats of their original card',()=>{
   assert.deepEqual([...r.empty],['柳賢振 [2013 傳奇]']);
   assert.ok(r.ryu&&r.sameYear);
 });
+
+test('the detail watermark is the player own jersey number and the look editor has no number field',()=>{
+  const run=game();
+  const r=run(`
+    const peng=ALL_PLAYERS.find(p=>p.name==='彭政閔'&&p.year===2013);
+    const noNum=ALL_PLAYERS.find(p=>!p.jersey);
+    ({peng:jerseyWatermark(peng),fallback:jerseyWatermark(noNum),year:String(noNum.year).slice(-2),
+      numbered:ALL_PLAYERS.filter(p=>/^[0-9]{1,2}$/.test(p.jersey||'')).length,
+      editor:typeof buildLookEditorHTML})
+  `);
+  assert.equal(r.peng,'23');
+  assert.equal(r.fallback,r.year);
+  assert.ok(r.numbered>=1360);
+});

@@ -67,7 +67,7 @@ test('normalizePlayerLook strips invalid values and collapses empty looks to nul
     face: 'eyeblack',
     aura: 'gold',
     tone: 'warm',
-    num: '#17x',
+    num: '17',
     extra: 'ignored',
   })));
   assert.deepEqual(clean, {
@@ -77,7 +77,6 @@ test('normalizePlayerLook strips invalid values and collapses empty looks to nul
     face: 'eyeblack',
     aura: 'gold',
     tone: 'warm',
-    num: '17',
   });
 });
 
@@ -124,7 +123,7 @@ test('v7 saves round-trip and sanitize playerLooks while staying backward-compat
   `, context);
   const saved = JSON.parse(JSON.stringify(vm.runInContext('buildSaveable()', context)));
   assert.deepEqual(saved.playerLooks, {
-    'jp-ohtani-2026': { variant: 'b', pose: 'pitcher', eyewear: 'sport', face: 'eyeblack', aura: 'gold', num: '17' },
+    'jp-ohtani-2026': { variant: 'b', pose: 'pitcher', eyewear: 'sport', face: 'eyeblack', aura: 'gold' },
   });
 
   // Restore saved state with playerLooks

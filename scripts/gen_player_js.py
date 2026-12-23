@@ -1210,7 +1210,23 @@ def make_player_dict(d: dict) -> dict:
     }
     if not is_p:
         player["power"] = bat_power(d)
+    number = jersey_text(d.get("jersey"))
+    if number:
+        player["jersey"] = number
     return player
+
+
+def jersey_text(value) -> str:
+    """Excel 背號轉成一至兩位數字字串；空白或不合理就略過。"""
+    if value is None or isinstance(value, bool) or str(value).strip() == "":
+        return ""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return ""
+    if not number.is_integer() or not 0 <= number <= 99:
+        return ""
+    return str(int(number))
 
 
 # ── main ──────────────────────────────────────────────────────────────────────
@@ -1249,6 +1265,7 @@ def read_roster(rows) -> list[dict]:
             "league":  row[col["league"]] if "league" in col else None,
             "bats":    row[col["bats"]] if "bats" in col else None,
             "throws":  row[col["throws"]] if "throws" in col else None,
+            "jersey":  row[col["jersey_no"]] if "jersey_no" in col else None,
             **{rc: row[col[rc]] for rc in RTG},
             **{rc: row[col[rc]] for rc in RAW_STATS},
         }

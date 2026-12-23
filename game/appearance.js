@@ -201,13 +201,6 @@
     neon: 'contrast(1.12) saturate(1.34) hue-rotate(-14deg) brightness(1.04)',
   };
 
-  function normalizeJerseyNumber(raw) {
-    if (raw === null || raw === undefined) return '';
-    const digits = String(raw).replace(/[^0-9]/g, '').slice(0, 2);
-    if (!digits) return '';
-    return digits;
-  }
-
   function normalizePlayerLook(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
     const clean = {};
@@ -215,8 +208,6 @@
       const val = typeof raw[key] === 'string' ? raw[key].trim() : '';
       if (val && VALID_SETS[key].has(val)) clean[key] = val;
     }
-    const num = normalizeJerseyNumber(raw.num);
-    if (num) clean.num = num;
     return Object.keys(clean).length ? clean : null;
   }
 
@@ -811,10 +802,7 @@
     const imgStyle = toneFilter ? ` style="filter:${toneFilter}"` : '';
     const backSvg = buildBackOverlaySVG(spriteKey, cleanLook);
     const faceSvg = buildFaceOverlaySVG(spriteKey, cleanLook);
-    const numBadge = (!opts.compact && cleanLook?.num)
-      ? `<span class="pf-num" aria-hidden="true">#${cleanLook.num}</span>`
-      : '';
-    return `${numBadge}<div class="${cls.filter(Boolean).join(' ')}">${backSvg}<img src="${src}" alt="" draggable="false"${imgStyle}>${faceSvg}</div>`;
+    return `<div class="${cls.filter(Boolean).join(' ')}">${backSvg}<img src="${src}" alt="" draggable="false"${imgStyle}>${faceSvg}</div>`;
   }
 
   const api = {
