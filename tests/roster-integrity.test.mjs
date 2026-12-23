@@ -555,7 +555,8 @@ test('each XP threshold adds exactly one capped point and never alters the catal
         assert.equal(cardGrowth({xp}).level,Math.min(i+1,TRAINING.baseLevels));
         assert.equal(current.ovr,Math.min(99,base.ovr+i));
         for(let j=0;j<(base.pit?5:6);j++){
-          assert.equal(getAbilityValue(current,j),Math.min(99,getAbilityValue(base,j)+i));
+          // 均衡型每級至少 +1；補進來的溢出點數由「every card spends all its points」檢查
+          assert(getAbilityValue(current,j)>=Math.min(99,getAbilityValue(base,j)+i));
         }
         if(i>0)assert.equal(cardGrowth({xp:xp-1,stars:BREAKTHROUGH.maxStars}).level,i);
       }
@@ -1046,7 +1047,7 @@ test('every training direction adds the same total per level and keeps OVR',()=>
     assert.equal(getAbilityValue(plain,1),noPower.stats[0],'Lv.1 still reads contact as power');
     const strong=trainedCard({...noPower},TRAINING.thresholds[3],0,'power');
     assert.equal(getAbilityValue(strong,1),Math.min(99,noPower.stats[0]+3*3),'power direction adds +3 power per level');
-    assert.equal(getAbilityValue(strong,0),Math.min(99,noPower.stats[0]+2*3));
+    assert.equal(getAbilityValue(strong,0),Math.min(99,noPower.stats[0]+1*3));
     assert.equal(trainedCard(strong,0,0,'bal').power,undefined,'reset keeps the fallback');
     assert.equal(cardTrain(bat,'stamina'),'bal','pitcher directions do not apply to batters');
     assert.equal(cardTrain(pit,'speed'),'bal');
@@ -1586,22 +1587,48 @@ test('nothing outside the pack and scout pickers spends gems on one tap',()=>{
   `);
 });
 
-test('growth tab numbers match every card at every level, capped at 99',()=>{
+test('every card spends all its points, stays under 99 and never drops when levelling',()=>{
   game()(`
     const bad=[];
     for(const card of ALL_PLAYERS){
-      const size=card.pit?5:6;
+      const size=card.pit?5:6,read=c=>Array.from({length:size},(_,i)=>getAbilityValue(c,i)),sum=v=>v.reduce((a,b)=>a+b,0);
+      const base=read(card);
       for(const [id,dir] of Object.entries(TRAIN_DIRECTIONS[trainGroup(card)])){
-        for(const [stars,xp] of [[0,0],[0,40],[0,400],[5,2050]]){
-          const steps=cardGrowth({xp,stars}).level-1,trained=trainedCard(card,xp,stars,id);
-          for(let i=0;i<size;i++){
-            const want=Math.min(99,getAbilityValue(card,i)+steps*dir.gain[i]);
-            if(getAbilityValue(trained,i)!==want)bad.push([card.name,id,xp,i]);
-          }
-          if(trained.ovr!==Math.min(99,card.ovr+steps))bad.push([card.name,id,xp,'ovr']);
+        let last=base;
+        for(let level=1;level<=16;level++){
+          const now=read(trainedCard(card,TRAINING.thresholds[level-1],5,id));
+          const want=Math.min(99*size,sum(base)+(level-1)*size);
+          if(sum(now)!==want||now.some((v,i)=>v<last[i]||v>99))bad.push([card.name,id,level,now]);
+          if(level===2&&base.every(v=>v<=96)&&now.some((v,i)=>v!==base[i]+dir.gain[i]))bad.push([card.name,id,'gain']);
+          last=now;
         }
       }
     }
-    assert.deepEqual(bad.length,0,JSON.stringify(bad.slice(0,3)));
+    assert.equal(bad.length,0,JSON.stringify(bad.slice(0,3)));
+  `);
+});
+
+test('cards trained before the new rules get one free direction change that survives reload',()=>{
+  matchCase(`
+    const card=lineup[3],key=getPlayerKey(card),find=()=>collection.find(c=>getPlayerKey(c)===key);
+    Object.assign(card,trainedCard(card,TRAINING.thresholds[3],0,'bal'));
+    const old=buildSaveable();delete old.trainRules;
+    restoreSave(old);
+    assert.equal(find().freeTrain,true);
+    assert.equal(find().xp,TRAINING.thresholds[3]);
+    assert.ok(collection.filter(c=>c!==find()).every(c=>!c.freeTrain),'untrained cards are already free');
+    gems=500;
+    assert.ok(saveToSlot(AUTO_SLOT)&&loadFromSlot(AUTO_SLOT));
+    assert.equal(find().freeTrain,true,'kept until used');
+    assert.ok(setTrainingDirection(find(),'speed'));
+    assert.equal(gems,500);
+    assert.ok(loadFromSlot(AUTO_SLOT));
+    assert.ok(!find().freeTrain,'used once');
+    assert.ok(setTrainingDirection(find(),'power'));
+    assert.equal(gems,500-TRAIN_CHANGE_COST);
+    find().freeTrain=true;
+    saveToSlot=()=>false;
+    assert.equal(setTrainingDirection(find(),'bal'),false);
+    assert.equal(find().freeTrain,true,'a failed save gives it back');
   `);
 });
