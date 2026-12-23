@@ -1176,6 +1176,8 @@ test('collection shard overview counts shards per rarity and ready breakthroughs
   const run=game();
   const r=run(`
     startTaiwan();
+    renderShardOverview();
+    const hiddenAtStart=document.getElementById('shard-overview').hidden;
     const card=collection.find(p=>p.rar==='r');
     const idx=collection.indexOf(card);
     collection[idx]=trainedCard(card,TRAINING.thresholds[TRAINING.baseLevels-1]);
@@ -1183,8 +1185,9 @@ test('collection shard overview counts shards per rarity and ready breakthroughs
     renderShardOverview();
     const box=document.getElementById('shard-overview');
     const [head,row]=box.children;
-    ({ready:head.children[1].textContent,chips:row.children.map(c=>c.children[0].textContent+':'+c.children[1].textContent)})
+    ({hiddenAtStart,hidden:box.hidden,ready:head.children[1].textContent,chips:row.children.map(c=>c.children[0].textContent+':'+c.children[1].textContent)})
   `);
+  assert.equal(r.hiddenAtStart,true,'no shards: nothing to show');assert.equal(r.hidden,false);
   assert.equal(r.ready,'1 位球員可突破');
   assert.deepEqual([...r.chips],['RETRO:0','HERO:0','LEGEND:0','RARE:3','COM:2']);
 });

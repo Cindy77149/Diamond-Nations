@@ -1137,7 +1137,7 @@ function closeCollectionPicker(e){
   document.getElementById('collection-picker-overlay')?.classList.remove('show');
   closeCollectionDropdown();
 }
-// 收藏頁上方的碎片總覽：各稀有度碎片數量，以及現在就能突破的球員數
+// 收藏頁上方的碎片總覽：沒有碎片時不顯示；有碎片時收成一行，點開才看各稀有度數量
 function renderShardOverview(){
   const box=document.getElementById('shard-overview');
   if(!box||typeof SHARD_RARITIES==='undefined')return;
@@ -1146,11 +1146,14 @@ function renderShardOverview(){
     const g=cardGrowth(card),cost=breakthroughCost(card);
     return g.needsBreak&&cost!==null&&shardCount(card.rar)>=cost;
   }).length;
+  const total=['x','h','l','r','c'].reduce((sum,rar)=>sum+shardCount(rar),0);
+  box.hidden=!total;
   box.replaceChildren();
-  const head=document.createElement('div');head.className='shard-head';
-  const title=document.createElement('b');title.textContent='突破碎片';
+  if(!total)return;
+  const head=document.createElement('summary');head.className='shard-head';
+  const title=document.createElement('b');title.textContent='突破碎片 '+total;
   const note=document.createElement('span');note.className='shard-ready'+(ready?' on':'');
-  note.textContent=ready?ready+' 位球員可突破':'重複卡會轉成碎片';
+  note.textContent=ready?ready+' 位球員可突破':'查看';
   head.append(title,note);
   const row=document.createElement('div');row.className='shard-row';
   for(const rar of ['x','h','l','r','c']){
