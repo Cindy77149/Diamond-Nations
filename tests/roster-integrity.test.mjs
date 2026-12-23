@@ -574,8 +574,8 @@ test('trained abilities reach the next matchup while the opponent uses the base 
     assert.equal(rotation[0].ovr,Math.min(99,sp.ovr+3));
     assert(team().every(p=>collection.includes(p)));
     startGame(opp);
-    assert.equal(gs.myBatters[0].contact,Math.min(99,bat.stats[0]+3));
-    assert.equal(gs.myPitchers[0].control,Math.min(99,sp.stats[1]+3));
+    assert.equal(gs.myBatters[0].contact,applyCoachRating(Math.min(99,bat.stats[0]+3),matchPlayerBonus(lineup[0],'lineup')*ABILITY_BONUS_SHARE));
+    assert.equal(gs.myPitchers[0].control,applyCoachRating(Math.min(99,sp.stats[1]+3),matchPlayerBonus(rotation[0],'rotation')*ABILITY_BONUS_SHARE));
     assert.equal(gs.myPitchers[0].ovr,getMyMatchPreviewRatings().pitOvr);
     const original=PLAYER_ID_MAP.get(bat.id);
     assert.equal(original.stats[0],bat.stats[0]);
@@ -1187,4 +1187,28 @@ test('collection shard overview counts shards per rarity and ready breakthroughs
   `);
   assert.equal(r.ready,'1 位球員可突破');
   assert.deepEqual([...r.chips],['RETRO:0','HERO:0','LEGEND:0','RARE:3','COM:2']);
+});
+
+test('nation and combo bonuses reach sub-ratings and long relievers get the bullpen bonus',()=>{
+  matchCase(`
+    myNation='ve';
+    comboEffects=()=>({bat:0,all:0,def:0,clutch:0,total:0,raw:0});
+    startGame(opp);
+    const lr=gs.myPitchers.find(p=>p.type==='LR');
+    const card=rotation.find(p=>p&&getPlayerKey(p)===lr.cardId);
+    const idx=rotation.indexOf(card);
+    assert.equal(matchPlayerBonus(card,'rotation',{relief:true}),8);
+    assert.equal(lr.ovr,matchPlayerOvr(card,'rotation',idx,getCoachBonus().pitBonus+getCoachBonus().mgrBonus,{relief:true}));
+    assert.equal(lr.stuff,applyCoachRating(getAbilityValue(card,0),8*ABILITY_BONUS_SHARE));
+    const sp=gs.myPitchers[0];
+    assert.equal(sp.type,'SP');
+    assert.equal(sp.stuff,getAbilityValue(rotation[0],0));
+    closeGame();
+    myNation='us';
+    startGame(opp);
+    const b=gs.myBatters[0],p=lineup[battingOrder[0]];
+    assert.equal(b.power,applyCoachRating(getAbilityValue(p,1),5*ABILITY_BONUS_SHARE));
+    assert.equal(b.speed,applyCoachRating(getAbilityValue(p,3),5*ABILITY_BONUS_SHARE));
+    closeGame();
+  `);
 });
