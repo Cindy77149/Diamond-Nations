@@ -1,3 +1,4 @@
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -33,6 +34,14 @@ class HttpSecurityTests(unittest.TestCase):
         for private_path in ('/main.py', '/wbc_roster.xlsx', '/scripts/source/wbc_roster.xlsx', '/.git/HEAD', '/game/gacha.test.js'):
             with self.subTest(private_path=private_path):
                 self.assertEqual(self.client.get(private_path).status_code, 404)
+
+    def test_every_boot_script_is_served(self):
+        boot = (Path(__file__).resolve().parents[1] / 'bootstrap.js').read_text(encoding='utf-8')
+        scripts = re.findall(r"'([\w./-]+\.js)\?v=", boot)
+        self.assertIn('game/app.js', scripts)
+        for script in scripts:
+            with self.subTest(script=script):
+                self.assertEqual(self.client.get('/' + script).status_code, 200)
 
     def test_save_slots_are_isolated_by_browser_owner(self):
         owner_a_headers = {

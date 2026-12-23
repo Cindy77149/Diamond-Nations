@@ -831,7 +831,7 @@ function goScreen(id){
     renderMatchSetup();
   }
   if(id==='home')renderHome();
-  if(id==='collection')renderCollection();
+  if(id==='collection')renderCollection({fromTop:true});
   if(id==='coach')renderCoach();
   if(id==='gacha'){
     renderRewards();
@@ -1164,7 +1164,19 @@ function renderShardOverview(){
   box.append(head,row);
 }
 
-function renderCollection(){
+// 收藏頁分批畫卡：先畫第一批，捲到接近底部再補。重畫時保留已展開的張數，才不會跳掉捲動位置。
+const COLLECTION_BATCH=60;
+let collectionShown=COLLECTION_BATCH;
+let collectionViewKey='';
+let collectionObserver=null;
+function renderCollection({fromTop=false}={}){
+  collectionObserver?.disconnect();
+  collectionObserver=null;
+  // 收藏頁沒開著就不畫；goScreen('collection') 進頁時會重畫。
+  if(!document.getElementById('sc-collection')?.classList.contains('show'))return;
+  const viewKey=[collectionStatusFilter,collectionNationFilter,collectionTypeFilter,collectionRarityFilter].join('|');
+  if(fromTop||viewKey!==collectionViewKey)collectionShown=COLLECTION_BATCH;
+  collectionViewKey=viewKey;
   renderShardOverview();
   const nation=getNationConfig(myNation);
   const myFlag=nation?.flag||null;
@@ -1269,8 +1281,7 @@ function renderCollection(){
     grid.innerHTML=`<div class="collection-empty" style="grid-column:1/-1">目前這個分類還沒有球員卡<br>去招募中心或比賽頁收集更多球員吧。</div>`;
     return;
   }
-  const frag=document.createDocumentFragment();
-  list.forEach(p=>{
+  const buildCard=p=>{
     const rs=RAR[p.rar]||RAR.c;
     const isOwned=ownedById.has(getPlayerKey(p));
     const card=document.createElement('div');
@@ -1297,10 +1308,25 @@ function renderCollection(){
         </div>
       </div>`;
     card.onclick=()=>showDetail(p);
-    frag.appendChild(card);
-  });
-  grid.innerHTML='';
-  grid.appendChild(frag);
+    return card;
+  };
+  const canObserve=typeof IntersectionObserver==='function';
+  let shown=canObserve?Math.min(collectionShown,list.length):list.length;
+  grid.replaceChildren(...list.slice(0,shown).map(buildCard));
+  if(shown>=list.length)return;
+  const more=document.createElement('div');
+  more.className='collection-more';
+  more.setAttribute('aria-hidden','true');
+  grid.appendChild(more);
+  const observer=collectionObserver=new IntersectionObserver(entries=>{
+    if(!entries.some(entry=>entry.isIntersecting))return;
+    more.before(...list.slice(shown,shown+COLLECTION_BATCH).map(buildCard));
+    shown=collectionShown=Math.min(shown+COLLECTION_BATCH,list.length);
+    observer.unobserve(more);
+    if(shown>=list.length){observer.disconnect();more.remove();}
+    else observer.observe(more); // 重新觀察，補完一批仍在畫面附近時會接著補
+  },{root:grid.closest('.scroll'),rootMargin:'900px 0px'});
+  observer.observe(more);
 }
 
 /* ═══ GACHA ═══ */

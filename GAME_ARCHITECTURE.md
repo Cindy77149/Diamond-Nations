@@ -76,8 +76,8 @@ uvicorn main:app --reload
 `data-loader.js` 負責：
 
 - 透過 `async/await` 載入所有靜態資料
-- 優先嘗試 `/api/data/{resource}`
-- 若 API 失敗，再退回 `/data/{resource}.json`
+- 本機（localhost）優先嘗試 `/api/data/{resource}`，失敗再退回 `/data/{resource}.json`
+- 正式站是純靜態網站，順序相反，先讀 `/data/{resource}.json`
 - 將資料寫到全域變數，例如：
   - `window.RAW_ALL_PLAYERS`
   - `window.RAW_NATIONS`
@@ -389,6 +389,8 @@ uvicorn main:app --reload
 - 飛球出局
 - 雙殺
 - 犧牲短打 / 高飛犧牲打
+
+安打時，跑者可能多跑一個壘包（`EXTRA_BASE`）：一壘安打時二壘跑者回本壘、一壘跑者上三壘，二壘安打時一壘跑者回本壘。機率依跑者速度調整，兩出局時較高；雙方規則相同。
 
 ### 9.4 比賽進行
 

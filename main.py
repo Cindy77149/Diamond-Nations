@@ -239,6 +239,7 @@ _PUBLIC_ROOT_FILES = {
 _PUBLIC_GAME_FILES = {
     'api.js',
     'app.js',
+    'appearance.js',
     'core.js',
     'icons.js',
     'gacha.js',

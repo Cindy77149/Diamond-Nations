@@ -5,9 +5,12 @@
    ============================================================ */
 (function () {
   const PREFIX = location.protocol === 'file:' ? 'http://localhost:8000' : '';
+  // 只有本機的 FastAPI 有 /api/data；本機先問它，改資料後不會讀到離線快取的舊檔。
+  // 正式站是純靜態網站，直接讀 /data，不必先等一輪 404。
+  const API_FIRST = location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(location.hostname);
 
   async function getJson(url) {
-    const res = await fetch(url, { cache: 'no-store' });
+    const res = await fetch(url, { cache: 'no-cache' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return res.json();
   }
@@ -17,6 +20,7 @@
       PREFIX + '/api/data/' + resource,
       PREFIX + '/data/' + resource + '.json',
     ];
+    if (!API_FIRST) tries.reverse();
     let lastError = null;
     for (const url of tries) {
       try {
