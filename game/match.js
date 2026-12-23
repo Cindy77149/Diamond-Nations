@@ -1623,7 +1623,7 @@ function endGame(){
   const season=gs.opp._challengeType==='wbc'?WBC2026.record(gs):null;
   const result=document.getElementById('wc-result');
   result.hidden=!season;
-  result.textContent=season?WBC2026.result(season):'';
+  result.innerHTML=season?WBC2026.result(season):''; // 內含國旗 SVG，隊名都是程式內的固定資料
   const again=document.getElementById('gr-again');
   again.hidden=!!season?.finish;
   again.textContent=season?'下一場':'再戰';

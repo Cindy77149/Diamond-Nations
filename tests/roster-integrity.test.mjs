@@ -1464,3 +1464,17 @@ test('a home team that does not bat in the ninth shows X',()=>{
     gs=null;
   `);
 });
+
+test('the WBC result line renders its flag as markup, not as text',()=>{
+  matchCase(`
+    flagIcon=()=>'<svg data-flag></svg>';
+    selMatchMode='wbc';
+    WBC2026.play();stopSimulation();
+    gs.scores=[5,2];gs.defensiveOuts=[27,27];
+    endGame();
+    const line=el('wc-result');
+    assert.match(line.innerHTML,/<svg data-flag>/);
+    assert.ok(!String(line.textContent??'').includes('<svg'));
+    gs=null;
+  `);
+});
