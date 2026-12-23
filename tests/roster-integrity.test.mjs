@@ -1504,3 +1504,15 @@ test('leaving a match in progress asks first and resumes quick play',()=>{
     assert.equal(gs,null,'a finished match closes at once');
   `);
 });
+
+test('the ability tab uses the same recorded stats as the advanced tab',()=>{
+  const r=game()(`
+    const borrowed=ALL_PLAYERS.filter(p=>{const s=advStatsSource(p);return s?.borrowed&&!!s.card.pit===!!p.pit;});
+    const blank=borrowed.filter(p=>{
+      const x=advStatsSource(p).card.excel;
+      return (p.pit?x.era&&x.whip:x.ops&&x.obp)&&buildDetailSummaryHTML(p).includes('>--<');
+    });
+    ({borrowed:borrowed.length,blank:blank.map(p=>p.name).join()})
+  `);
+  assert.ok(r.borrowed>0);assert.equal(r.blank,'');
+});

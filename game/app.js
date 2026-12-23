@@ -2238,7 +2238,9 @@ function getAbilityGrade(val){
 }
 
 function buildDetailSummaryHTML(player){
-  const excel=player.excel||{};
+  // 和「進階」頁用同一個來源，傳奇卡才不會一頁有數據、一頁是 --
+  const src=advStatsSource(player)?.card;
+  const excel=src&&!!src.pit===!!player.pit?src.excel:{};
   const metrics=player.pit
     ?[
         excel.era?{lbl:'防禦率 ERA',val:excel.era}:excel.so9?{lbl:'壓制力 SO/9',val:excel.so9}:{lbl:'三振數 SO',val:excel.so||'--'},
@@ -2548,7 +2550,6 @@ function showDetail(p,context=null,initialTab='tab-base'){
   const advHTML=buildAdvHTML(p,adv);
   const summaryHTML=buildDetailSummaryHTML(p,adv);
   detailPlayer=p;
-  const curLook=getPlayerLook(p);
   const lookEditorHTML=buildLookEditorHTML(p);
   const stageOvrColor=isRetro?'#f4d092':rs.c;
   const wmText=jerseyWatermark(p);
@@ -2557,7 +2558,6 @@ function showDetail(p,context=null,initialTab='tab-base'){
   document.getElementById('ds-content').innerHTML=`
     <div class="ds-hero-stage" style="background:${rs.stage};--ds-rar-bd:${rs.bd};--ds-pill-bg:${rs.pillBg||rs.bg};--ds-pill-c:${rs.pillC||rs.c}">
       <div class="ds-hero-wm" id="ds-hero-wm">${wmText}</div>
-      <button type="button" class="ds-hero-edit-btn${curLook?' is-custom':''}" id="ds-hero-edit-btn" onclick="openDetailLookTab()">${uiIcon('sparkle',{size:11})}${curLook?'已自訂外觀':'外觀自訂'}</button>
       <div class="ds-hero-fig" id="ds-hero-fig" onclick="openDetailLookTab()" title="點擊調整球員外觀">
         ${buildPlayerPortraitHTML(p,{className:'ds-hero-fig-inner',compact:true})}
       </div>
@@ -2733,11 +2733,6 @@ function applyCurrentPlayerLook(nextRaw){
   // Live-update detail sheet Hero Stage portrait and badge
   const heroFig=document.getElementById('ds-hero-fig');
   if(heroFig)heroFig.innerHTML=buildPlayerPortraitHTML(detailPlayer,{className:'ds-hero-fig-inner',compact:true});
-  const editBtn=document.getElementById('ds-hero-edit-btn');
-  if(editBtn){
-    editBtn.classList.toggle('is-custom',Boolean(clean));
-    editBtn.innerHTML=`${uiIcon('sparkle',{size:11})}${clean?'已自訂外觀':'外觀自訂'}`;
-  }
   const tabLook=document.getElementById('tab-look');
   if(tabLook)tabLook.innerHTML=buildLookEditorHTML(detailPlayer);
   refreshCustomizedViews();
