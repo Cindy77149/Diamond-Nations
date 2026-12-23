@@ -1172,21 +1172,28 @@ test('results show an MVP, combos and breakthrough shard progress',()=>{
   `);
 });
 
-test('collection shard overview counts shards per rarity and ready breakthroughs',()=>{
+test('the collection flags only players who can break through right now',()=>{
   const run=game();
   const r=run(`
     startTaiwan();
+    document.getElementById('sc-collection').classList.contains=()=>true;
+    const chip=document.getElementById('break-chip'),grid=document.getElementById('collection-grid');
+    const badges=()=>grid.children.filter(c=>c.innerHTML.includes('cc-break')).length;
+    renderCollection();
+    const start=[chip.hidden,badges()];
     const card=collection.find(p=>p.rar==='r');
-    const idx=collection.indexOf(card);
-    collection[idx]=trainedCard(card,TRAINING.thresholds[TRAINING.baseLevels-1]);
-    GameState.shards={r:breakthroughCost(card),c:2};
-    renderShardOverview();
-    const box=document.getElementById('shard-overview');
-    const [head,row]=box.children;
-    ({ready:head.children[1].textContent,chips:row.children.map(c=>c.children[0].textContent+':'+c.children[1].textContent)})
+    const trained=trainedCard(card,TRAINING.thresholds[TRAINING.baseLevels-1]);
+    collection[collection.indexOf(card)]=trained;
+    GameState.shards={r:breakthroughCost(trained)-1};renderCollection();
+    const short=[chip.hidden,badges()];
+    GameState.shards={r:breakthroughCost(trained)};renderCollection();
+    const ready=[chip.hidden,chip.textContent,badges()];
+    toggleBreakFilter();
+    const only=[chip.textContent,grid.children.length];
+    breakthroughCard(trained);renderCollection();
+    ({start,short,ready,only,after:[chip.hidden,badges(),collectionBreakOnly,grid.children.length>1]})
   `);
-  assert.equal(r.ready,'1 位球員可突破');
-  assert.deepEqual([...r.chips],['RETRO:0','HERO:0','LEGEND:0','RARE:3','COM:2']);
+  assert.equal(JSON.stringify(r),JSON.stringify({start:[true,0],short:[true,0],ready:[false,'可突破 1',1],only:['顯示全部',1],after:[true,0,false,true]}));
 });
 
 test('nation and combo bonuses reach sub-ratings and long relievers get the bullpen bonus',()=>{
