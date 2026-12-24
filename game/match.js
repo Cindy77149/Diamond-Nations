@@ -290,6 +290,42 @@ function renderMatchStaff(){
     box.appendChild(row);
   }
 }
+function journeyOpponents(){
+  const flag=getNationConfig(myNation)?.flag;
+  return PLAYABLE_WBC_ERAS.flatMap(era=>era.teams.filter(t=>t.flag!==flag));
+}
+function dynastyOpponents(){
+  return PLAYABLE_WBC_ERAS
+    .map(era=>{
+      const top=era.teams.find(t=>t.champion)||[...era.teams].sort((a,b)=>b.str-a.str)[0];
+      return top?{...top,_eraLabel:era.label,_eraYear:era.year}:null;
+    })
+    .filter(Boolean)
+    .sort((a,b)=>b.str-a.str||b._eraYear-a._eraYear)
+    .slice(0,6);
+}
+// 模擬結果：我方戰力高 6 左右時勝率約五到七成。挑還沒贏過、又打得贏的隊伍裡最強的；
+// 全部贏過後改挑還沒滿 3 星的。fair=false 代表剩下的都比較難，給最弱的一隊。
+const FAIR_EDGE=6;
+function suggestJourney(teams,mine){
+  const fresh=teams.filter(t=>!getJourneyStars(t));
+  const rows=(fresh.length?fresh:teams.filter(t=>getJourneyStars(t)<3))
+    .map(opp=>({opp,power:getOpponentMatchPreviewRatings(opp).overall}))
+    .sort((a,b)=>a.power-b.power);
+  const fair=rows.filter(row=>mine-row.power>=FAIR_EDGE);
+  return rows.length?{...(fair.at(-1)||rows[0]),fair:fair.length>0}:null;
+}
+function suggestedCardHTML(pick){
+  if(!pick)return '';
+  return `<button type="button" class="next-opp" onclick="playSuggested()">
+    <span class="opp-flag">${flagIcon(pick.opp.flag,{width:34})}</span>
+    <span class="opp-inf"><small>推薦對手</small><b>${pick.opp.name}</b></span>
+    <span class="opp-str">${pick.power}</span><span class="next-go">開打</span></button>`;
+}
+function playSuggested(){
+  const pick=suggestJourney(journeyOpponents(),getMyMatchPreviewRatings().overall);
+  if(pick)startGame({...pick.opp});
+}
 function renderMatchSetup(){
   renderMatchStaff();
   const myPreview=getMyMatchPreviewRatings();
@@ -298,9 +334,16 @@ function renderMatchSetup(){
   const comboTotal=comboEffects().total;
   if(summary)summary.textContent=n?n.name+' · '+matchNationLabel(n)+(comboTotal?' · 組合 +'+comboTotal+'%':'')+'　打線 '+myPreview.batOvr+' ／ 先發 '+myPreview.pitOvr:'';
   document.getElementById('match-mode-grid')?.classList.toggle('collapsed',!!selMatchMode);
-  const season=WBC2026.current();
-  const hint=document.getElementById('wc-hint');
-  if(hint){hint.hidden=!season;hint.textContent=season?(season.finish||'已完成 '+season.mine.length+' 場'):'';}
+  const journeyTeams=journeyOpponents();
+  const hints={
+    'jr-hint':'★ '+journeyTeams.reduce((sum,t)=>sum+getJourneyStars(t),0)+' / '+journeyTeams.length*3+'　已勝 '+journeyTeams.filter(t=>getJourneyStars(t)).length+' 隊',
+    'dy-hint':'已勝 '+dynastyOpponents().filter(t=>clearedDynasties.includes(getDynastyKey(t))).length+' / '+dynastyOpponents().length+' 隊',
+    'wc-hint':WBC2026.headline(),
+  };
+  for(const [id,text] of Object.entries(hints)){
+    const hint=document.getElementById(id);
+    if(hint)hint.textContent=text;
+  }
   ['journey','dynasty','wbc'].forEach(mode=>{
     document.getElementById('match-mode-'+mode)?.classList.toggle('active',selMatchMode===mode);
   });
@@ -341,6 +384,7 @@ function renderMatchSetup(){
               </div>
               <button class="match-detail-close" type="button" onclick="setMatchMode('journey')" aria-label="關閉征途詳情">×</button>
             </div>
+            ${suggestedCardHTML(suggestJourney(journeyTeams,myPreview.overall))}
             <div class="journey-era-grid">${eraCards}</div>
           </div>`;
       }else{
@@ -391,8 +435,11 @@ function renderMatchSetup(){
     ol.innerHTML='';
     const myStr=myPreview.overall||75;
     const myNatFlag=n?n.flag:'';
-    curEra.teams.forEach(opp=>{
-      if(myNatFlag&&opp.flag===myNatFlag)return;
+    // 由弱到強排，先看得到打得贏的隊伍
+    const rivals=curEra.teams.filter(opp=>!(myNatFlag&&opp.flag===myNatFlag))
+      .sort((a,b)=>getOpponentMatchPreviewRatings(a).overall-getOpponentMatchPreviewRatings(b).overall);
+    const pick=suggestJourney(rivals,myStr);
+    rivals.forEach(opp=>{
       const oppPreview=getOpponentMatchPreviewRatings(opp);
       const diff=myStr-oppPreview.overall;
       const dc=diff>=0?'var(--hm-title-accent)':'#d84a58';
@@ -406,7 +453,7 @@ function renderMatchSetup(){
       row.className='opp-row'+(cleared?' cleared':'');
       row.innerHTML=`<div class="opp-flag">${flagIcon(opp.flag,{width:34})}</div>
         <div class="opp-inf">
-          <div class="opp-top"><span class="opp-nm">${opp.name}</span>${opp.champion?`<span class="champ-tag icon-label">${uiIcon('trophy')}冠軍</span>`:''}${cleared?buildJourneyStarsMarkup(bestStars):''}</div>
+          <div class="opp-top"><span class="opp-nm">${opp.name}</span>${opp.champion?`<span class="champ-tag icon-label">${uiIcon('trophy')}冠軍</span>`:''}${opp===pick?.opp&&pick.fair?'<span class="opp-pick">推薦</span>':''}${cleared?buildJourneyStarsMarkup(bestStars):''}</div>
           <div class="opp-sb">打線 ${oppPreview.batOvr}　先發 ${oppPreview.pitOvr}</div>
         </div>
         <button class="opp-roster-toggle" type="button" aria-expanded="${expanded}">${expanded?'收起':'名單'}</button>
@@ -424,17 +471,7 @@ function renderMatchSetup(){
   const dg=document.getElementById('dynasty-grid');
   if(dg){
     dg.innerHTML='';
-    const dynastyTeams=PLAYABLE_WBC_ERAS
-      .map(era=>{
-        const champ=era.teams.find(t=>t.champion);
-        const top=champ||[...era.teams].sort((a,b)=>b.str-a.str)[0];
-        return top?{...top,_eraLabel:era.label,_eraYear:era.year}:null;
-      })
-      .filter(Boolean)
-      .slice()
-      .sort((a,b)=>b.str-a.str||b._eraYear-a._eraYear)
-      .slice(0,6);
-    dynastyTeams.forEach(opp=>{
+    dynastyOpponents().forEach(opp=>{
       const key=getDynastyKey(opp);
       const cleared=clearedDynasties.includes(key);
       const oppPreview=getOpponentMatchPreviewRatings(opp);
@@ -1638,12 +1675,16 @@ function endGame(){
     journeyProgress={...(journeyProgress||{}),[journeyKey]:bestJourneyStars};
   }
   const firstReward=recordMatchRewards(win,journeyKey);
-  const totalReward=winReward+shutoutBonus+hrReward+dynastyReward+firstReward;
-  document.getElementById('gr-banner').innerHTML=win?`${uiIcon('trophy',{className:'trophy-icon'})} 勝利！`:'敗北';
+  const seasonPrize=WBC2026.prize(season);
+  const champion=season?.finish==='世界冠軍';
+  const totalReward=winReward+shutoutBonus+hrReward+dynastyReward+firstReward+seasonPrize;
+  document.getElementById('gr-banner').innerHTML=win?`${uiIcon('trophy',{className:'trophy-icon'})} ${champion?'世界冠軍':'勝利！'}`:'敗北';
   document.getElementById('gr-banner').className='gr-banner '+(win?'win':'loss');
+  document.getElementById('game-result').classList.toggle('champ',champion);
+  document.getElementById('gr-confetti').innerHTML=champion?Array.from({length:28},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%9)*.22}s;background:${['#f8d57d','#bdf469','#ff8090','#7aaaff'][i%4]}"></i>`).join(''):'';
   document.getElementById('gr-score').textContent=s1+' : '+s2;
   const coachBonusSummary=formatCoachBonusSummary(gs.coachBonuses);
-  document.getElementById('gr-stats').innerHTML=`<div class="gr-row"><span>對手</span><span class="gr-val">${gs.opp.name}</span></div>${isJourney&&win?`<div class="gr-row"><span>征途評價</span><span class="gr-val" style="color:#f0c030">${'★'.repeat(journeyStars)}${'☆'.repeat(Math.max(0,3-journeyStars))}</span></div><div class="gr-row"><span>最佳紀錄</span><span class="gr-val" style="color:#7ce28c">${'★'.repeat(bestJourneyStars)}${'☆'.repeat(Math.max(0,3-bestJourneyStars))}</span></div>`:''}<div class="gr-row"><span>全壘打</span><span class="gr-val">${gs.stats.myHR} : ${gs.stats.oppHR}</span></div><div class="gr-row"><span>奪三振</span><span class="gr-val">${gs.stats.myK} : ${gs.stats.oppK}</span></div><div class="gr-row"><span>保送</span><span class="gr-val">${gs.stats.myBB} : ${gs.stats.oppBB}</span></div>${coachBonusSummary?`<div class="gr-row"><span>教練加成</span><span class="gr-val" style="color:#d4a017">${coachBonusSummary}</span></div>`:''}${firstReward?`<div class="gr-row"><span>征途首勝</span><span class="gr-val icon-label" style="color:#7ce28c">+${firstReward} ${uiIcon('gem')}</span></div>`:''}${dynastyFirstClear?`<div class="gr-row"><span>王朝首通</span><span class="gr-val icon-label" style="color:#7ce28c">+150 ${uiIcon('gem')}</span></div>`:''}${totalReward>0?`<div class="gr-row"><span>獎勵合計</span><span class="gr-val icon-label" style="color:#f0c030">+${totalReward} ${uiIcon('gem')}</span></div>`:''}`;
+  document.getElementById('gr-stats').innerHTML=`<div class="gr-row"><span>對手</span><span class="gr-val">${gs.opp.name}</span></div>${isJourney&&win?`<div class="gr-row"><span>征途評價</span><span class="gr-val" style="color:#f0c030">${'★'.repeat(journeyStars)}${'☆'.repeat(Math.max(0,3-journeyStars))}</span></div><div class="gr-row"><span>最佳紀錄</span><span class="gr-val" style="color:#7ce28c">${'★'.repeat(bestJourneyStars)}${'☆'.repeat(Math.max(0,3-bestJourneyStars))}</span></div>`:''}${seasonPrize?`<div class="gr-row"><span>賽季獎金</span><span class="gr-val" style="color:#f8d57d">+${seasonPrize} ${uiIcon('gem',{className:'currency-icon'})}</span></div>`:''}<div class="gr-row"><span>全壘打</span><span class="gr-val">${gs.stats.myHR} : ${gs.stats.oppHR}</span></div><div class="gr-row"><span>奪三振</span><span class="gr-val">${gs.stats.myK} : ${gs.stats.oppK}</span></div><div class="gr-row"><span>保送</span><span class="gr-val">${gs.stats.myBB} : ${gs.stats.oppBB}</span></div>${coachBonusSummary?`<div class="gr-row"><span>教練加成</span><span class="gr-val" style="color:#d4a017">${coachBonusSummary}</span></div>`:''}${firstReward?`<div class="gr-row"><span>征途首勝</span><span class="gr-val icon-label" style="color:#7ce28c">+${firstReward} ${uiIcon('gem')}</span></div>`:''}${dynastyFirstClear?`<div class="gr-row"><span>王朝首通</span><span class="gr-val icon-label" style="color:#7ce28c">+150 ${uiIcon('gem')}</span></div>`:''}${totalReward>0?`<div class="gr-row"><span>獎勵合計</span><span class="gr-val icon-label" style="color:#f0c030">+${totalReward} ${uiIcon('gem')}</span></div>`:''}`;
   const box=document.getElementById('gr-box');
   if(box&&gs.myBatters){
     const rows=gs.myBox.filter(b=>b.pa>0).map(b=>{
@@ -1684,7 +1725,7 @@ function leaveGame(){
   leaveResume=simTimer===null?null:{keyOnly:simKeyOnly};
   stopSimulation();
   document.getElementById('gs-leave-text').textContent=
-    (gs.opp._challengeType==='wbc'?'這場不會存檔，下次要從頭重打。':'這場不算成績，也沒有獎勵。')+
+    (gs.opp._challengeType==='wbc'?'現在離開算 0:9 落敗'+(gs.opp.stage?'，本屆就此結束。':'。'):'這場不算成績，也沒有獎勵。')+
     (gs.myPitchers.some(p=>p.faced>0)?'已上場的投手仍會消耗體力。':'');
   sheet.hidden=false;
   document.getElementById('gs-leave-stay').focus?.();
@@ -1694,6 +1735,20 @@ function stayInGame(){
   const resume=leaveResume;
   leaveResume=null;
   if(resume)simAuto(resume.keyOnly);
+}
+function confirmLeave(){
+  const game=gs;
+  const season=game&&!game.done&&game.opp._challengeType==='wbc'?WBC2026.forfeit(game):null;
+  const prize=WBC2026.prize(season);
+  gems+=prize;
+  closeGame();
+  if(!season)return;
+  if(prize)updateGemDisp();
+  addActivity('heart','中途離開 · 不敵 '+game.opp.name+' (0:9)',prize?'+'+prize+' 寶石':'');
+  WBC2026.resetView();
+  renderMatchSetup();
+  if(!saveToSlot(AUTO_SLOT))showSaveToast('本場未能存檔，請先手動存檔再離開');
+  else showSaveToast('中途離開，0:9 落敗'+(prize?' · 賽季獎金 +'+prize+' 寶石':''));
 }
 function closeGame(){
   document.getElementById('gs-leave').hidden=true;
@@ -1765,6 +1820,7 @@ const WBC2026=(()=>{
   };
   const cities={A:'聖胡安',B:'休士頓',C:'東京',D:'邁阿密'};
   const stages=['分組預賽','八強賽','四強賽','冠軍戰'];
+  const prizes={世界冠軍:500,亞軍:200,四強止步:100};
   // Ratings for teams without a card catalog are game balance parameters.
   const guests={
     ca:['加拿大','🇨🇦',80],pa:['巴拿馬','🇵🇦',72],co:['哥倫比亞','🇨🇴',74],
@@ -1979,11 +2035,12 @@ const WBC2026=(()=>{
       <button type="button" class="wc-play" onclick="WBC2026.play()">${state?'開始'+nextLabel(v):'開始首戰'}</button>`:`
       <div class="wc-meta">本屆 ${wins} 勝 ${v.mine.length-wins} 敗</div>
       <div class="wc-finish">${name(myNation)} · ${v.finish}</div>
-      <div class="wc-record">${uiIcon('trophy')} 本屆冠軍　${name(v.champion)}</div>
+      ${prize(v)?`<div class="wc-prize icon-label">獎金 ${uiIcon('gem',{className:'currency-icon'})} ${prize(v)}</div>`:''}
+      ${v.champion===myNation?'':`<div class="wc-record">${uiIcon('trophy')} 本屆冠軍　${name(v.champion)}</div>`}
       <button type="button" class="wc-play" onclick="WBC2026.again()">挑戰新一屆</button>`;
     target.innerHTML=`<section class="wc">
       <div class="wc-top"><b>WBC 2026</b><button type="button" aria-label="關閉經典賽賽季" onclick="setMatchMode('wbc')">×</button></div>
-      <div class="wc-hero">${intro}</div>
+      <div class="wc-hero${v.champion===myNation?' champ':''}">${intro}</div>
       <div class="wc-tabs">${[['pool','分組排名'],['mine','我的賽程'],['ko','淘汰賽']].map(([key,label])=>`<button type="button" aria-pressed="${key===active}" onclick="WBC2026.select('${key}')">${label}</button>`).join('')}</div>
       ${active==='pool'?scoreboard(v,pool||own):active==='mine'?schedule(v):ladder(v)}
       <details class="wc-rules"><summary>賽制與存檔</summary>
@@ -1992,7 +2049,8 @@ const WBC2026=(()=>{
           <li>同戰績：對戰勝場 → 每出局失分 → 得失分差 → 抽籤</li>
           <li>提前結束：5 局差 15 分、7 局差 10 分（四強前）</li>
           <li>延長賽從二壘有人開始</li>
-          <li>中途離開要重打該場</li>
+          <li>中途離開算 0:9 落敗</li>
+          <li>獎金：冠軍 ${prizes.世界冠軍}、亞軍 ${prizes.亞軍}、四強 ${prizes.四強止步} 寶石</li>
         </ul>
       </details></section>`;
   }
@@ -2025,8 +2083,14 @@ const WBC2026=(()=>{
   }
   function result(v){
     resetView();
-    if(v.finish)return v.champion===myNation?name(myNation)+' · 世界冠軍':v.finish+' · 冠軍 '+name(v.champion);
+    const bonus=prize(v)?'獎金 '+uiIcon('gem',{className:'currency-icon'})+' '+prize(v):'';
+    if(v.finish)return v.champion===myNation?bonus:v.finish+' · 冠軍 '+name(v.champion)+(bonus?'<br>'+bonus:'');
     return '下一場　'+nextLabel(v)+' · '+name(other(v.next,myNation));
+  }
+  const prize=v=>prizes[v?.finish]||0;
+  // 比賽中途離開：記 0:9 落敗，否則快輸就離開等於可以一直重打。
+  function forfeit(game){
+    return record({opp:game.opp,scores:[0,9],defensiveOuts:[27,27]});
   }
   // 主頁橫幅用：下一場是哪一輪、對誰
   function headline(){
@@ -2034,5 +2098,5 @@ const WBC2026=(()=>{
     const v=current()||{mine:[],next:rounds.find(g=>involves(g,myNation))};
     return v.next?nextLabel(v)+' · 對戰'+teams[other(v.next,myNation)].name:'本屆'+v.finish+' · 挑戰新一屆';
   }
-  return {headline,render,select,play,again,resetView,result,makeSeason,project,current,record,opponent,matches,mercy,rankings};
+  return {headline,prize,forfeit,render,select,play,again,resetView,result,makeSeason,project,current,record,opponent,matches,mercy,rankings};
 })();

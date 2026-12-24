@@ -1632,3 +1632,61 @@ test('cards trained before the new rules get one free direction change that surv
     assert.equal(find().freeTrain,true,'a failed save gives it back');
   `);
 });
+test('season prizes pay once and leaving mid-game counts as a 0:9 loss',()=>{
+  matchCase(`
+    const play=(x,y)=>{
+      const rival=WBC2026.opponent();
+      gs=null;startGame(rival);
+      gs.scores=[x,y];gs.defensiveOuts=[27,27];gs.stats.myHR=0;
+      endGame();const v=WBC2026.current();closeGame();return v;
+    };
+    const season=()=>{GameState.wbc=WBC2026.makeSeason(myNation,5);selMatchMode='wbc';};
+    season();gems=0;let v;
+    for(let i=0;i<7;i++)v=play(3,1);
+    assert.equal(v.finish,'世界冠軍');assert.equal(gems,7*100+500);
+    renderMatchSetup();assert.equal(gems,1200,'opening the page again pays nothing');
+    season();gems=0;
+    for(let i=0;i<6;i++)play(3,1);
+    v=play(1,3);
+    assert.equal(v.finish,'亞軍');assert.equal(gems,6*100+200);
+    season();gems=0;
+    startGame(WBC2026.opponent());confirmLeave();
+    assert.equal(WBC2026.current().mine.length,1);
+    startGame(WBC2026.opponent());leaveGame();
+    assert.equal(gs,null);assert.equal(WBC2026.current().mine.length,1,'leaving before the first pitch is free');
+    startGame(WBC2026.opponent());simNext('normal');leaveGame();stayInGame();
+    assert.equal(WBC2026.current().mine.length,1);
+    leaveGame();confirmLeave();
+    assert.equal(WBC2026.current().mine.length,2);
+    assert.deepEqual([...GameState.wbc.results].map(g=>[g.x,g.y].sort().join(':')),['0:9','0:9']);
+    assert.equal(gems,0);
+    assert.ok(loadFromSlot(AUTO_SLOT));
+    assert.equal(WBC2026.current().mine.length,2,'saved');
+    const before=GameState.wbc.results.length;
+    startGame(opp);simNext('normal');leaveGame();confirmLeave();
+    assert.equal(GameState.wbc.results.length,before,'other modes are unaffected');
+  `);
+});
+
+test('the journey suggests the strongest beatable team that is still open',()=>{
+  matchCase(`
+    journeyProgress={};
+    const all=journeyOpponents(),power=t=>getOpponentMatchPreviewRatings(t).overall;
+    const flag=getNationConfig(myNation).flag;
+    assert.ok(all.length>40&&all.every(t=>t.flag!==flag));
+    const first=suggestJourney(all,84);
+    assert.ok(first.fair&&84-first.power>=FAIR_EDGE);
+    assert.ok(all.every(t=>84-power(t)<FAIR_EDGE||power(t)<=first.power));
+    journeyProgress[getJourneyKey(first.opp)]=1;
+    assert.notEqual(getJourneyKey(suggestJourney(all,84).opp),getJourneyKey(first.opp));
+    const weak=suggestJourney(all,50);
+    assert.equal(weak.fair,false);assert.equal(weak.power,Math.min(...all.map(power)));
+    all.forEach(t=>journeyProgress[getJourneyKey(t)]=3);
+    journeyProgress[getJourneyKey(all[4])]=2;
+    assert.equal(suggestJourney(all,84).opp,all[4],'then the one missing stars');
+    journeyProgress[getJourneyKey(all[4])]=3;
+    assert.equal(suggestJourney(all,84),null);
+    assert.equal(suggestedCardHTML(null),'');
+    assert.equal(dynastyOpponents().length,6);
+  `);
+});
