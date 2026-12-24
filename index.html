@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=165">
 <title>Diamond Nations</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=Shippori+Antique+B1&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=195">
+<link rel="stylesheet" href="style.css?v=196">
 <script>(function(){try{var t=localStorage.getItem('dn_theme');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'light';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
@@ -416,75 +416,44 @@
     </div>
   </div>
   <div class="game-screen" id="game-screen">
-    <div class="gs-header"><div class="gs-title" id="gs-title">比賽進行中</div><button class="gs-close" type="button" onclick="leaveGame()" aria-label="離開比賽">× 離開</button></div>
-    <div class="gs-score">
-      <div class="gs-team">
-        <div class="gs-flag" id="gs-my-flag" data-flag-icon="tw" data-flag-width="30"></div>
-        <div class="gs-tnm">我的球隊</div>
-        <div class="gs-player-now" id="gs-my-now">—</div>
-      </div>
-      <div class="gs-center">
-        <div class="gs-nums"><div class="gs-num" id="gs-s1">0</div><div class="gs-sep">:</div><div class="gs-num" id="gs-s2">0</div></div>
-        <div class="gs-inn" id="gs-inn">準備中</div>
-      </div>
-      <div class="gs-team">
-        <div class="gs-flag" id="gs-opp-flag" data-flag-icon="jp" data-flag-width="30"></div>
-        <div class="gs-tnm" id="gs-opp-nm">對手</div>
-        <div class="gs-player-now" id="gs-opp-now">—</div>
-      </div>
+    <div class="gs-header">
+      <button class="gs-close" type="button" onclick="leaveGame()" aria-label="離開比賽">✕</button>
+      <div class="gs-team"><span id="gs-my-flag"></span><b id="gs-my-nm">我的球隊</b></div>
+      <div class="gs-num" id="gs-s1">0</div>
+      <div class="gs-inn" id="gs-inn">準備中</div>
+      <div class="gs-num" id="gs-s2">0</div>
+      <div class="gs-team"><span id="gs-opp-flag"></span><b id="gs-opp-nm">對手</b></div>
     </div>
-    <!-- 狀態列：壘包 + 出局 + 投打 -->
-    <div class="gs-status">
-      <div class="gs-bases-wrap">
-        <div id="base2" class="gs-base" style="top:0;left:50%;margin-left:-8px;width:16px;height:16px;background:#1e3152;border:1.5px solid #334b73"></div>
-        <div id="base3" class="gs-base" style="bottom:2px;left:2px;width:16px;height:16px;background:#1e3152;border:1.5px solid #334b73"></div>
-        <div id="base1" class="gs-base" style="bottom:2px;right:2px;width:16px;height:16px;background:#1e3152;border:1.5px solid #334b73"></div>
-      </div>
-      <div class="gs-outs-wrap">
-        <div style="font-size:10.5px;color:#bdf469;font-weight:800;letter-spacing:.06em">OUT</div>
-        <div id="out1" class="gs-out-dot" style="background:#1e3152;border:1.5px solid #334b73"></div>
-        <div id="out2" class="gs-out-dot" style="background:#1e3152;border:1.5px solid #334b73"></div>
-        <div id="out3" class="gs-out-dot" style="background:#1e3152;border:1.5px solid #334b73"></div>
-      </div>
-      <div class="gs-vs-col">
-        <div class="gs-vs-row">
-          <span class="gs-vs-lbl" style="color:#ff8090">投手</span>
-          <span class="gs-vs-name" id="gs-pitcher-name">—</span>
-          <div class="gs-stamina-wrap">
-            <div style="font-size:10.5px;color:#8fa6cb;text-align:right;margin-bottom:2px;font-weight:700" id="gs-stamina-pct">100%</div>
-            <div class="gs-stamina-track"><div id="gs-stamina-bar" class="gs-stamina-fill" style="width:100%;background:#bdf469"></div></div>
-          </div>
+    <div class="gs-body">
+      <table class="gs-line" id="gs-line" aria-label="逐局比分"></table>
+      <!-- 目前對決：壘包、打者、投手、機率、出局 -->
+      <div class="gs-now" id="gs-now">
+        <span class="gs-bases"><s id="base1"></s><s id="base2"></s><s id="base3"></s></span>
+        <div class="gs-duel">
+          <div><b id="gs-batter-name"></b><span><i id="gs-pitcher-name"></i><i id="gs-stamina"></i></span></div>
+          <p id="gs-formula"></p>
         </div>
-        <div class="gs-vs-row">
-          <span class="gs-vs-lbl" style="color:#f5ca52">打者</span>
-          <span class="gs-vs-name" id="gs-batter-name">—</span>
-          <span style="font-size:11.5px;color:#9cb1d0;flex-shrink:0" id="gs-batter-stat">—</span>
+        <span class="gs-outs" id="gs-outs"></span>
+      </div>
+      <div class="gs-lower">
+      <div class="gs-mid" id="gs-mid"><div class="gs-log" id="gs-log" aria-label="比賽紀錄"></div></div>
+      <div class="gs-btns">
+        <button class="gb primary" id="gb-key" onclick="simAuto(true)">看關鍵</button>
+        <button class="gb" id="gb-next" onclick="simNext()">下一打席</button>
+        <button class="gb" id="gb-auto" onclick="simAuto()">快轉到底</button>
+        <button class="gb" id="gb-manage" onclick="openTactics()">戰術</button>
+      </div>
+      <section id="gs-tactics" class="gs-tactics" role="dialog" aria-labelledby="gs-tactic-title" hidden>
+        <div class="tactic-panel">
+          <h2 id="gs-tactic-title"></h2>
+          <div id="gs-options"></div>
+          <button id="gs-tactic-close" type="button">返回比賽</button>
         </div>
+      </section>
+      <!-- 關鍵時刻的結果：先停一下再揭曉，點一下可跳過 -->
+      <section id="gs-reveal" onclick="revealStep?.()" aria-live="assertive" hidden></section>
       </div>
     </div>
-    <!-- 公式列 -->
-    <div class="gs-formula-wrap">
-      <div class="gs-formula" id="gs-formula"></div>
-    </div>
-    <!-- 播報 log -->
-    <div class="gs-mid">
-      <div class="gs-log" id="gs-log"></div>
-    </div>
-    <div class="gs-btns">
-      <button class="gb primary" id="gb-key" onclick="simAuto(true)">看關鍵</button>
-      <button class="gb" id="gb-next" onclick="simNext()">下一打席</button>
-      <button class="gb" id="gb-auto" onclick="simAuto()">快轉到底</button>
-      <button class="gb" id="gb-manage" onclick="openTactics()">戰術</button>
-    </div>
-    <section id="gs-tactics" class="gs-tactics" role="dialog" aria-labelledby="gs-tactic-title" hidden>
-      <div class="tactic-panel">
-        <h2 id="gs-tactic-title"></h2>
-        <div id="gs-tactic-context"></div>
-        <div id="gs-duel"></div>
-        <div id="gs-options"></div>
-        <button id="gs-tactic-close" type="button">返回比賽</button>
-      </div>
-    </section>
     <section id="gs-leave" class="gs-tactics" role="alertdialog" aria-labelledby="gs-leave-title" aria-describedby="gs-leave-text" hidden>
       <div class="tactic-panel">
         <h2 id="gs-leave-title">確定要離開嗎？</h2>
@@ -495,8 +464,6 @@
         </div>
       </div>
     </section>
-    <!-- 關鍵時刻的結果：先停一下再揭曉，點一下可跳過 -->
-    <button type="button" id="gs-reveal" onclick="revealStep?.()" aria-live="assertive" hidden></button>
     <!-- 比賽結果 -->
     <div class="game-result" id="game-result">
       <div id="gr-confetti" aria-hidden="true"></div>
@@ -711,7 +678,7 @@
 </div><!-- /.phone-device -->
 </div><!-- /.device-stage -->
   <script src="data-loader.js?v=179"></script>
-<script src="bootstrap.js?v=195"></script>
+<script src="bootstrap.js?v=196"></script>
 <script>
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
