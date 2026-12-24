@@ -899,45 +899,39 @@ html[data-theme="dark"] .champ-tag{background:rgba(245,202,82,.16);color:#f5ca52
 .gs-num{font-family:'Bebas Neue',cursive;font-size:42px;line-height:1;min-width:28px;text-align:center}
 .gs-inn{font-size:13px;color:#102217;background:#bdf469;padding:3px 10px;border-radius:999px;font-weight:800;white-space:nowrap}
 .gs-body{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
-/* 球場：內容用 --u（場地寬的 1%）縮放，小螢幕也不會擠在一起 */
-.gs-field{position:relative;flex:1;min-height:0;overflow:hidden;background:#12352c;container-type:size;display:flex;justify-content:center;align-items:flex-end}
-.gs-stage{--u:min(1cqw,.952cqh);position:relative;width:calc(100*var(--u));height:calc(105*var(--u));flex-shrink:0}
-.gs-stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.gs-base{position:absolute;width:0;height:0;display:flex;justify-content:center;font-size:13px;font-weight:800;color:#ffd75e;white-space:nowrap}
-.gs-base::before{content:'';position:absolute;width:24px;height:24px;border-radius:3px;background:#e8eef8;opacity:.5;transform:translateY(-50%) rotate(45deg)}
-.gs-base.on::before{background:#ffd75e;opacity:1;box-shadow:0 0 14px rgba(255,215,94,.7)}
-.gs-base.on{text-shadow:0 0 4px #07120e,0 1px 3px #07120e,0 0 8px #07120e}
-#base1{left:77.5%;top:63.8%;line-height:62px}#base2{left:50%;top:37.6%}#base3{left:22.5%;top:63.8%;line-height:62px}
-#base2{line-height:0;align-items:flex-end}#base2.on{padding-bottom:0;transform:translateY(0)}
-.gs-fig{position:absolute}.gs-fig .player-figure{height:100%;width:auto}
-#gs-pitcher-fig{left:50%;top:42%;height:23%;transform:translateX(-50%)}
-#gs-batter-fig{left:24%;top:69%;height:30%}
-.gs-tag{position:absolute;white-space:nowrap;padding:5px 9px;border-radius:9px;border-left:3px solid #f07888;background:rgba(12,21,39,.88);font-size:12px;line-height:1.35;color:#b9cae6;font-variant-numeric:tabular-nums}
-.gs-tag.mine{border-color:#bdf469}
-.gs-tag b{display:block;max-width:104px;font-size:14px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gs-tag span+span{margin-left:7px}
-#gs-pitcher-tag{left:62%;top:41%}#gs-batter-tag{left:57%;top:80%}
-.gs-outs{position:absolute;left:14px;top:12px;font-size:13px;font-weight:700}
-.gs-outs,.vs-state{display:flex;align-items:center;gap:5px}
-.gs-outs u,.vs-state u{width:13px;height:13px;border-radius:50%;background:#33486b}
-.gs-outs u.on,.vs-state u.on{background:#f06070}
-.gs-odds{display:flex;gap:8px;padding:10px 14px 8px;flex-shrink:0}
-.gs-odds div{flex:1;padding:6px;border-radius:10px;background:#162542;color:#a9bddb;font-size:13px;text-align:center}
-.gs-odds b{display:block;font-size:22px;line-height:1.25;color:#fff;font-variant-numeric:tabular-nums}
-.gs-last{display:flex;align-items:center;gap:10px;margin:0 14px 10px;padding:0 13px;min-height:44px;flex-shrink:0;border:0;border-radius:10px;background:#162542;color:#dbe7fc;font:800 15px 'Noto Sans TC',sans-serif;text-align:left;cursor:pointer}
-.gs-last span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gs-last i{font-style:normal;font-size:12.5px;color:#a9bddb}
-.gs-last.good{background:#1b3327;color:#dcffa3}.gs-last.bad{background:#35202b;color:#ffc0c8}
-/* log 區 */
-.gs-mid:not([hidden]){position:absolute;inset:0;z-index:5;overflow-y:auto;background:#0c1527}
-.gs-log{display:flex;flex-direction:column;gap:5px;padding:10px 14px}
-.gs-log::-webkit-scrollbar{width:3px}
-.gs-log::-webkit-scrollbar-thumb{background:#2d456b;border-radius:2px}
-.gl-e{padding:8px 12px;border-radius:8px;font-size:14px;border-left:3px solid transparent;line-height:1.45}
-.gl-hit{background:rgba(189,244,105,.1);border-color:#bdf469;color:#dcffa3}
-.gl-out{background:rgba(240,96,112,.09);border-color:#d85a6a;color:#f3a3ad}
-.gl-hr{background:rgba(245,202,82,.14);border-color:#f5ca52;color:#ffe28a;font-weight:800;font-size:14.5px}
-.gl-sys{color:#8fa6cb;font-size:12px;text-align:center;padding:5px;background:rgba(255,255,255,.03);border-radius:6px}
+.gs-line{margin:10px 14px 0;border-collapse:separate;border-spacing:0;background:#162542;border-radius:10px;font-size:15px;text-align:center;font-variant-numeric:tabular-nums;table-layout:fixed;width:calc(100% - 28px);padding:4px 6px 4px 0;flex-shrink:0}
+.gs-line td,.gs-line th{padding:5px 0;line-height:1.3}
+.gs-line th[scope=col]{font-size:12.5px;color:#a9bddb;font-weight:700}
+.gs-line tr>:first-child{width:74px;font-size:14px;font-weight:800;white-space:nowrap}
+.gs-line .on{color:#102217;background:#bdf469;border-radius:6px;font-weight:800}
+.gs-line .r{color:#bdf469;font-weight:900}
+.gs-now{display:flex;align-items:center;gap:14px;margin:10px 14px 0;padding:11px 13px;border-radius:12px;border-left:4px solid #f07888;background:#1a2b4a;flex-shrink:0}
+.gs-now.mine{border-color:#bdf469}
+.gs-bases{position:relative;width:46px;height:34px;flex-shrink:0}
+.gs-bases s{position:absolute;width:16px;height:16px;border-radius:2px;background:#33486b;transform:rotate(45deg)}
+.gs-bases s.on{background:#ffd75e}
+#base1{right:0;bottom:2px}#base2{left:15px;top:1px}#base3{left:0;bottom:2px}
+.gs-duel{flex:1;min-width:0}
+.gs-duel>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
+.gs-duel b{font-size:19px;line-height:1.4}
+.gs-duel div span{display:flex;gap:8px;min-width:0;font-size:14px;color:#c2d3ea;white-space:nowrap}
+.gs-duel i{font-style:normal}
+#gs-pitcher-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.gs-duel p{display:flex;gap:12px;margin:2px 0 0;font-size:13.5px;color:#dbe7fc;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gs-outs{display:flex;flex-direction:column;gap:5px}
+.gs-outs u{width:13px;height:13px;border-radius:50%;background:#33486b}
+.gs-outs u.on{background:#f06070}
+@media (max-width:350px){.gs-now{gap:10px;padding:10px}.gs-duel p{gap:8px;font-size:12.5px}}
+.gs-lower{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;margin-top:4px}
+/* 紀錄 */
+.gs-mid{flex:1;min-height:0;overflow-y:auto}
+.gs-log{padding:0 14px 10px}
+.gs-log h4{margin:10px 0 6px;font-size:13px;color:#a9bddb}
+.gl-e{margin-bottom:6px;padding:10px 13px;border-radius:9px;border-left:4px solid #3d5478;background:#142039;font-size:15.5px;font-weight:700;line-height:1.4}
+.gl-hit,.gl-hr,.gl-out.mine{border-color:#d85a6a;color:#f3a3ad}
+.gl-hit.mine{border-color:#bdf469;color:#dcffa3}
+.gl-hr.mine{border-color:#f5ca52;color:#ffe28a;background:#2b2a30}
+.gl-sys{padding:3px 13px;background:none;border-color:transparent;color:#a9bddb;font-size:13px;font-weight:400}
 .gs-btns{display:flex;gap:8px;padding:10px 14px;background:#121f37;border-top:1px solid #243757;flex-shrink:0}
 .gb{flex:1;padding:11px;border-radius:9px;border:1px solid #30476b;background:#1a2b4a;font-size:14px;font-weight:800;cursor:pointer;font-family:'Noto Sans TC',sans-serif;color:#dbe7fc;transition:all .15s;min-height:44px}
 .gb.primary{background:#bdf469;border-color:#bdf469;color:#102217}
@@ -1581,17 +1575,14 @@ html[data-theme="dark"] .up-badge{background:rgba(255,107,122,.16);border-color:
 /* 關鍵局面戰術 */
 .match-effects{font-size:13px;color:var(--color-text-secondary);line-height:1.65;margin-bottom:10px}
 .gs-btns .gb{padding:9px 2px;white-space:nowrap}
-.gs-log .gl-sys{color:#9ec8a7}
-.gs-tactics:not([hidden]){position:absolute;inset:0;z-index:55;background:rgba(2,12,8,.73);display:flex;align-items:flex-end}
-.tactic-panel{display:flex;flex-direction:column;gap:9px;background:#0d231a;border-top:1px solid #708f68;border-radius:20px 20px 0 0;padding:18px 15px max(15px,env(safe-area-inset-bottom));max-height:95%;width:100%;color:#f2f5eb}
+.gs-tactics:not([hidden]){position:absolute;inset:0;z-index:55;background:rgba(8,14,27,.8);display:flex;align-items:flex-end}
+.tactic-panel{display:flex;flex-direction:column;gap:9px;background:#121f37;border-top:1px solid #42598a;border-radius:20px 20px 0 0;padding:18px 15px max(15px,env(safe-area-inset-bottom));max-height:95%;width:100%;color:#f2f5eb}
 #gs-tactic-title{font-size:18px;line-height:1.35;color:#f8d57d}
-#gs-tactic-context{font-size:14.5px;line-height:1.5;font-weight:700}
-#gs-duel{font-size:14px;line-height:1.5;color:#c2dbca;overflow-wrap:anywhere}
-#gs-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:auto;min-height:0;padding:3px}
-#gs-options button,#gs-tactic-close{border-radius:10px;border:1px solid #42604d;background:#18382a;color:#f0fbec;min-height:44px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+#gs-options{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:auto;min-height:0;padding:3px}
+#gs-options button,#gs-tactic-close{border-radius:10px;border:1px solid #30476b;background:#1a2b4a;color:#f4f8ff;min-height:44px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
 #gs-options button{text-align:left;padding:10px;overflow-wrap:anywhere}
-#gs-options button:hover,#gs-options button:focus-visible{border-color:#f8d57d;background:#23543d}
-#gs-options small{display:block;margin-top:4px;color:#bdd6c9;font-weight:400;font-size:13px;line-height:1.45}
+#gs-options button:hover,#gs-options button:focus-visible{border-color:#f8d57d;background:#24406e}
+#gs-options small{display:block;margin-top:4px;color:#b9cae6;font-weight:400;font-size:13px;line-height:1.45}
 #gs-tactic-close{background:transparent;color:#cbdace}
 .gs-team{min-width:0}
 #gs-leave-title{font-size:18px;line-height:1.35;color:#f8d57d}
@@ -1860,35 +1851,9 @@ html[data-theme="light"] .sl-ovr{color:var(--ovr-l)}
 .gs-btns .gb{min-height:54px;min-width:0}
 /* 揭曉完才讓賽後畫面出現 */
 .revealing .game-result{visibility:hidden}
-#gs-reveal:not([hidden]){position:absolute;inset:0;z-index:54;display:flex;flex-direction:column;background:#0d231a;text-align:center;cursor:pointer}
-#gs-reveal-versus{flex:0 1 400px}
-#gs-reveal-text{flex:1 0 180px;box-sizing:border-box;padding:12px 20px calc(env(safe-area-inset-bottom,0px) + 24px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-.gs-tactics.key{flex-direction:column;align-items:stretch;background:#0d231a}
-.gs-tactics.key .tactic-panel{border:0;padding-top:4px;flex-shrink:1;min-height:0}
-.gs-tactics.key #gs-tactic-context,.gs-tactics.key #gs-duel{display:none}
-.versus:not([hidden]){flex:1 1 0;min-height:44px;display:flex;flex-direction:column;padding:12px 14px 6px}
-.vs-state{justify-content:center;flex-shrink:0;height:28px}
-.vs-bases{position:relative;width:40px;height:28px;margin-left:14px}
-.vs-bases s{position:absolute;width:13px;height:13px;border-radius:2px;background:#33486b;transform:rotate(45deg)}
-.vs-bases s.on{background:#ffd75e}
-.vs-bases s:nth-child(1){right:0;bottom:2px}.vs-bases s:nth-child(2){left:13.5px;top:1px}.vs-bases s:nth-child(3){left:0;bottom:2px}
-.vs-stage{flex:1;min-height:0;container-type:size}
-.vs-cards{position:relative;display:flex;gap:10px;height:100%;padding-top:8px;box-sizing:border-box}
-.vs-card{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;padding:8px;border-radius:16px;background:linear-gradient(#46212e,#1a1c2c);line-height:1.25}
-.vs-card.mine{background:linear-gradient(#24604a,#16302c)}
-.vs-fig{flex:1;min-height:0;width:100%;container-type:size;display:flex;justify-content:center;align-items:flex-end}
-.vs-fig .player-figure{height:min(100cqh,125cqw);width:auto}
-.flag-figure{align-self:center;display:flex;justify-content:center;align-items:center}
-.flag-figure svg,.flag-figure img{width:104px;height:auto;border-radius:8px}
-.gs-fig .flag-figure{position:absolute;top:calc(15*var(--u));left:calc(3*var(--u))}
-.gs-fig .flag-figure svg,.gs-fig .flag-figure img{width:calc(17*var(--u))}
-.vs-card b{max-width:100%;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vs-card strong{font-size:30px;line-height:1.1;color:#ffd75e}
-.vs-card small{font-size:12.5px;color:#c2d3ea}
-.vs-cards>i{position:absolute;z-index:5;left:50%;top:42%;transform:translate(-50%,-50%);width:42px;height:42px;display:grid;place-items:center;border:2px solid #42604d;border-radius:50%;background:#0c1527;font-size:14px;font-weight:900;font-style:normal}
-@container (max-height:170px){.vs-fig{display:none}.vs-card{justify-content:center}.vs-cards>i{top:50%}}
-@container (max-height:110px){.vs-card{flex-direction:row;gap:7px}.vs-card b{font-size:15px}.vs-card strong{font-size:20px}.vs-card small,.vs-cards>i{display:none}}
-@container (max-height:36px){.vs-cards{display:none}}
+#gs-reveal:not([hidden]){position:absolute;inset:0;z-index:54;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px 20px calc(env(safe-area-inset-bottom,0px) + 60px);background:#0c1527;text-align:center;cursor:pointer}
+/* 矮螢幕選戰術時先收起逐局比分，留空間給選項 */
+@media (max-height:700px){.gs-body:has(#gs-tactics:not([hidden])) .gs-line{display:none}}
 .rv-sub{font-size:16px;font-weight:700;color:#a9bddb}
 .rv-dots{font-size:26px;letter-spacing:.3em;color:#bdf469;animation:rv-blink .55s ease-in-out infinite alternate}
 .rv-title{font-size:42px;font-weight:900;line-height:1.25;animation:rv-pop .35s ease-out}

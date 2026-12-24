@@ -19,6 +19,7 @@ function element(){
     appendChild(child){this.children.push(...(child.fragment?child.children:[child]));},
     append(...items){for(const c of items)if(typeof c==='object')this.appendChild(c);},
     replaceChildren(...items){this.children=[];this.append(...items);},
+    prepend(...items){const old=this.children;this.children=[];this.append(...items);this.children.push(...old);},
     remove:noop,focus:noop,closest:()=>null,
   };
 }
@@ -1732,23 +1733,31 @@ test('a journey win leads to the next team, a loss to a rematch',()=>{
   `);
 });
 
-test('the match view shows who is on base and survives leaving during a reveal',()=>{
+test('the broadcast view shows the line score and newest plays first, and keeps a held at-bat',()=>{
   matchCase(`
     startGame(opp);
-    assert.equal(el('gs-last-text').textContent,'比賽開始');
-    gs.bases=[{name:'Vladimir Guerrero Jr. [2026]'},{name:'彭政閔 [2013 傳奇]'},null];updateGameUI();
-    assert.equal(el('base1').textContent,'Guerrero');assert.equal(el('base2').textContent,'彭政閔');
-    assert.equal(el('base3').textContent,'');
-    assert(matchFigure({name:'澳洲 3番'},'batter').includes('flag-figure'));
+    assert.equal(el('gs-log').children.length,0);
+    gs.bases=[{name:'A'},null,null];updateGameUI();
+    assert.deepEqual(['base1','base2','base3'].map(id=>el(id).className),['on','','']);
     el('gs-leave').hidden=true;
-    gs.inning=7;gs.scores=[1,1];gs.myPitchers[0].faced=1;
+    gs.inning=11;gs.lineScore[0][10]=2;updateGameUI();
+    assert(el('gs-line').innerHTML.includes('>11</th>')&&!el('gs-line').innerHTML.includes('>2</th>'),'extra innings scroll the table');
+    gs.inning=7;gs.scores=[1,1];gs.myPitchers[0].faced=1;gs.bases=[null,null,null];
     pickPlayAdvanced=()=>'k';attemptSteal=()=>false;
     simAuto(true);tick();assert(gs.decision);
     el('gs-tactic-close').onclick();
     leaveGame();assert.equal(timers.size,0);assert.equal(gs.outs,0);
     stayInGame();assert.equal(timers.size,1);
+    const batter=el('gs-batter-name').textContent;
     tick();assert.equal(gs.outs,1,'the held at-bat is still played');
-    assert.equal(el('gs-last-text').textContent.includes('三振'),true);
+    assert.equal(el('gs-batter-name').textContent,batter,'the result stays with its batter');
+    const group=el('gs-log').children[0];
+    assert.equal(group.children[0].textContent,'7 局上');
+    assert(group.children[1].children[0].textContent.includes('三振'));
+    tick();assert.notEqual(el('gs-batter-name').textContent,batter);
+    stopSimulation();const plays=group.children[1].children.length;simNext();
+    assert(group.children[1].children.length>plays);
+    assert(group.children[1].children[0].textContent.includes(cleanName(gs.lastPlay.name)));
     closeGame();assert.equal(timers.size,0);
   `);
 });

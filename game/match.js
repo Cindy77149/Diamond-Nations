@@ -539,9 +539,6 @@ function startGame(opp){
   document.getElementById('gs-opp-nm').textContent=opp.name.replace(/ \d{4}$/,'');
   ['gs-s1','gs-s2'].forEach(id=>document.getElementById(id).textContent='0');
   document.getElementById('gs-inn').textContent='1局上';
-  document.getElementById('gs-last-text').textContent='比賽開始';
-  document.getElementById('gs-last').className='gs-last';
-  toggleGameLog(false);
   document.getElementById('gs-log').innerHTML='';
 
   document.getElementById('game-result').classList.remove('show');
@@ -685,7 +682,7 @@ function buildBatterProfile({name,pos='',ovr=72,player=null,slotIndex=0,boost=0}
     const speed=boostAbility(getAbilityValue(player,3)||ovr,boost);
     const mental=boostAbility(getAbilityValue(player,5)||ovr,boost);
     return {
-      name,pos,ovr,card:player,cardId:getPlayerKey(player),year:player.year,skills:playerSkills(player),
+      name,pos,ovr,cardId:getPlayerKey(player),year:player.year,skills:playerSkills(player),
       contact,power,eye,speed,mental,
       atBatOvr:clampRating(ovr*.58+contact*.2+power*.08+eye*.08+mental*.06),
       ab:0,h:0,hr:0,rbi:0,
@@ -721,7 +718,7 @@ function buildPitcherProfile({name,ovr=75,type='SP',player=null,boost=0}){
   const endurance=player?(getAbilityValue(player,3)||ovr):clampRating(ovr);
   const mental=player?boostAbility(getAbilityValue(player,4)||ovr,boost):clampRating(ovr);
   return {
-    name,ovr,stamina:100,type,card:player,cardId:player?getPlayerKey(player):null,faced:0,year:player?.year,skills:playerSkills(player),
+    name,ovr,stamina:100,type,cardId:player?getPlayerKey(player):null,faced:0,year:player?.year,skills:playerSkills(player),
     stuff,control,breakBall,endurance,mental,
   };
 }
@@ -825,66 +822,30 @@ function buildOpponentTeamFromYear(opp){
     pitchers,
   };
 }
-// 比賽用的球員圖：保留玩家的外觀設定，姿勢固定為打擊或投球。沒有球員卡的對手放國旗。
-// 壘包旁空間小，外文名字只留姓
-function runnerName(name){
-  const words=cleanName(name).split(' ').filter(w=>!/^(jr|sr|i{2,3})\.?$/i.test(w));
-  return /[a-z]/i.test(words.join(''))?words.at(-1):cleanName(name);
+// 揭曉關鍵打席時，先留住剛才的對決，不換成下一位打者
+let holdDuel=false;
+function renderScoreboard(){
+  const played=Math.max(gs.inning,9);
+  const innings=[...Array(9)].map((_,i)=>played-9+i);
+  const now=gs.half==='top'?0:1;
+  const row=(name,side)=>`<tr><th scope="row">${name}</th>${innings.map(i=>
+    side===now&&i===gs.inning-1&&!gs.done?`<td class="on">${gs.lineScore[side][i]??0}</td>`:`<td>${gs.lineScore[side][i]??''}</td>`).join('')}<td class="r">${gs.scores[side]}</td></tr>`;
+  document.getElementById('gs-line').innerHTML=`<tr><td></td>${innings.map(i=>`<th scope="col">${i+1}</th>`).join('')}<th scope="col">分</th></tr>`+
+    row(getNationConfig(myNation)?.name||'我方',0)+row(gs.opp.name.replace(/ \d{4}$/,''),1);
 }
-function matchFigure(profile,role){
-  const card=profile?.card;
-  if(card)return buildPlayerPortraitHTML(card,{compact:true,lookOverride:{...getPlayerLook(card),pose:role}});
-  return `<div class="flag-figure">${flagIcon(gs.opp.flag,{width:120})}</div>`;
-}
-function setMatchFigure(id,profile,role){
-  const box=document.getElementById(id);
-  const key=role+'|'+(profile?.cardId||profile?.name);
-  if(box.figKey===key)return;
-  box.figKey=key;
-  box.innerHTML=matchFigure(profile,role);
-}
-function fillTag(id,mine,lines){
-  const tag=document.getElementById(id);
-  tag.className='gs-tag'+(mine?' mine':'');
-  tag.replaceChildren(...lines.map((text,i)=>{
-    const el=document.createElement(i?'span':'b');
-    el.textContent=text;
-    return el;
-  }));
-}
-const outDots=outs=>[0,1,2].map(i=>`<u${i<outs?' class="on"':''}></u>`).join('');
-const batterLine=b=>b.ab+'打 '+b.h+'安'+(b.hr?' '+b.hr+'轟':'');
-const staminaLine=p=>'體力 '+Math.max(0,Math.round(p.stamina))+'%';
 function updateGameUI(){
   const isTop=gs.half==='top';
+  ['base1','base2','base3'].forEach((id,i)=>{document.getElementById(id).className=gs.bases[i]?'on':'';});
+  document.getElementById('gs-outs').innerHTML=[0,1,2].map(i=>`<u${i<gs.outs?' class="on"':''}></u>`).join('');
+  document.getElementById('gs-outs').setAttribute('aria-label',gs.outs+' 出局');
+  renderScoreboard();
+  if(holdDuel)return;
   const pitcher=getCurPitcher(isTop);
-  const batter=getCurBatter(isTop);
-  ['base1','base2','base3'].forEach((id,i)=>{
-    const el=document.getElementById(id);
-    el.className='gs-base'+(gs.bases[i]?' on':'');
-    el.textContent=gs.bases[i]?runnerName(gs.bases[i].name):'';
-  });
-  document.getElementById('gs-outs').innerHTML=outDots(gs.outs)+'<span>出局</span>';
-  setMatchFigure('gs-pitcher-fig',pitcher,'pitcher');
-  setMatchFigure('gs-batter-fig',batter,'batter');
-  fillTag('gs-pitcher-tag',!isTop,[cleanName(pitcher.name),'OVR '+pitcher.ovr,staminaLine(pitcher)]);
-  fillTag('gs-batter-tag',isTop,[cleanName(batter.name),'OVR '+batter.atBatOvr,batterLine(batter)]);
+  document.getElementById('gs-now').className='gs-now'+(isTop?' mine':'');
+  document.getElementById('gs-batter-name').textContent=cleanName(getCurBatter(isTop).name);
+  document.getElementById('gs-pitcher-name').textContent='對 '+cleanName(pitcher.name);
+  document.getElementById('gs-stamina').textContent='體力 '+Math.max(0,Math.round(pitcher.stamina))+'%';
   updateFormula();
-}
-// 關鍵時刻的對決畫面：打者在左、投手在右，綠色是我方。
-function renderVersus(id,batter,pitcher,top,state=true){
-  const side=(p,role,mine,ovr,line)=>`<div class="vs-card${mine?' mine':''}"><div class="vs-fig">${matchFigure(p,role)}</div>
-    <b>${cleanName(p.name)}</b><strong>${ovr}</strong><small>${line}</small></div>`;
-  const box=document.getElementById(id);
-  box.hidden=false;
-  box.innerHTML=(state?`<div class="vs-state">${outDots(gs.outs)}<span class="vs-bases">${[0,1,2].map(i=>`<s${gs.bases[i]?' class="on"':''}></s>`).join('')}</span></div>`:'')+
-    `<div class="vs-stage"><div class="vs-cards">${side(batter,'batter',top,batter.atBatOvr,batterLine(batter))}${side(pitcher,'pitcher',!top,pitcher.ovr,staminaLine(pitcher))}<i>VS</i></div></div>`;
-}
-function toggleGameLog(open=document.getElementById('gs-mid').hidden){
-  const mid=document.getElementById('gs-mid');
-  mid.hidden=!open;
-  document.getElementById('gs-last').setAttribute('aria-expanded',String(open));
-  if(open)mid.scrollTop=mid.scrollHeight;
 }
 function calcMatchSig(){
   const isTop=gs.half==='top';
@@ -923,7 +884,7 @@ function updateFormula(){
   const kRate=Math.round(odds.k*100);
   const f=document.getElementById('gs-formula');
   if(!f)return;
-  f.innerHTML=[['安打',hitRate],['全壘打',hrRate],['三振',kRate]].map(([label,rate])=>`<div><b>${rate}%</b>${label}</div>`).join('');
+  f.innerHTML=[['安打',hitRate],['全壘打',hrRate],['三振',kRate]].map(([label,rate])=>`<span>${label} ${rate}%</span>`).join('');
 }
 function getOffenseBench(isTop){return isTop?gs.myBench:gs.oppBench;}
 function getOffenseBatters(isTop){return isTop?gs.myBatters:gs.oppBatters;}
@@ -1287,7 +1248,7 @@ function simNext(action='auto'){
   if(scored>0)logTxt+=`・${scored}分得分！`;
   if(hustle.length)logTxt+=`（${hustle.map(cleanName).join('、')} 多跑一壘得分）`;
   addGameLog(logTxt,t==='hr'?'hr':isOut?'out':'hit');
-  gs.lastPlay={name:batter.name,title:TXTS[t],cls:gs.lastPlay.cls,scored,batter,pitcher};
+  gs.lastPlay={name:batter.name,title:TXTS[t],cls:gs.lastPlay.cls,scored};
   document.getElementById('gs-s1').textContent=gs.scores[0];
   document.getElementById('gs-s2').textContent=gs.scores[1];
   const seasonGame=gs.opp._challengeType==='wbc';
@@ -1312,12 +1273,10 @@ function simNext(action='auto'){
     if(gs.half==='top'){
       gs.half='bottom';
       if(gs.scores[1]-gs.scores[0]>=limit||(gs.inning>=9&&gs.scores[1]>gs.scores[0])){endGame();return;}
-      addGameLog(`━━ 第${gs.inning}局下半 ━━`,'sys');
     }else{
       if(Math.abs(gs.scores[0]-gs.scores[1])>=limit||(gs.inning>=9&&gs.scores[0]!==gs.scores[1])){endGame();return;}
       gs.inning++;
       gs.half='top';
-      addGameLog(`━━ 第${gs.inning}局上半 ━━`,'sys');
     }
     if(seasonGame&&gs.inning>=10){
       const top=gs.half==='top',batters=getOffenseBatters(top);
@@ -1330,23 +1289,25 @@ function simNext(action='auto'){
   document.getElementById('gs-inn').textContent=gs.inning+'局'+(gs.half==='top'?'上':'下');
   updateGameUI();
 }
+// 每個半局一組，最新的在最上面。我方打擊分綠紅，對方只標出上壘。
 function addGameLog(txt,cls){
-  if(gs&&cls!=='sys'){
-    gs.lastPlay={title:txt,cls};
-    // 顏色看對我方好不好：進攻上壘、防守抓到出局是綠色
-    document.getElementById('gs-last-text').textContent=txt;
-    document.getElementById('gs-last').className='gs-last '+((gs.half==='top')===(cls!=='out')?'good':'bad');
-  }
+  if(cls!=='sys')gs.lastPlay={title:txt,cls};
   const log=document.getElementById('gs-log');
-  const mid=document.getElementById('gs-mid');
-  const el=document.createElement('div');
-  el.className='gl-e gl-'+cls;
-  el.textContent=txt;
-  log.appendChild(el);
-  requestAnimationFrame(()=>{
-    if(mid)mid.scrollTop=mid.scrollHeight;
-    log.scrollTop=log.scrollHeight;
-  });
+  const half=gs.inning+' 局'+(gs.half==='top'?'上':'下');
+  if(gs.logHalf!==half){
+    gs.logHalf=half;
+    const group=document.createElement('section');
+    const title=document.createElement('h4');
+    title.textContent=half;
+    gs.logList=document.createElement('div');
+    group.append(title,gs.logList);
+    log.prepend(group);
+  }
+  const row=document.createElement('div');
+  row.className='gl-e gl-'+cls+(gs.half==='top'?' mine':'');
+  row.textContent=txt.replace(/\s*\[[^\]]*\]/g,'');
+  gs.logList.prepend(row);
+  document.getElementById('gs-mid').scrollTop=0;
 }
 // 「快速」不中斷。「關鍵」每半局最多提示一次，使用者也能隨時手動開戰術。
 function setGameControls(disabled){
@@ -1363,6 +1324,7 @@ function stopSimulation(){
 let revealStep=null;
 function hideReveal(){
   revealStep=null;
+  holdDuel=false;
   document.getElementById('gs-reveal').hidden=true;
   document.getElementById('game-screen').classList.remove('revealing');
 }
@@ -1372,7 +1334,7 @@ function playKeyMoment(action){
   const box=document.getElementById('gs-reveal');
   const show=(cls,lines)=>{
     box.className=cls;
-    document.getElementById('gs-reveal-text').replaceChildren(...lines.filter(([,text])=>text).map(([name,text])=>{
+    box.replaceChildren(...lines.filter(([,text])=>text).map(([name,text])=>{
       const el=document.createElement('span');
       el.className=name;el.textContent=text;
       return el;
@@ -1389,14 +1351,13 @@ function playKeyMoment(action){
     simTimer=setInterval(revealStep,ms);
   };
   setGameControls(true);
-  const duel=[getCurBatter(top),getCurPitcher(top)];
-  renderVersus('gs-reveal-versus',...duel,top);
   show('',[['rv-dots','•••']]);
   wait(1100,()=>{
+    holdDuel=true;
     simNext(action);
-    const {name,title,cls,scored,batter,pitcher}=game.lastPlay;
+    renderScoreboard();
+    const {name,title,cls,scored}=game.lastPlay;
     const switched=game.done||(game.half==='top')!==top;
-    renderVersus('gs-reveal-versus',batter||duel[0],pitcher||duel[1],top,!switched);
     // 顏色看對我方好不好：進攻上壘或得分、防守抓到出局
     const good=top?cls!=='out'||scored>0:cls==='out'&&!scored;
     show('done '+(good?'good':'bad'),[['rv-sub',name&&cleanName(name)],['rv-title',title],
@@ -1404,6 +1365,7 @@ function playKeyMoment(action){
     wait(2200,()=>{
       hideReveal();
       if(game.done)return;
+      updateGameUI();
       setGameControls(false);
       simAuto(true,true);
     });
@@ -1475,18 +1437,11 @@ function renderTactics(group=''){
   const top=gs.half==='top';
   const current=gs.decision;
   const header=document.getElementById('gs-tactic-title');
-  const context=document.getElementById('gs-tactic-context');
   const options=document.getElementById('gs-options');
   const sheet=document.getElementById('gs-tactics');
   sheet.hidden=false;
-  sheet.className='gs-tactics'+(current.resume?' key':'');
-  if(current.resume)renderVersus('gs-tactic-versus',getCurBatter(top),getCurPitcher(top),top);
-  else document.getElementById('gs-tactic-versus').hidden=true;
   header.textContent=group==='pinch'?'選擇代打':group==='pinchrun'?'選擇代跑':group==='relieve'?'選擇接替投手':
     (current.resume?'關鍵時刻 · ':'')+(top?'我方進攻':'我方防守');
-  const bases=['一','二','三'].filter((_,i)=>gs.bases[i]).join('、');
-  context.textContent=`${gs.inning} 局${top?'上':'下'}　${gs.scores.join(' : ')}　${gs.outs} 出局　${bases?bases+'壘有人':'壘上無人'}`;
-  document.getElementById('gs-duel').textContent=cleanName(getCurPitcher(top).name)+' 投球　對　'+cleanName(getCurBatter(top).name)+' 打擊';
   options.innerHTML='';
   const add=(title,hint,fn)=>{
     const button=document.createElement('button');
