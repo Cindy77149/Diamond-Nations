@@ -1731,3 +1731,24 @@ test('a journey win leads to the next team, a loss to a rematch',()=>{
     closeGame();
   `);
 });
+
+test('the match view shows who is on base and survives leaving during a reveal',()=>{
+  matchCase(`
+    startGame(opp);
+    assert.equal(el('gs-last-text').textContent,'比賽開始');
+    gs.bases=[{name:'Vladimir Guerrero Jr. [2026]'},{name:'彭政閔 [2013 傳奇]'},null];updateGameUI();
+    assert.equal(el('base1').textContent,'Guerrero');assert.equal(el('base2').textContent,'彭政閔');
+    assert.equal(el('base3').textContent,'');
+    assert(matchFigure({name:'澳洲 3番'},'batter').includes('flag-figure'));
+    el('gs-leave').hidden=true;
+    gs.inning=7;gs.scores=[1,1];gs.myPitchers[0].faced=1;
+    pickPlayAdvanced=()=>'k';attemptSteal=()=>false;
+    simAuto(true);tick();assert(gs.decision);
+    el('gs-tactic-close').onclick();
+    leaveGame();assert.equal(timers.size,0);assert.equal(gs.outs,0);
+    stayInGame();assert.equal(timers.size,1);
+    tick();assert.equal(gs.outs,1,'the held at-bat is still played');
+    assert.equal(el('gs-last-text').textContent.includes('三振'),true);
+    closeGame();assert.equal(timers.size,0);
+  `);
+});

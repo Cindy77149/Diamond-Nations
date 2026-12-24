@@ -533,11 +533,15 @@ function startGame(opp){
   }
   const n=getNationConfig(myNation);
   const myFlag=n?n.flag:'tw';
-  document.getElementById('gs-my-flag').innerHTML=flagIcon(myFlag,{width:30});
-  document.getElementById('gs-opp-flag').innerHTML=flagIcon(opp.flag,{width:30});
-  document.getElementById('gs-opp-nm').textContent=opp.name;
+  document.getElementById('gs-my-flag').innerHTML=flagIcon(myFlag,{width:26});
+  document.getElementById('gs-opp-flag').innerHTML=flagIcon(opp.flag,{width:26});
+  document.getElementById('gs-my-nm').textContent=n?n.name:'我的球隊';
+  document.getElementById('gs-opp-nm').textContent=opp.name.replace(/ \d{4}$/,'');
   ['gs-s1','gs-s2'].forEach(id=>document.getElementById(id).textContent='0');
-  document.getElementById('gs-inn').textContent='第 1 局上';
+  document.getElementById('gs-inn').textContent='1局上';
+  document.getElementById('gs-last-text').textContent='比賽開始';
+  document.getElementById('gs-last').className='gs-last';
+  toggleGameLog(false);
   document.getElementById('gs-log').innerHTML='';
 
   document.getElementById('game-result').classList.remove('show');
@@ -654,14 +658,9 @@ function startGame(opp){
     oppPitchers,oppPitIdx:0,
     lineScore:[[],[]], // 每局得分：[我方, 對方]；沒打的半局留空
     stats:{myH:0,myHR:0,myK:0,myBB:0,oppH:0,oppHR:0,oppK:0,oppBB:0}};
-  document.getElementById('gs-title').textContent='vs '+opp.name;
   document.getElementById('game-screen').classList.add('show');
   hideTactics();
   setGameControls(false);
-  addGameLog(matchNationLabel(n),'sys');
-  const comboText=teamCombos().filter(c=>c.active).map(c=>c.name+' '+comboEffectText(c.effect)).join(' · ');
-  if(comboText)addGameLog('組合加成：'+comboText+(gs.comboFx.raw>COMBO_CAP?'（合計上限 +'+COMBO_CAP+'%）':''),'sys');
-  addGameLog(`比賽開始！我方打線${myBatOvr} / 先發投手${displayMyPitOvr}  vs  對手打線${oppBatOvr} / 先發投手${displayOppPitOvr}`,'sys');
   updateGameUI();
 }
 function getCurPitcher(isTop){return isTop?(gs.oppPitchers[gs.oppPitIdx]||gs.oppPitchers[0]):(gs.myPitchers[gs.myPitIdx]||gs.myPitchers[0]);}
@@ -686,7 +685,7 @@ function buildBatterProfile({name,pos='',ovr=72,player=null,slotIndex=0,boost=0}
     const speed=boostAbility(getAbilityValue(player,3)||ovr,boost);
     const mental=boostAbility(getAbilityValue(player,5)||ovr,boost);
     return {
-      name,pos,ovr,cardId:getPlayerKey(player),year:player.year,skills:playerSkills(player),
+      name,pos,ovr,card:player,cardId:getPlayerKey(player),year:player.year,skills:playerSkills(player),
       contact,power,eye,speed,mental,
       atBatOvr:clampRating(ovr*.58+contact*.2+power*.08+eye*.08+mental*.06),
       ab:0,h:0,hr:0,rbi:0,
@@ -722,7 +721,7 @@ function buildPitcherProfile({name,ovr=75,type='SP',player=null,boost=0}){
   const endurance=player?(getAbilityValue(player,3)||ovr):clampRating(ovr);
   const mental=player?boostAbility(getAbilityValue(player,4)||ovr,boost):clampRating(ovr);
   return {
-    name,ovr,stamina:100,type,cardId:player?getPlayerKey(player):null,faced:0,year:player?.year,skills:playerSkills(player),
+    name,ovr,stamina:100,type,card:player,cardId:player?getPlayerKey(player):null,faced:0,year:player?.year,skills:playerSkills(player),
     stuff,control,breakBall,endurance,mental,
   };
 }
@@ -826,48 +825,66 @@ function buildOpponentTeamFromYear(opp){
     pitchers,
   };
 }
+// 比賽用的球員圖：保留玩家的外觀設定，姿勢固定為打擊或投球。沒有球員卡的對手放國旗。
+// 壘包旁空間小，外文名字只留姓
+function runnerName(name){
+  const words=cleanName(name).split(' ').filter(w=>!/^(jr|sr|i{2,3})\.?$/i.test(w));
+  return /[a-z]/i.test(words.join(''))?words.at(-1):cleanName(name);
+}
+function matchFigure(profile,role){
+  const card=profile?.card;
+  if(card)return buildPlayerPortraitHTML(card,{compact:true,lookOverride:{...getPlayerLook(card),pose:role}});
+  return `<div class="flag-figure">${flagIcon(gs.opp.flag,{width:120})}</div>`;
+}
+function setMatchFigure(id,profile,role){
+  const box=document.getElementById(id);
+  const key=role+'|'+(profile?.cardId||profile?.name);
+  if(box.figKey===key)return;
+  box.figKey=key;
+  box.innerHTML=matchFigure(profile,role);
+}
+function fillTag(id,mine,lines){
+  const tag=document.getElementById(id);
+  tag.className='gs-tag'+(mine?' mine':'');
+  tag.replaceChildren(...lines.map((text,i)=>{
+    const el=document.createElement(i?'span':'b');
+    el.textContent=text;
+    return el;
+  }));
+}
+const outDots=outs=>[0,1,2].map(i=>`<u${i<outs?' class="on"':''}></u>`).join('');
+const batterLine=b=>b.ab+'打 '+b.h+'安'+(b.hr?' '+b.hr+'轟':'');
+const staminaLine=p=>'體力 '+Math.max(0,Math.round(p.stamina))+'%';
 function updateGameUI(){
   const isTop=gs.half==='top';
   const pitcher=getCurPitcher(isTop);
   const batter=getCurBatter(isTop);
-  [['base1',0],['base2',1],['base3',2]].forEach(([id,i])=>{
+  ['base1','base2','base3'].forEach((id,i)=>{
     const el=document.getElementById(id);
-    if(el){
-      el.style.background=gs.bases[i]?'#bdf469':'#1e3152';
-      el.style.boxShadow=gs.bases[i]?'0 0 8px rgba(189,244,105,.55)':'';
-    }
+    el.className='gs-base'+(gs.bases[i]?' on':'');
+    el.textContent=gs.bases[i]?runnerName(gs.bases[i].name):'';
   });
-  [['out1',0],['out2',1],['out3',2]].forEach(([id,i])=>{
-    const el=document.getElementById(id);
-    if(el){
-      el.style.background=i<gs.outs?'#f06070':'#1e3152';
-      el.style.boxShadow=i<gs.outs?'0 0 6px rgba(240,96,112,.5)':'';
-    }
-  });
-  const pNm=document.getElementById('gs-pitcher-name');
-  if(pNm)pNm.textContent=pitcher.name;
-  const stam=Math.max(0,Math.round(pitcher.stamina));
-  const pct=document.getElementById('gs-stamina-pct');
-  if(pct)pct.textContent=stam+'%';
-  const bar=document.getElementById('gs-stamina-bar');
-  if(bar){
-    bar.style.width=stam+'%';
-    bar.style.background=stam>60?'#bdf469':stam>30?'#f5ca52':'#f06070';
-  }
-  const bNm=document.getElementById('gs-batter-name');
-  if(bNm)bNm.textContent=batter.name;
-  const bSt=document.getElementById('gs-batter-stat');
-  if(bSt)bSt.textContent=batter.ab+'打 '+batter.h+'安 '+batter.hr+'轟';
-  const myNow=document.getElementById('gs-my-now');
-  const oppNow=document.getElementById('gs-opp-now');
-  if(isTop){
-    if(myNow)myNow.textContent='打者 '+batter.name;
-    if(oppNow)oppNow.textContent='投手 '+pitcher.name;
-  }else{
-    if(myNow)myNow.textContent='投手 '+pitcher.name;
-    if(oppNow)oppNow.textContent='打者 '+batter.name;
-  }
+  document.getElementById('gs-outs').innerHTML=outDots(gs.outs)+'<span>出局</span>';
+  setMatchFigure('gs-pitcher-fig',pitcher,'pitcher');
+  setMatchFigure('gs-batter-fig',batter,'batter');
+  fillTag('gs-pitcher-tag',!isTop,[cleanName(pitcher.name),'OVR '+pitcher.ovr,staminaLine(pitcher)]);
+  fillTag('gs-batter-tag',isTop,[cleanName(batter.name),'OVR '+batter.atBatOvr,batterLine(batter)]);
   updateFormula();
+}
+// 關鍵時刻的對決畫面：打者在左、投手在右，綠色是我方。
+function renderVersus(id,batter,pitcher,top,state=true){
+  const side=(p,role,mine,ovr,line)=>`<div class="vs-card${mine?' mine':''}"><div class="vs-fig">${matchFigure(p,role)}</div>
+    <b>${cleanName(p.name)}</b><strong>${ovr}</strong><small>${line}</small></div>`;
+  const box=document.getElementById(id);
+  box.hidden=false;
+  box.innerHTML=(state?`<div class="vs-state">${outDots(gs.outs)}<span class="vs-bases">${[0,1,2].map(i=>`<s${gs.bases[i]?' class="on"':''}></s>`).join('')}</span></div>`:'')+
+    `<div class="vs-stage"><div class="vs-cards">${side(batter,'batter',top,batter.atBatOvr,batterLine(batter))}${side(pitcher,'pitcher',!top,pitcher.ovr,staminaLine(pitcher))}<i>VS</i></div></div>`;
+}
+function toggleGameLog(open=document.getElementById('gs-mid').hidden){
+  const mid=document.getElementById('gs-mid');
+  mid.hidden=!open;
+  document.getElementById('gs-last').setAttribute('aria-expanded',String(open));
+  if(open)mid.scrollTop=mid.scrollHeight;
 }
 function calcMatchSig(){
   const isTop=gs.half==='top';
@@ -900,18 +917,13 @@ function calcMatchSig(){
 }
 function updateFormula(){
   const duel=calcMatchSig();
-  const {batOvr,pitOvr}=duel;
   const odds=playProbabilities('auto',duel);
   const hitRate=Math.round((odds.hr+odds.h3+odds.h2+odds.h1)*100);
   const hrRate=Math.round(odds.hr*100);
   const kRate=Math.round(odds.k*100);
   const f=document.getElementById('gs-formula');
   if(!f)return;
-  const diff=batOvr-pitOvr;
-  const adv=diff>0?`<span style="color:#4adb6a;font-size:11.5px">▲${diff}</span>`
-    :diff<0?`<span style="color:#f06070;font-size:11.5px">▼${Math.abs(diff)}</span>`
-    :`<span style="color:#d4a017;font-size:11.5px">均衡</span>`;
-  f.innerHTML=`<div class="gf-i"><div class="gf-l">投手OVR</div><div class="gf-v" style="color:#e05060">${pitOvr}</div></div><div class="gf-s">vs</div><div class="gf-i"><div class="gf-l">打者OVR</div><div class="gf-v" style="color:#d4a017">${batOvr}</div></div><div class="gf-s">${adv}</div><div class="gf-i"><div class="gf-l">安打率</div><div class="gf-v" style="color:#6adb6a">${hitRate}%</div></div><div class="gf-s">|</div><div class="gf-i"><div class="gf-l">HR率</div><div class="gf-v" style="color:#f0c030">${hrRate}%</div></div><div class="gf-s">|</div><div class="gf-i"><div class="gf-l">三振率</div><div class="gf-v" style="color:#cc88ff">${kRate}%</div></div>`;
+  f.innerHTML=[['安打',hitRate],['全壘打',hrRate],['三振',kRate]].map(([label,rate])=>`<div><b>${rate}%</b>${label}</div>`).join('');
 }
 function getOffenseBench(isTop){return isTop?gs.myBench:gs.oppBench;}
 function getOffenseBatters(isTop){return isTop?gs.myBatters:gs.oppBatters;}
@@ -1275,7 +1287,7 @@ function simNext(action='auto'){
   if(scored>0)logTxt+=`・${scored}分得分！`;
   if(hustle.length)logTxt+=`（${hustle.map(cleanName).join('、')} 多跑一壘得分）`;
   addGameLog(logTxt,t==='hr'?'hr':isOut?'out':'hit');
-  gs.lastPlay={name:batter.name,title:TXTS[t],cls:gs.lastPlay.cls,scored};
+  gs.lastPlay={name:batter.name,title:TXTS[t],cls:gs.lastPlay.cls,scored,batter,pitcher};
   document.getElementById('gs-s1').textContent=gs.scores[0];
   document.getElementById('gs-s2').textContent=gs.scores[1];
   const seasonGame=gs.opp._challengeType==='wbc';
@@ -1315,13 +1327,18 @@ function simNext(action='auto'){
       addGameLog('突破僵局 · '+runner.name+' 從二壘起跑','sys');
     }
   }
-  document.getElementById('gs-inn').textContent='第'+gs.inning+'局'+(gs.half==='top'?'上':'下');
+  document.getElementById('gs-inn').textContent=gs.inning+'局'+(gs.half==='top'?'上':'下');
   updateGameUI();
 }
 function addGameLog(txt,cls){
-  if(gs&&cls!=='sys')gs.lastPlay={title:txt,cls};
+  if(gs&&cls!=='sys'){
+    gs.lastPlay={title:txt,cls};
+    // 顏色看對我方好不好：進攻上壘、防守抓到出局是綠色
+    document.getElementById('gs-last-text').textContent=txt;
+    document.getElementById('gs-last').className='gs-last '+((gs.half==='top')===(cls!=='out')?'good':'bad');
+  }
   const log=document.getElementById('gs-log');
-  const mid=document.querySelector('.gs-mid');
+  const mid=document.getElementById('gs-mid');
   const el=document.createElement('div');
   el.className='gl-e gl-'+cls;
   el.textContent=txt;
@@ -1347,6 +1364,7 @@ let revealStep=null;
 function hideReveal(){
   revealStep=null;
   document.getElementById('gs-reveal').hidden=true;
+  document.getElementById('game-screen').classList.remove('revealing');
 }
 function playKeyMoment(action){
   const game=gs;
@@ -1354,12 +1372,13 @@ function playKeyMoment(action){
   const box=document.getElementById('gs-reveal');
   const show=(cls,lines)=>{
     box.className=cls;
-    box.replaceChildren(...lines.filter(([,text])=>text).map(([name,text])=>{
+    document.getElementById('gs-reveal-text').replaceChildren(...lines.filter(([,text])=>text).map(([name,text])=>{
       const el=document.createElement('span');
       el.className=name;el.textContent=text;
       return el;
     }));
     box.hidden=false;
+    document.getElementById('game-screen').classList.add('revealing');
   };
   const wait=(ms,next)=>{
     revealStep=()=>{
@@ -1370,14 +1389,18 @@ function playKeyMoment(action){
     simTimer=setInterval(revealStep,ms);
   };
   setGameControls(true);
-  show('',[['rv-name',cleanName(getCurBatter(top).name)],['rv-sub','對　'+cleanName(getCurPitcher(top).name)],['rv-dots','•••']]);
+  const duel=[getCurBatter(top),getCurPitcher(top)];
+  renderVersus('gs-reveal-versus',...duel,top);
+  show('',[['rv-dots','•••']]);
   wait(1100,()=>{
     simNext(action);
-    const {name,title,cls,scored}=game.lastPlay;
+    const {name,title,cls,scored,batter,pitcher}=game.lastPlay;
+    const switched=game.done||(game.half==='top')!==top;
+    renderVersus('gs-reveal-versus',batter||duel[0],pitcher||duel[1],top,!switched);
     // 顏色看對我方好不好：進攻上壘或得分、防守抓到出局
     const good=top?cls!=='out'||scored>0:cls==='out'&&!scored;
-    show('done '+(good?'good':'bad')+(game.done?' over':''),[['rv-sub',name&&cleanName(name)],['rv-title',title],
-      ['rv-run',scored>0?'+'+scored+' 分':''],['rv-sub',!game.done&&(game.half==='top')!==top?'攻守交換':''],['rv-score',game.done?game.scores.join(' : '):'']]);
+    show('done '+(good?'good':'bad'),[['rv-sub',name&&cleanName(name)],['rv-title',title],
+      ['rv-run',scored>0?'+'+scored+' 分':''],['rv-sub',game.done?'比賽結束':switched?'攻守交換':'']]);
     wait(2200,()=>{
       hideReveal();
       if(game.done)return;
@@ -1456,6 +1479,9 @@ function renderTactics(group=''){
   const options=document.getElementById('gs-options');
   const sheet=document.getElementById('gs-tactics');
   sheet.hidden=false;
+  sheet.className='gs-tactics'+(current.resume?' key':'');
+  if(current.resume)renderVersus('gs-tactic-versus',getCurBatter(top),getCurPitcher(top),top);
+  else document.getElementById('gs-tactic-versus').hidden=true;
   header.textContent=group==='pinch'?'選擇代打':group==='pinchrun'?'選擇代跑':group==='relieve'?'選擇接替投手':
     (current.resume?'關鍵時刻 · ':'')+(top?'我方進攻':'我方防守');
   const bases=['一','二','三'].filter((_,i)=>gs.bases[i]).join('、');
@@ -1801,7 +1827,8 @@ function stayInGame(){
   document.getElementById('gs-leave').hidden=true;
   const resume=leaveResume;
   leaveResume=null;
-  if(resume)simAuto(resume.keyOnly,resume.slow);
+  if(revealStep)simTimer=setInterval(revealStep,900); // 揭曉到一半：接著揭曉，不跳過這個打席
+  else if(resume)simAuto(resume.keyOnly,resume.slow);
 }
 function confirmLeave(){
   const game=gs;
@@ -1836,30 +1863,6 @@ function closeGame(){
   document.getElementById('gs-s1').textContent='0';
   document.getElementById('gs-s2').textContent='0';
   document.getElementById('gs-inn').textContent='準備中';
-  document.getElementById('gs-my-now').textContent='—';
-  document.getElementById('gs-opp-now').textContent='—';
-  document.getElementById('gs-pitcher-name').textContent='—';
-  document.getElementById('gs-batter-name').textContent='—';
-  document.getElementById('gs-batter-stat').textContent='—';
-  document.getElementById('gs-stamina-pct').textContent='100%';
-  document.getElementById('gs-stamina-bar').style.width='100%';
-  document.getElementById('gs-stamina-bar').style.background='#4adb6a';
-  document.getElementById('gs-formula').innerHTML='';
-  [['base1',0],['base2',1],['base3',2]].forEach(([id])=>{
-    const el=document.getElementById(id);
-    if(el){
-      el.style.background='#1a4a2a';
-      el.style.boxShadow='';
-    }
-  });
-  [['out1',0],['out2',1],['out3',2]].forEach(([id])=>{
-    const el=document.getElementById(id);
-    if(el){
-      el.style.background='#1a4a2a';
-      el.style.boxShadow='';
-    }
-  });
-
   document.getElementById('game-screen').classList.remove('show');
 }
 function resetGame(){
