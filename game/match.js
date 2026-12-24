@@ -1275,6 +1275,7 @@ function simNext(action='auto'){
   if(scored>0)logTxt+=`・${scored}分得分！`;
   if(hustle.length)logTxt+=`（${hustle.map(cleanName).join('、')} 多跑一壘得分）`;
   addGameLog(logTxt,t==='hr'?'hr':isOut?'out':'hit');
+  gs.lastPlay={name:batter.name,title:TXTS[t],cls:gs.lastPlay.cls,scored};
   document.getElementById('gs-s1').textContent=gs.scores[0];
   document.getElementById('gs-s2').textContent=gs.scores[1];
   const seasonGame=gs.opp._challengeType==='wbc';
@@ -1318,6 +1319,7 @@ function simNext(action='auto'){
   updateGameUI();
 }
 function addGameLog(txt,cls){
+  if(gs&&cls!=='sys')gs.lastPlay={title:txt,cls};
   const log=document.getElementById('gs-log');
   const mid=document.querySelector('.gs-mid');
   const el=document.createElement('div');
@@ -1339,6 +1341,50 @@ function setGameControls(disabled){
 function stopSimulation(){
   if(simTimer!==null)clearInterval(simTimer);
   simTimer=null;
+}
+// 關鍵打席：先看到對決，停一下再揭曉結果，然後用慢一點的速度打完這半局。
+let revealStep=null;
+function hideReveal(){
+  revealStep=null;
+  document.getElementById('gs-reveal').hidden=true;
+}
+function playKeyMoment(action){
+  const game=gs;
+  const top=gs.half==='top';
+  const box=document.getElementById('gs-reveal');
+  const show=(cls,lines)=>{
+    box.className=cls;
+    box.replaceChildren(...lines.filter(([,text])=>text).map(([name,text])=>{
+      const el=document.createElement('span');
+      el.className=name;el.textContent=text;
+      return el;
+    }));
+    box.hidden=false;
+  };
+  const wait=(ms,next)=>{
+    revealStep=()=>{
+      stopSimulation();
+      revealStep=null;
+      if(gs===game)next();
+    };
+    simTimer=setInterval(revealStep,ms);
+  };
+  setGameControls(true);
+  show('',[['rv-name',cleanName(getCurBatter(top).name)],['rv-sub','對　'+cleanName(getCurPitcher(top).name)],['rv-dots','•••']]);
+  wait(1100,()=>{
+    simNext(action);
+    const {name,title,cls,scored}=game.lastPlay;
+    // 顏色看對我方好不好：進攻上壘或得分、防守抓到出局
+    const good=top?cls!=='out'||scored>0:cls==='out'&&!scored;
+    show('done '+(good?'good':'bad')+(game.done?' over':''),[['rv-sub',name&&cleanName(name)],['rv-title',title],
+      ['rv-run',scored>0?'+'+scored+' 分':''],['rv-sub',!game.done&&(game.half==='top')!==top?'攻守交換':''],['rv-score',game.done?game.scores.join(' : '):'']]);
+    wait(2200,()=>{
+      hideReveal();
+      if(game.done)return;
+      setGameControls(false);
+      simAuto(true,true);
+    });
+  });
 }
 function hideTactics(){
   const sheet=document.getElementById('gs-tactics');
@@ -1442,14 +1488,14 @@ function renderTactics(group=''){
     });
   }
   const cancel=document.getElementById('gs-tactic-close');
-  cancel.textContent=group?'返回戰術':current.resume?'交給教練，繼續模擬':'返回比賽';
+  cancel.textContent=group?'返回戰術':current.resume?'交給教練':'返回比賽';
   cancel.onclick=()=>{
     if(gs?.decision!==current)return;
     if(group){renderTactics();return;}
     if(current.resume)gs.lastDecision=gs.inning+gs.half;
     hideTactics();
-    setGameControls(false);
-    if(current.resume)simAuto(true);
+    if(current.resume)playKeyMoment('auto');
+    else setGameControls(false);
   };
   options.scrollTop=0;
   options.querySelector('button')?.focus?.();
@@ -1483,21 +1529,24 @@ function chooseTactic(action,index){
   hideTactics();
   setGameControls(false);
   addGameLog('戰術 · '+selection.label,'sys');
-  simNext(action);
-  if(resume&&!gs.done)simAuto(true);
+  if(resume)playKeyMoment(action);
+  else simNext(action);
 }
-let simKeyOnly=false;
-function simAuto(keyOnly=false){
+let simKeyOnly=false,simSlow=false;
+function simAuto(keyOnly=false,slow=false){
   if(!gs||gs.done||gs.decision||simTimer!==null)return;
   simKeyOnly=keyOnly;
+  simSlow=slow;
   setGameControls(true);
   const game=gs;
+  const half=game.inning+game.half;
   const tick=()=>{
     if(gs!==game||game.done||game.decision||simTimer!==timer)return;
+    if(slow&&game.inning+game.half!==half){stopSimulation();simAuto(keyOnly);return;}
     if(keyOnly&&keySituation()){openTactics(true);return;}
     simNext();
   };
-  const timer=setInterval(tick,keyOnly?100:60);
+  const timer=setInterval(tick,slow?700:keyOnly?100:60);
   simTimer=timer;
 }
 function awardMatchXP(win){
@@ -1740,7 +1789,7 @@ function leaveGame(){
   if(!gs||gs.done||![...gs.myPitchers,...gs.oppPitchers].some(p=>p.faced>0)){closeGame();return;}
   const sheet=document.getElementById('gs-leave');
   if(!sheet.hidden)return;
-  leaveResume=simTimer===null?null:{keyOnly:simKeyOnly};
+  leaveResume=simTimer===null?null:{keyOnly:simKeyOnly,slow:simSlow};
   stopSimulation();
   document.getElementById('gs-leave-text').textContent=
     (gs.opp._challengeType==='wbc'?'現在離開算 0:9 落敗'+(gs.opp.stage?'，本屆就此結束。':'。'):'這場不算成績，也沒有獎勵。')+
@@ -1752,7 +1801,7 @@ function stayInGame(){
   document.getElementById('gs-leave').hidden=true;
   const resume=leaveResume;
   leaveResume=null;
-  if(resume)simAuto(resume.keyOnly);
+  if(resume)simAuto(resume.keyOnly,resume.slow);
 }
 function confirmLeave(){
   const game=gs;
@@ -1769,6 +1818,7 @@ function confirmLeave(){
   else showSaveToast('中途離開，0:9 落敗'+(prize?' · 賽季獎金 +'+prize+' 寶石':''));
 }
 function closeGame(){
+  hideReveal();
   document.getElementById('gs-leave').hidden=true;
   leaveResume=null;
   hideTactics();

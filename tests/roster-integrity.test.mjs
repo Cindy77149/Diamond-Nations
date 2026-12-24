@@ -370,13 +370,22 @@ test('key simulation pauses once per half, resumes and cleans up on exit and rem
     assert(!el('gs-tactics').hidden);assert(el('gb-next').disabled);
     simNext();assert.equal(gs.outs,0);
     el('gs-options').children[0].onclick();
-    assert.equal(gs.outs,1);assert.equal(timers.size,1);
+    assert(!el('gs-reveal').hidden);assert.equal(gs.outs,0,'the result waits');assert.equal(timers.size,1);
+    tick();assert.equal(gs.outs,1);assert(!el('gs-reveal').hidden);assert.equal(timers.size,1);
+    assert.equal(gs.lastPlay.cls,'out');
+    revealStep();assert(el('gs-reveal').hidden);assert.equal(simSlow,true);assert.equal(timers.size,1);
     tick();assert.equal(gs.outs,2);assert(!gs.decision);
+    tick();assert.equal(gs.half,'bottom');tick();assert.equal(simSlow,false,'back to normal speed next half');
+    if(gs.decision)el('gs-tactic-close').onclick();
     closeGame();assert.equal(timers.size,0);assert(el('gs-tactics').hidden);
     startGame(opp);gs.inning=9;gs.half='bottom';gs.outs=2;gs.scores=[1,0];
     simAuto();tick();assert(gs.done);assert.equal(timers.size,0);
     resetGame();assert.equal(gs.inning,1);assert(!gs.decision);
     assert(!el('gb-manage').disabled);
+    gs.inning=9;gs.half='bottom';gs.outs=2;gs.scores=[1,0];gs.bases[1]=gs.oppBatters[0];
+    simAuto(true);tick();el('gs-tactic-close').onclick();tick();
+    if(gs.done){assert(!el('gs-reveal').hidden,'the last out is shown before the result');tick();assert(el('gs-reveal').hidden);}
+    closeGame();assert.equal(timers.size,0);assert(el('gs-reveal').hidden);
   `);
 });
 
