@@ -285,8 +285,16 @@ function renderMatchStaff(){
   const tired=[...rotation,...getActiveBullpen()].filter(p=>p&&p!==starter.player&&pitcherFatigue(p)>0)
     .sort((a,b)=>pitcherFatigue(b)-pitcherFatigue(a));
   if(tired.length){
-    const row=document.createElement('div');row.className='ms-tired';
-    row.textContent='疲勞中（剩餘體力）：'+tired.slice(0,4).map(p=>cardLabel(p)+' '+(100-pitcherFatigue(p))).join('、')+(tired.length>4?' 等 '+tired.length+' 人':'');
+    const row=document.createElement('details');row.className='ms-tired';
+    const count=document.createElement('summary');count.textContent=tired.length+' 名投手疲勞';
+    row.appendChild(count);
+    for(const p of tired){
+      const line=document.createElement('div');
+      const who=document.createElement('span');who.textContent=cardLabel(p);
+      const left=document.createElement('b');left.textContent='體力 '+(100-pitcherFatigue(p));
+      line.append(who,left);
+      row.appendChild(line);
+    }
     box.appendChild(row);
   }
 }
@@ -307,13 +315,14 @@ function dynastyOpponents(){
 // 模擬結果：我方戰力高 6 左右時勝率約五到七成。挑還沒贏過、又打得贏的隊伍裡最強的；
 // 全部贏過後改挑還沒滿 3 星的。fair=false 代表剩下的都比較難，給最弱的一隊。
 const FAIR_EDGE=6;
+let lastBeatenFlag=null; // 剛贏過的國家先不連續推薦
 function suggestJourney(teams,mine){
   const fresh=teams.filter(t=>!getJourneyStars(t));
   const rows=(fresh.length?fresh:teams.filter(t=>getJourneyStars(t)<3))
     .map(opp=>({opp,power:getOpponentMatchPreviewRatings(opp).overall}))
     .sort((a,b)=>a.power-b.power);
   const fair=rows.filter(row=>mine-row.power>=FAIR_EDGE);
-  return rows.length?{...(fair.at(-1)||rows[0]),fair:fair.length>0}:null;
+  return rows.length?{...(fair.findLast(row=>row.opp.flag!==lastBeatenFlag)||fair.at(-1)||rows[0]),fair:fair.length>0}:null;
 }
 function suggestedCardHTML(pick){
   if(!pick)return '';
@@ -332,7 +341,7 @@ function renderMatchSetup(){
   const n=getNationConfig(myNation);
   const summary=document.getElementById('match-effects');
   const comboTotal=comboEffects().total;
-  if(summary)summary.textContent=n?n.name+' · '+matchNationLabel(n)+(comboTotal?' · 組合 +'+comboTotal+'%':'')+'　打線 '+myPreview.batOvr+' ／ 先發 '+myPreview.pitOvr:'';
+  if(summary)summary.textContent=n?matchNationLabel(n)+(comboTotal?' · 組合 +'+comboTotal+'%':'')+'　打線 '+myPreview.batOvr+'／先發 '+myPreview.pitOvr:'';
   document.getElementById('match-mode-grid')?.classList.toggle('collapsed',!!selMatchMode);
   const journeyTeams=journeyOpponents();
   const hints={
@@ -367,7 +376,7 @@ function renderMatchSetup(){
               <div class="jec-champ">${champTeam?flagIcon(champTeam.flag,{width:24}):uiIcon('trophy',{className:'trophy-icon'})}</div>
             </div>
             <div class="jec-body">
-              <div class="jec-label">${era.label}</div>
+              <div class="jec-label">${era.label.replace(/^\d{4}\s*/,'')}</div>
               <div class="jec-prog-row">
                 <div class="jec-prog-bar"><div class="jec-prog-fill" style="width:${pct}%"></div></div>
                 <div class="jec-prog-txt">${cleared}/${total} 隊</div>
@@ -1577,8 +1586,10 @@ function matchMvp(){
 function inningsPitched(outs=0){return Math.floor(outs/3)+'.'+outs%3;}
 function statTable(caption,head,rows){
   const table=document.createElement('table');
-  const title=document.createElement('caption');title.textContent=caption;
-  table.append(title);
+  if(caption){
+    const title=document.createElement('caption');title.textContent=caption;
+    table.append(title);
+  }
   for(const [i,cells] of [head,...rows].entries()){
     const tr=document.createElement('tr');
     cells.forEach((value,c)=>{
@@ -1599,8 +1610,8 @@ function renderLineScore(){
   const innings=Array.from({length:Math.max(9,played)},(_,i)=>i);
   const row=(name,side,hits)=>[name,
     ...innings.map(i=>gs.lineScore[side][i]??(side===1&&i===played-1?'X':'–')),gs.scores[side],hits];
-  box.replaceChildren(statTable('每局比分',['',...innings.map(i=>i+1),'分','安'],[
-    row('我方',0,gs.stats.myH),row(gs.opp.name.replace(/ \d{4}$/,''),1,gs.stats.oppH),
+  box.replaceChildren(statTable('',['',...innings.map(i=>i+1),'分','安'],[
+    row(getNationConfig(myNation)?.name||'我方',0,gs.stats.myH),row(gs.opp.name.replace(/ \d{4}$/,''),1,gs.stats.oppH),
   ]));
 }
 function renderPitchingLines(){
@@ -1618,7 +1629,7 @@ function renderMatchMvp(){
   box.replaceChildren();
   if(!mvp)return;
   const tag=document.createElement('span');tag.className='mvp-tag';tag.textContent='MVP';
-  const name=document.createElement('b');name.textContent=mvp.name;
+  const name=document.createElement('b');name.textContent=cleanName(mvp.name);
   const line=document.createElement('span');line.className='mvp-line';line.textContent=mvp.line;
   box.append(tag,name,line);
 }
@@ -1701,15 +1712,12 @@ function endGame(){
   if(journeyKey&&win){
     journeyProgress={...(journeyProgress||{}),[journeyKey]:bestJourneyStars};
   }
-  // 征途贏了就接推薦的下一隊；輸了留在原隊再戰
-  gs.nextOpp=isJourney&&win?suggestJourney(journeyOpponents(),getMyMatchPreviewRatings().overall)?.opp||null:null;
-  const next=season?WBC2026.result(season):gs.nextOpp?'下一隊　'+flagIcon(gs.nextOpp.flag,{width:18})+' '+gs.nextOpp.name:'';
+  const next=season?WBC2026.result(season):'';
   const result=document.getElementById('wc-result');
   result.hidden=!next;
   result.innerHTML=next; // 內含國旗 SVG，隊名都是程式內的固定資料
   const again=document.getElementById('gr-again');
   again.hidden=!!season?.finish;
-  again.textContent=season?'下一場':gs.nextOpp?'下一隊':'再戰';
   const firstReward=recordMatchRewards(win,journeyKey);
   const seasonPrize=WBC2026.prize(season);
   const champion=season?.finish==='世界冠軍';
@@ -1756,6 +1764,15 @@ function endGame(){
   renderMatchMvp();
   renderMatchCombos();
   renderMatchGrowth(awardMatchXP(win));
+  // 征途贏了就接推薦的下一隊；輸了留在原隊再戰。經驗和疲勞都算完才選，和比賽頁的推薦一致
+  if(isJourney&&win)lastBeatenFlag=gs.opp.flag;
+  gs.nextOpp=isJourney&&win?suggestJourney(journeyOpponents(),getMyMatchPreviewRatings().overall)?.opp||null:null;
+  again.textContent=season?'下一場':gs.nextOpp?'下一隊':'再戰';
+  if(gs.nextOpp){
+    const name=document.createElement('small');
+    name.innerHTML=flagIcon(gs.nextOpp.flag,{width:16})+' '+gs.nextOpp.name; // 隊名是程式內的固定資料
+    again.appendChild(name);
+  }
   document.getElementById('game-result').scrollTop=0;
   document.getElementById('game-result').classList.add('show');
   renderMatchSetup();
