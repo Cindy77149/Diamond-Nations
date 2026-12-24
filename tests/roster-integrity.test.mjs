@@ -1690,3 +1690,35 @@ test('the journey suggests the strongest beatable team that is still open',()=>{
     assert.equal(dynastyOpponents().length,6);
   `);
 });
+test('key simulation stops at least once in every full match',()=>{
+  matchCase(`
+    for(let i=0;i<12;i++){
+      startGame(OPPS[i%OPPS.length]);
+      let stops=0;
+      simAuto(true);
+      for(let n=0;!gs.done&&n<3000;n++){
+        tick();
+        if(gs.decision){stops++;assert(gs.inning>=5);el('gs-tactic-close').onclick();}
+      }
+      assert(gs.done&&stops>0,'match '+i+' stopped '+stops);
+      closeGame();
+    }
+  `);
+});
+
+test('a journey win leads to the next team, a loss to a rematch',()=>{
+  matchCase(`
+    const end=(a,b)=>{gs.scores=[a,b];gs.stats.myHR=0;endGame();};
+    startGame(opp);end(1,3);
+    assert.equal(gs.nextOpp,null);assert.equal(el('gr-again').textContent,'再戰');
+    assert.equal(el('gr-reward').hidden,true);
+    resetGame();assert.equal(gs.opp.name,opp.name);
+    end(4,0);
+    const next=gs.nextOpp;
+    assert.ok(next&&getJourneyKey(next)!==getJourneyKey(opp));
+    assert.equal(el('gr-again').textContent,'下一隊');
+    assert.equal(el('gr-reward').hidden,false);assert(el('gr-reward').innerHTML.includes('+250'));
+    resetGame();assert.equal(gs.opp.name,next.name);assert.equal(gs.done,false);
+    closeGame();
+  `);
+});
