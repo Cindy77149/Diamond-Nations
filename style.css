@@ -1581,7 +1581,6 @@ html[data-theme="dark"] .up-badge{background:rgba(255,107,122,.16);border-color:
 /* 關鍵局面戰術 */
 .match-effects{font-size:13px;color:var(--color-text-secondary);line-height:1.65;margin-bottom:10px}
 .gs-btns .gb{padding:9px 2px;white-space:nowrap}
-.gs-btns .gb-key{color:#ffda80;border-color:#8e763e}
 .gs-log .gl-sys{color:#9ec8a7}
 .gs-tactics:not([hidden]){position:absolute;inset:0;z-index:55;background:rgba(2,12,8,.73);display:flex;align-items:flex-end}
 .tactic-panel{display:flex;flex-direction:column;gap:9px;background:#0d231a;border-top:1px solid #708f68;border-radius:20px 20px 0 0;padding:18px 15px max(15px,env(safe-area-inset-bottom));max-height:95%;width:100%;color:#f2f5eb}
@@ -1600,7 +1599,6 @@ html[data-theme="dark"] .up-badge{background:rgba(255,107,122,.16);border-color:
 .leave-btns{display:flex;gap:8px;margin-top:4px}
 .leave-btns button{flex:1;min-height:46px;border-radius:10px;border:1px solid #bdf469;background:#bdf469;color:#102217;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
 .leave-btns .leave-go{background:transparent;border-color:#a35560;color:#ffb3ba}
-.gs-btns .gb-key{flex:1.22}
 .gs-formula .gf-l{color:#8eb9a0}
 
 /* Home rewards and the dedicated free standard draw */
@@ -1845,3 +1843,13 @@ html[data-theme="light"] .sl-ovr{color:var(--ovr-l)}
 #gr-confetti i{position:absolute;top:-14px;width:8px;height:13px;border-radius:2px;opacity:0;animation:confetti 3.2s ease-in 3}
 @keyframes confetti{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(90vh) rotate(540deg)}}
 @media (prefers-reduced-motion:reduce){#gr-confetti{display:none}}
+.gs-btns{flex-wrap:wrap}
+.gs-btns .gb-key{flex:1 0 100%;padding:13px;font-size:16px}
+.gr-total{display:flex;align-items:center;justify-content:center;gap:5px;font-size:25px;font-weight:900;color:#ffd75e;font-variant-numeric:tabular-nums}
+.gr-earned{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 12px;margin-top:3px;font-size:13px;color:#a9bddb}
+.gr-stars{text-align:center;font-size:25px;line-height:1.1;letter-spacing:.12em;color:#ffd75e}
+.gr-stars i{color:#36486a;font-style:normal}
+#gr-more{width:100%;max-width:320px}
+#gr-more summary{padding:12px;border:1px solid #2b4066;border-radius:9px;background:#162542;color:#dbe7fc;font-size:13px;font-weight:700;cursor:pointer}
+#gr-more>div{margin-top:10px}
+.gr-btns{margin-top:auto}
