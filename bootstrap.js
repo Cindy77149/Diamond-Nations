@@ -9,7 +9,7 @@
     'players-data.js?v=90',
     'nations-data.js?v=90',
     'game/appearance.js?v=173',
-    'game/core.js?v=192',
+    'game/core.js?v=193',
     'game/api.js?v=187',
     'game/home.js?v=188',
     'game/team.js?v=189',
@@ -73,6 +73,8 @@
         setBootText('正在載入 ' + src.replace(/\?.*$/, '') + ' ...');
         await loadScript(src);
       }
+      // 主頁在 match.js 之前就畫好了，賽季進度要等全部載入再補上
+      window.refreshSeasonBannerSub?.();
       document.getElementById('boot-splash')?.remove();
     } catch (err) {
       console.error('[bootstrap] 啟動失敗：', err);

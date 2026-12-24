@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=165">
 <title>Diamond Nations</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=Shippori+Antique+B1&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=192">
+<link rel="stylesheet" href="style.css?v=193">
 <script>(function(){try{var t=localStorage.getItem('dn_theme');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'light';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
@@ -149,7 +149,7 @@
     </div>
   </div>
   <div class="bottom-nav">
-    <div class="nav-item" onclick="goScreen('home')"><div class="nav-icon" data-ui-icon="home"></div><div class="nav-lbl">主頁</div></div>
+    <div class="nav-item active" onclick="goScreen('home')"><div class="nav-icon" data-ui-icon="home"></div><div class="nav-lbl">主頁</div></div>
     <div class="nav-item" onclick="goScreen('gacha')"><div class="nav-icon" data-ui-icon="cards"></div><div class="nav-lbl">招募</div><div class="nav-dot"></div></div>
     <div class="nav-item" onclick="goScreen('team')"><div class="nav-icon" data-ui-icon="ball"></div><div class="nav-lbl">組隊</div></div>
     <div class="nav-item" onclick="goScreen('match')"><div class="nav-icon" data-ui-icon="gamepad"></div><div class="nav-lbl">比賽</div></div>
@@ -707,7 +707,7 @@
 </div><!-- /.phone-device -->
 </div><!-- /.device-stage -->
   <script src="data-loader.js?v=179"></script>
-<script src="bootstrap.js?v=192"></script>
+<script src="bootstrap.js?v=193"></script>
 <script>
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));

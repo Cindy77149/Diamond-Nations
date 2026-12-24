@@ -1853,3 +1853,8 @@ html[data-theme="light"] .sl-ovr{color:var(--ovr-l)}
 #gr-more summary{padding:12px;border:1px solid #2b4066;border-radius:9px;background:#162542;color:#dbe7fc;font-size:13px;font-weight:700;cursor:pointer}
 #gr-more>div{margin-top:10px}
 .gr-btns{margin-top:auto}
+/* 寶石位數變多時標題跟著縮小，不會疊在一起 */
+.home-header-left,.home-brand{flex:1;min-width:0}
+.home-header-actions{flex-shrink:0}
+.home-brand{container-type:inline-size}
+.home-title{font-size:min(18px,10.8cqw);white-space:nowrap}
