@@ -1477,7 +1477,7 @@ test('a home team that does not bat in the ninth shows X',()=>{
     startGame(opp);stopSimulation();
     Object.assign(gs,{lineScore:[[0,0,0,0,0,0,0,0,0],[1,0,0,0,0,0,0,2]],scores:[0,3]});
     renderLineScore();
-    const row=el('gr-line').children[0].children[3].children.map(c=>c.textContent);
+    const row=el('gr-line').children[0].children[2].children.map(c=>c.textContent);
     assert.equal(row.slice(1).join(' '),'1 0 0 0 0 0 0 2 X 3 '+gs.stats.oppH);
     gs=null;
   `);
@@ -1726,6 +1726,8 @@ test('a journey win leads to the next team, a loss to a rematch',()=>{
     end(4,0);
     const next=gs.nextOpp;
     assert.ok(next&&getJourneyKey(next)!==getJourneyKey(opp));
+    assert.notEqual(next.flag,opp.flag);
+    assert.equal(suggestJourney(journeyOpponents(),getMyMatchPreviewRatings().overall).opp,next,'same pick as the match page');
     assert.equal(el('gr-again').textContent,'下一隊');
     assert.equal(el('gr-reward').hidden,false);assert(el('gr-reward').innerHTML.includes('+250'));
     resetGame();assert.equal(gs.opp.name,next.name);assert.equal(gs.done,false);
