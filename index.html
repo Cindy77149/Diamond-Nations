@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=165">
 <title>Diamond Nations</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=Shippori+Antique+B1&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=193">
+<link rel="stylesheet" href="style.css?v=194">
 <script>(function(){try{var t=localStorage.getItem('dn_theme');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'light';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
@@ -148,13 +148,6 @@
       <div id="act-list"></div>
     </div>
   </div>
-  <div class="bottom-nav">
-    <div class="nav-item active" onclick="goScreen('home')"><div class="nav-icon" data-ui-icon="home"></div><div class="nav-lbl">主頁</div></div>
-    <div class="nav-item" onclick="goScreen('gacha')"><div class="nav-icon" data-ui-icon="cards"></div><div class="nav-lbl">招募</div><div class="nav-dot"></div></div>
-    <div class="nav-item" onclick="goScreen('team')"><div class="nav-icon" data-ui-icon="ball"></div><div class="nav-lbl">組隊</div></div>
-    <div class="nav-item" onclick="goScreen('match')"><div class="nav-icon" data-ui-icon="gamepad"></div><div class="nav-lbl">比賽</div></div>
-    <div class="nav-item" onclick="goScreen('coach')"><div class="nav-icon" data-ui-icon="coach"></div><div class="nav-lbl">教練</div></div>
-  </div>
 </div>
 
 <!-- ── 球員收藏 ── -->
@@ -232,7 +225,7 @@
 <!-- ── 抽卡 ── -->
 <div class="screen" id="sc-gacha">
   <div class="top-bar">
-    <div style="display:flex;align-items:center;gap:10px"><button class="back-btn" onclick="goScreen('home')" aria-label="返回主頁">‹</button><div class="tb-title tb-title-match">招募中心</div></div>
+    <div style="display:flex;align-items:center;gap:10px"><div class="tb-title tb-title-match">招募中心</div></div>
     <div class="tw-chip icon-label"><span data-ui-icon="gem" data-icon-class="currency-icon"></span><span class="tw-val" id="gem-gacha">3000</span></div>
   </div>
   <div class="recruit-tabs" role="tablist" aria-label="招募方式">
@@ -306,7 +299,7 @@
 <!-- ── 組隊 ── -->
 <div class="screen" id="sc-team">
   <div class="top-bar">
-    <div style="display:flex;align-items:center;gap:10px"><button class="back-btn" onclick="goScreen('home')" aria-label="返回主頁">‹</button><div class="tb-title tb-title-team icon-label"><span data-ui-icon="ball"></span>組隊</div></div>
+    <div style="display:flex;align-items:center;gap:10px"><div class="tb-title tb-title-team icon-label"><span data-ui-icon="ball"></span>組隊</div></div>
     <div style="font-family:'Bebas Neue',cursive;font-size:16px;color:white">OVR <span id="t-ovr">--</span></div>
   </div>
   <div class="team-header">
@@ -396,7 +389,7 @@
 <!-- ── 比賽 ── -->
 <div class="screen" id="sc-match">
   <div class="top-bar">
-    <div style="display:flex;align-items:center;gap:10px"><button class="back-btn" onclick="goScreen('home')" aria-label="返回主頁">‹</button><div class="tb-title tb-title-match icon-label"><span data-ui-icon="gamepad"></span>比賽</div></div>
+    <div style="display:flex;align-items:center;gap:10px"><div class="tb-title tb-title-match icon-label"><span data-ui-icon="gamepad"></span>比賽</div></div>
   </div>
   <div class="scroll">
     <div class="match-setup">
@@ -526,7 +519,7 @@
 <!-- ── 教練 ── -->
 <div class="screen" id="sc-coach">
   <div class="top-bar">
-    <div style="display:flex;align-items:center;gap:10px"><button class="back-btn" onclick="goScreen('home')" aria-label="返回主頁">‹</button><div class="tb-title tb-title-match icon-label"><span data-ui-icon="coach"></span>教練團</div></div>
+    <div style="display:flex;align-items:center;gap:10px"><div class="tb-title tb-title-match icon-label"><span data-ui-icon="coach"></span>教練團</div></div>
   </div>
   <div class="coach-header">
     <div class="coach-header-top">
@@ -659,6 +652,15 @@
   </div>
 </div>
 
+<!-- 底部選單：所有頁面共用，比賽等全螢幕畫面會蓋住它 -->
+<div class="bottom-nav">
+  <div class="nav-item active" onclick="goScreen('home')"><div class="nav-icon" data-ui-icon="home"></div><div class="nav-lbl">主頁</div></div>
+  <div class="nav-item" onclick="goScreen('gacha')"><div class="nav-icon" data-ui-icon="cards"></div><div class="nav-lbl">招募</div><div class="nav-dot"></div></div>
+  <div class="nav-item" onclick="goScreen('team')"><div class="nav-icon" data-ui-icon="ball"></div><div class="nav-lbl">組隊</div></div>
+  <div class="nav-item" onclick="goScreen('match')"><div class="nav-icon" data-ui-icon="gamepad"></div><div class="nav-lbl">比賽</div></div>
+  <div class="nav-item" onclick="goScreen('coach')"><div class="nav-icon" data-ui-icon="coach"></div><div class="nav-lbl">教練</div></div>
+</div>
+
 
 <!-- 球員詳情 -->
 <div class="detail-overlay" id="detail-overlay" onclick="closeDetailBg(event)">
@@ -707,7 +709,7 @@
 </div><!-- /.phone-device -->
 </div><!-- /.device-stage -->
   <script src="data-loader.js?v=179"></script>
-<script src="bootstrap.js?v=193"></script>
+<script src="bootstrap.js?v=194"></script>
 <script>
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
