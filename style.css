@@ -1876,3 +1876,6 @@ html[data-theme="light"] .sl-ovr{color:var(--ovr-l)}
 @media (prefers-reduced-motion:reduce){.rv-dots,.rv-title{animation:none}}
 /* 戰術不會讓比賽前進，和右邊三顆隔開 */
 #gb-manage{margin-right:6px}
+#gr-others>b{display:block;padding:3px 0;font-size:13px;color:#a9bddb}
+#gr-others .wc-line{min-height:34px;color:#dbe7fc;border-color:rgba(255,255,255,.07)}
+#gr-others .wc-line:last-child{border:0}
