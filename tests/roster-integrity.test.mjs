@@ -548,7 +548,7 @@ test('quitting grants no training and the selected reserve can train without pla
     assert.equal(lineup[0].xp,20);assert(!lineup[1].xp);
     assert(loadFromSlot(AUTO_SLOT));assert.equal(trainingFocus().xp,10);
     GameState.focusId=lineup[0].id;
-    startGame(opp);simNext('normal');gs.scores=[1,0];endGame();
+    startGame({...opp,_home:false});simNext('normal');gs.scores=[1,0];endGame();
     assert.equal(lineup[0].xp,55);assert.equal(rotation[4].xp,10);
     assert.equal(cardGrowth(lineup[0]).level,2);
   `);
@@ -699,7 +699,10 @@ test('WBC: elimination at each stage finishes the bracket without extra human ma
       assert.equal(view.games.length,47);assert.notEqual(view.champion,'tw');
       assert.equal(view.finish,['預賽止步','八強止步','四強止步','亞軍'][loss]);
       assert.equal(GameState.wbc.results.slice(0,4).map(g=>g.rival).join(),'au,jp,cz,kr');
-      assert.deepEqual(WBC2026.current(),view);
+      const {others,...saved}=view;
+      assert.equal(others.length,[others.length,3,1,0][loss],'the other games of the same knockout round');
+      assert(others.every(g=>g.a!=='tw'&&g.b!=='tw'));
+      assert.deepEqual(WBC2026.current(),saved);
     }
   `);
 });
@@ -1490,7 +1493,9 @@ test('the WBC result line renders its flag as markup, not as text',()=>{
     WBC2026.play();stopSimulation();
     gs.scores=[5,2];gs.defensiveOuts=[27,27];
     endGame();
-    const line=el('wc-result');
+    assert.equal(el('wc-result').hidden,true);
+    const line=el('gr-again').children.at(-1);
+    assert.match(el('gr-others').innerHTML,/C 組 · 暫列第 1 名/);
     assert.match(line.innerHTML,/<svg data-flag>/);
     assert.ok(!String(line.textContent??'').includes('<svg'));
     gs=null;
@@ -1761,5 +1766,37 @@ test('the broadcast view shows the line score and newest plays first, and keeps 
     assert(group.children[1].children.length>plays);
     assert(group.children[1].children[0].textContent.includes(cleanName(gs.lastPlay.name)));
     closeGame();assert.equal(timers.size,0);
+  `);
+});
+
+test('batting last: walk-offs, no needless ninth, and the home side is fixed before the game',()=>{
+  matchCase(`
+    const at=(home,half,scores,play)=>{
+      gs=null;startGame({...opp,_home:home});
+      Object.assign(gs,{half,inning:9,outs:2,scores,bases:[null,null,null]});
+      pickPlayAdvanced=()=>play;attemptSteal=()=>false;endGame=()=>{gs.done=true;};
+      assert.equal(myTurn(),(half==='top')!==home);
+      simNext('normal');return gs;
+    };
+    let g=at(true,'bottom',[2,2],'hr');
+    assert(g.done&&g.walkOff);assert.deepEqual([...g.scores],[3,2]);assert.equal(g.lineScore[0][8],1);
+    g=at(true,'top',[3,2],'k');
+    assert(g.done);assert.equal(g.lineScore[0][8],undefined,'leading at home skips the bottom of the ninth');
+    assert.equal(at(true,'top',[2,3],'k').done,false);
+    assert.equal(at(false,'top',[3,2],'k').done,false);
+    g=at(false,'bottom',[2,2],'hr');assert(g.done);assert.equal(g.scores[1],3);
+    g=at(false,'bottom',[2,2],'k');
+    assert.equal(g.inning,10);assert(g.bases[1],'journey games also open extra innings with a runner on second');
+    gs=null;matchCount=0;startGame(opp);assert.equal(gs.home,false);
+    gs=null;matchCount=1;startGame(opp);assert.equal(gs.home,true);
+    assert(!el('gs-line').innerHTML.split('<tr>')[2].includes('台灣'),'the side batting first is listed first');
+    gs=null;selMatchMode='wbc';
+    GameState.wbc=WBC2026.makeSeason('tw',7);
+    const sides=[];
+    while(WBC2026.current().next?.stage===0){
+      const next=WBC2026.opponent();sides.push(next._home);
+      WBC2026.record({opp:next,scores:[3,1],defensiveOuts:[27,27]});
+    }
+    assert.deepEqual(sides,[false,true,false,false]);
   `);
 });
