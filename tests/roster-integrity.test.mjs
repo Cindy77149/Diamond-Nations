@@ -1705,7 +1705,7 @@ test('the journey suggests the strongest beatable team that is still open',()=>{
     assert.equal(dynastyOpponents().length,6);
   `);
 });
-test('key simulation stops at least once in every full match',()=>{
+test('key simulation stops two to five times in every full match',()=>{
   matchCase(`
     for(let i=0;i<12;i++){
       startGame(OPPS[i%OPPS.length]);
@@ -1715,7 +1715,7 @@ test('key simulation stops at least once in every full match',()=>{
         tick();
         if(gs.decision){stops++;assert(gs.inning>=5);el('gs-tactic-close').onclick();}
       }
-      assert(gs.done&&stops>0,'match '+i+' stopped '+stops);
+      assert(gs.done&&stops>=2&&stops<=5,'match '+i+' stopped '+stops);
       closeGame();
     }
   `);
@@ -1798,5 +1798,40 @@ test('batting last: walk-offs, no needless ninth, and the home side is fixed bef
       WBC2026.record({opp:next,scores:[3,1],defensiveOuts:[27,27]});
     }
     assert.deepEqual(sides,[false,true,false,false]);
+  `);
+});
+
+test('WBC: each title is counted once and makes the next edition stronger',()=>{
+  matchCase(`
+    selMatchMode='wbc';
+    const win=()=>{while(WBC2026.current().next)
+      WBC2026.record({opp:WBC2026.opponent(),scores:[5,2],defensiveOuts:[27,27]});};
+    const ratings=()=>getOpponentMatchPreviewRatings(WBC2026.opponent()).overall;
+    GameState.wbc=WBC2026.makeSeason('tw',7);delete GameState.wbc.titles;
+    const first=ratings();
+    assert.equal(WBC2026.opponent()._boost,0,'old saves start with no titles');
+    win();assert.equal(WBC2026.current().finish,'世界冠軍');
+    WBC2026.again();assert.equal(GameState.wbc.titles,1);
+    GameState.wbc.seed=7;assert(ratings()>first);
+    assert(loadFromSlot(AUTO_SLOT));assert.equal(GameState.wbc.titles,1);
+    WBC2026.play();const strong=gs.oppBatters[0].ovr;gs=null;
+    startGame({...WBC2026.opponent(),_boost:0});assert(strong>gs.oppBatters[0].ovr);gs=null;
+    while(WBC2026.current().next)WBC2026.record({opp:WBC2026.opponent(),scores:[0,3],defensiveOuts:[27,27]});
+    WBC2026.again();assert.equal(GameState.wbc.titles,1,'losing keeps the count');
+    for(const [bad,want] of [['x',0],[-3,0],[1.5,0],[99,10]]){
+      GameState.wbc.titles=bad;assert.equal(WBC2026.opponent()._boost,want);
+    }
+  `);
+});
+
+test('key moments prefer close, late at-bats with runners on',()=>{
+  matchCase(`
+    startGame(opp);gs.lastDecision='x';gs.keyStops=2;
+    const at=(inning,scores,bases)=>{Object.assign(gs,{inning,scores,bases:bases.map(b=>b?gs.myBatters[0]:null)});return keySituation();};
+    assert.equal(at(8,[3,3],[0,0,0]),false);assert.equal(at(8,[3,3],[0,1,1]),true);
+    assert.equal(at(8,[9,1],[1,1,1]),false);assert.equal(at(9,[3,3],[0,0,0]),true);
+    gs.keyStops=3;assert.equal(at(8,[3,3],[1,1,1]),false,'one stop is kept for the ninth');
+    assert.equal(at(9,[3,3],[0,1,0]),true);
+    gs.keyStops=5;assert.equal(at(10,[3,3],[1,1,1]),false);
   `);
 });
