@@ -2108,9 +2108,9 @@ const WBC2026=(()=>{
     const rival=v.next&&other(v.next,myNation);
     const wins=v.mine.filter(g=>winner(g)===myNation).length;
     const intro=v.next?`
-      <div class="wc-meta">${v.next.stage?'單敗淘汰':own+' 組 · '+cities[own]}　／　${nextLabel(v)}</div>
+      <div class="wc-meta">${v.next.stage?'單敗淘汰':own+' 組'} · ${nextLabel(v)} · ${v.next.b===myNation?'後攻':'先攻'}</div>
       <div class="wc-duel"><div>${flagIcon(teams[myNation].flag,{width:24})}<strong>${teams[myNation].name}</strong></div><b>VS</b><div>${flagIcon(teams[rival].flag,{width:24})}<strong>${teams[rival].name}</strong></div></div>
-      <div class="wc-record">${v.mine.length?`${wins} 勝 ${v.mine.length-wins} 敗 · `:''}對手戰力 ${getOpponentMatchPreviewRatings({...teams[rival],_boost:boost()}).overall}${teams[rival].guest?' · 模擬陣容':''} · ${v.next.b===myNation?'後攻':'先攻'}</div>
+      <div class="wc-record">${v.mine.length?`${wins} 勝 ${v.mine.length-wins} 敗 · `:''}對手戰力 ${getOpponentMatchPreviewRatings({...teams[rival],_boost:boost()}).overall}${teams[rival].guest?' · 模擬陣容':''}</div>
       <button type="button" class="wc-play" onclick="WBC2026.play()">${state?'開始'+nextLabel(v):'開始首戰'}</button>`:`
       <div class="wc-meta">本屆 ${wins} 勝 ${v.mine.length-wins} 敗</div>
       <div class="wc-finish">${name(myNation)} · ${v.finish}</div>
