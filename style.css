@@ -1874,3 +1874,5 @@ html[data-theme="light"] .sl-ovr{color:var(--ovr-l)}
 @keyframes rv-blink{from{opacity:.25}to{opacity:1}}
 @keyframes rv-pop{from{opacity:0;transform:scale(1.5)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.rv-dots,.rv-title{animation:none}}
+/* 戰術不會讓比賽前進，和右邊三顆隔開 */
+#gb-manage{margin-right:6px}
