@@ -254,10 +254,11 @@ function getOpponentMatchPreviewRatings(opp){
   const pitBase=pitPool.length
     ?Math.round(pitPool.reduce((sum,player)=>sum+player.ovr,0)/pitPool.length)
     :opp.str;
-  const batOvr=clampRating(batBase*.82+opp.str*.18);
-  const pitOvr=clampRating(pitBase*.82+opp.str*.18);
+  const boost=opp._boost||0;
+  const batOvr=clampRating(batBase*.82+opp.str*.18+boost);
+  const pitOvr=clampRating(pitBase*.82+opp.str*.18+boost);
   const starterPitOvr=roster.rotation[0]
-    ?clampRating(roster.rotation[0].ovr*.72+pitOvr*.28)
+    ?clampRating((roster.rotation[0].ovr+boost)*.72+pitOvr*.28)
     :pitOvr;
   return {
     roster,
@@ -600,22 +601,23 @@ function startGame(opp){
   const oppPitBase=oppPitPool.length
     ?Math.round(oppPitPool.reduce((sum,player)=>sum+player.ovr,0)/oppPitPool.length)
     :opp.str;
-  const oppBatOvr=clampRating(oppBatBase*.82+opp.str*.18);
-  const oppPitOvr=clampRating(oppPitBase*.82+opp.str*.18);
+  const boost=opp._boost||0; // 賽季奪冠後，下一屆的對手全隊加這麼多
+  const oppBatOvr=clampRating(oppBatBase*.82+opp.str*.18+boost);
+  const oppPitOvr=clampRating(oppPitBase*.82+opp.str*.18+boost);
   const oppBatters=oppRoster.starters.length
     ?oppRoster.starters.map((player,i)=>buildBatterProfile({
       name:player.name,
       pos:player.pos||'',
-      ovr:clampRating(player.ovr*.72+oppBatOvr*.28),
-      player,
+      ovr:clampRating((player.ovr+boost)*.72+oppBatOvr*.28),
+      player,boost,
       slotIndex:i,
     }))
     :Array.from({length:9},(_,i)=>buildBatterProfile({name:`${opp.name} ${i+1}番`,pos:'',ovr:oppBatOvr,slotIndex:i}));
   const oppBenchProfiles=oppRoster.bench.map((player,i)=>buildBatterProfile({
     name:player.name,
     pos:player.pos||'',
-    ovr:clampRating(player.ovr*.72+oppBatOvr*.28),
-    player,
+    ovr:clampRating((player.ovr+boost)*.72+oppBatOvr*.28),
+    player,boost,
     slotIndex:9+i,
   }));
   while(oppBatters.length<9)oppBatters.push(buildBatterProfile({name:`${opp.name} ${oppBatters.length+1}番`,pos:'',ovr:oppBatOvr,slotIndex:oppBatters.length}));
@@ -627,9 +629,9 @@ function startGame(opp){
       ...oppRoster.rotation.slice(1),
     ].map((player,i)=>buildPitcherProfile({
       name:player.name,
-      ovr:clampRating(player.ovr*.72+oppPitOvr*.28-(i===1?1:0)+(i===2?-1:0)),
+      ovr:clampRating((player.ovr+boost)*.72+oppPitOvr*.28-(i===1?1:0)+(i===2?-1:0)),
       type:i===0?'SP':hasPos(player,'CP')?'CP':(hasPos(player,'RP')?'RP':'LR'),
-      player,
+      player,boost,
     }))
     :[
       buildPitcherProfile({name:opp.name+' 先發',ovr:oppPitOvr,type:'SP'}),
@@ -655,7 +657,7 @@ function startGame(opp){
     oppTeamOvr,
     myField:fieldSkills(myBatters),oppField:fieldSkills(oppBatters),
     myBox:[...myBatters],oppBox:[...oppBatters],
-    decision:null,lastDecision:null,manualBatter:false,manualPitcher:false,
+    decision:null,lastDecision:null,keyStops:0,manualBatter:false,manualPitcher:false,
     myBatters,myBatterIdx:0,
     oppBatters,oppBatterIdx:0,
     myBench:myBenchProfiles,
@@ -1394,14 +1396,23 @@ function hideTactics(){
   document.getElementById('gs-options').innerHTML='';
   if(gs)gs.decision=null;
 }
+// 這個打席有多關鍵：比分越近、局數越晚、壘上越有威脅就越高（約 0～2）
+function keyWeight(){
+  const [first,second,third]=gs.bases;
+  const close=[1,.95,.7,.45,.25][Math.abs(gs.scores[0]-gs.scores[1])]??0;
+  const late=[.7,.8,.9,1,1.15][Math.max(0,Math.min(4,gs.inning-5))];
+  const threat=.55+(first?.12:0)+(second?.35:0)+(third?gs.outs<2?.5:.35:0);
+  return close*late*threat+(!myTurn()&&getCurPitcher(false).stamina<=30?.12*close:0);
+}
+// 一場停 2～5 次，只挑最關鍵的；越早停越嚴，把次數留給後面
 function keySituation(){
-  // 整場都還沒停過：五局起得點圈有人就停，最晚七局停一次
-  if(gs.lastDecision===null&&(gs.inning>=7||
-    gs.inning>=5&&(gs.bases[1]||gs.bases[2]||Math.abs(gs.scores[0]-gs.scores[1])>=12)))return true;
-  if(gs.inning<7||Math.abs(gs.scores[0]-gs.scores[1])>2)return false;
-  if(gs.lastDecision===gs.inning+gs.half)return false;
-  return Boolean(gs.bases[1]||gs.bases[2]||gs.inning>=9||
-    (!myTurn()&&getCurPitcher(false).stamina<=30));
+  if(gs.inning<5||gs.lastDecision===gs.inning+gs.half)return false;
+  const stops=gs.keyStops;
+  // 還沒停夠兩次：五局起得點圈有人就停，最晚七局、九局各補一次
+  if(!stops&&(gs.inning>=7||gs.bases[1]||gs.bases[2]))return true;
+  if(stops===1&&(gs.inning>=9||gs.inning>=7&&(gs.bases[1]||gs.bases[2])))return true;
+  if(stops>=(gs.inning<9?3:gs.inning<10?4:5))return false;
+  return keyWeight()>=(gs.inning<9?.75:.6);
 }
 const BUNT_CHANCE=.78;
 function tacticOptions(){
@@ -1541,7 +1552,7 @@ function simAuto(keyOnly=false,slow=false){
   const tick=()=>{
     if(gs!==game||game.done||game.decision||simTimer!==timer)return;
     if(slow&&game.inning+game.half!==half){stopSimulation();simAuto(keyOnly);return;}
-    if(keyOnly&&keySituation()){openTactics(true);return;}
+    if(keyOnly&&keySituation()){gs.keyStops++;openTactics(true);return;}
     simNext();
   };
   const timer=setInterval(tick,slow?700:keyOnly?100:60);
@@ -1875,6 +1886,7 @@ const WBC2026=(()=>{
   };
   const cities={A:'聖胡安',B:'休士頓',C:'東京',D:'邁阿密'};
   const stages=['分組預賽','八強賽','四強賽','冠軍戰'];
+  const TITLE_BOOST=2,TITLE_BOOST_MAX=10; // 每奪冠一次，下一屆對手全隊加多少、最多加到多少
   const prizes={世界冠軍:500,亞軍:200,四強止步:100};
   // Ratings for teams without a card catalog are game balance parameters.
   const guests={
@@ -1903,9 +1915,16 @@ const WBC2026=(()=>{
   const involves=(g,id)=>g.a===id||g.b===id;
   const other=(g,id)=>g.a===id?g.b:g.a;
   const winner=g=>g.x>g.y?g.a:g.b;
-  function makeSeason(nation,seed=Math.floor(Math.random()*4294967296)){
-    return {nation,seed,results:[]};
+  // titles：開打前已經拿過幾次冠軍
+  function makeSeason(nation,seed=Math.floor(Math.random()*4294967296),titles=0){
+    return {nation,seed,results:[],titles};
   }
+  const pastTitles=()=>{
+    const n=GameState.wbc?.titles;
+    return Number.isSafeInteger(n)&&n>0?n:0;
+  };
+  const titles=v=>pastTitles()+(v?.champion===myNation?1:0);
+  const boost=()=>Math.min(TITLE_BOOST_MAX,pastTitles()*TITLE_BOOST);
   // Replaying a save or opening another pool never rerolls computer games.
   function randomFor(seed,key){
     let n=seed;
@@ -2026,7 +2045,7 @@ const WBC2026=(()=>{
     const view=current();
     if(!view?.next)return null;
     const id=other(view.next,myNation);
-    return {...teams[id],_challengeType:'wbc',rival:id,fixture:view.next.id,stage:view.next.stage,season:GameState.wbc.seed,_home:view.next.b===myNation};
+    return {...teams[id],_challengeType:'wbc',rival:id,fixture:view.next.id,stage:view.next.stage,season:GameState.wbc.seed,_boost:boost(),_home:view.next.b===myNation};
   }
   function matches(opp){
     const expected=opponent();
@@ -2089,9 +2108,9 @@ const WBC2026=(()=>{
     const rival=v.next&&other(v.next,myNation);
     const wins=v.mine.filter(g=>winner(g)===myNation).length;
     const intro=v.next?`
-      <div class="wc-meta">${v.next.stage?'單敗淘汰':own+' 組 · '+cities[own]}　／　${nextLabel(v)}</div>
+      <div class="wc-meta">${v.next.stage?'單敗淘汰':own+' 組'} · ${nextLabel(v)} · ${v.next.b===myNation?'後攻':'先攻'}</div>
       <div class="wc-duel"><div>${flagIcon(teams[myNation].flag,{width:24})}<strong>${teams[myNation].name}</strong></div><b>VS</b><div>${flagIcon(teams[rival].flag,{width:24})}<strong>${teams[rival].name}</strong></div></div>
-      <div class="wc-record">本屆 ${wins} 勝 ${v.mine.length-wins} 敗 · 對手戰力 ${getOpponentMatchPreviewRatings(teams[rival]).overall}${teams[rival].guest?' · 模擬陣容':''} · ${v.next.b===myNation?'後攻':'先攻'}</div>
+      <div class="wc-record">${v.mine.length?`${wins} 勝 ${v.mine.length-wins} 敗 · `:''}對手戰力 ${getOpponentMatchPreviewRatings({...teams[rival],_boost:boost()}).overall}${teams[rival].guest?' · 模擬陣容':''}</div>
       <button type="button" class="wc-play" onclick="WBC2026.play()">${state?'開始'+nextLabel(v):'開始首戰'}</button>`:`
       <div class="wc-meta">本屆 ${wins} 勝 ${v.mine.length-wins} 敗</div>
       <div class="wc-finish">${name(myNation)} · ${v.finish}</div>
@@ -2099,7 +2118,7 @@ const WBC2026=(()=>{
       ${v.champion===myNation?'':`<div class="wc-record">${uiIcon('trophy')} 本屆冠軍　${name(v.champion)}</div>`}
       <button type="button" class="wc-play" onclick="WBC2026.again()">挑戰新一屆</button>`;
     target.innerHTML=`<section class="wc">
-      <div class="wc-top"><b>WBC 2026</b><button type="button" aria-label="關閉經典賽賽季" onclick="setMatchMode('wbc')">×</button></div>
+      <div class="wc-top"><b>WBC 2026</b>${titles(v)?`<span class="wc-titles icon-label" aria-label="冠軍 ${titles(v)} 次">${uiIcon('trophy',{className:'trophy-icon'})} ${titles(v)}</span>`:''}<button type="button" aria-label="關閉經典賽賽季" onclick="setMatchMode('wbc')">×</button></div>
       <div class="wc-hero${v.champion===myNation?' champ':''}">${intro}</div>
       <div class="wc-tabs">${[['pool','分組排名'],['mine','我的賽程'],['ko','淘汰賽']].map(([key,label])=>`<button type="button" aria-pressed="${key===active}" onclick="WBC2026.select('${key}')">${label}</button>`).join('')}</div>
       ${active==='pool'?scoreboard(v,pool||own):active==='mine'?schedule(v):ladder(v)}
@@ -2110,6 +2129,7 @@ const WBC2026=(()=>{
           <li>提前結束：5 局差 15 分、7 局差 10 分（四強前）</li>
           <li>賽程排前面的隊先攻，延長賽從二壘有人開始</li>
           <li>中途離開算 0:9 落敗</li>
+          <li>每次奪冠，下一屆對手更強</li>
           <li>獎金：冠軍 ${prizes.世界冠軍}、亞軍 ${prizes.亞軍}、四強 ${prizes.四強止步} 寶石</li>
         </ul>
       </details></section>`;
@@ -2121,7 +2141,7 @@ const WBC2026=(()=>{
   function resetView(){tab='';pool='';}
   function begin(){
     const previous=GameState.wbc;
-    GameState.wbc=makeSeason(myNation);
+    GameState.wbc=makeSeason(myNation,undefined,titles(current()));
     if(!saveToSlot(AUTO_SLOT)){
       GameState.wbc=previous;
       showSaveToast('無法建立賽季存檔，請稍後再試');
