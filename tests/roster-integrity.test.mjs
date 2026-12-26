@@ -1908,3 +1908,21 @@ test('trophies: a journey year counts once every other team is beaten',()=>{
     assert.match(el('col-cups').innerHTML,/3 次/);
   `);
 });
+
+test('coach recruit: reveals the result, equips on request and never charges for nothing',()=>{
+  matchCase(`
+    const shown=()=>el('coach-reveal-box').innerHTML,old=ALL_COACHES.find(c=>c.id==='bat1'),fresh=ALL_COACHES.find(c=>c.id==='bat3');
+    const others=ALL_COACHES.filter(c=>c!==fresh);
+    ownedCoaches=others.map(c=>c.id);coachLevels={};equippedCoaches={bat:old.id};gems=1000;
+    recruitCoach();
+    assert.equal(gems,700);assert(ownedCoaches.includes(fresh.id));
+    assert(shown().includes(fresh.name)&&shown().includes(old.name)&&shown().includes('換上'));
+    assert.equal(equippedCoaches.bat,old.id,'recruiting alone changes nothing');
+    equipRevealedCoach('nobody');assert.equal(equippedCoaches.bat,old.id);
+    equipRevealedCoach(fresh.id);assert.equal(equippedCoaches.bat,fresh.id);
+    ALL_COACHES.forEach(c=>{if(c!==fresh)setCoachLevel(c,c.maxLv);});
+    recruitCoach();assert.equal(gems,400);assert.equal(getCoachLevel(fresh),5);
+    assert(shown().includes('Lv.4 → Lv.5')&&!shown().includes('換上'));
+    recruitCoach();assert.equal(gems,400,'every coach is maxed');
+  `);
+});
