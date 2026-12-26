@@ -22,6 +22,81 @@ function backToJourneyEras(){
 function getDynastyKey(opp){
   return `${opp._eraYear||opp.era||'na'}|${opp.name}`;
 }
+// ── 王朝連闖：六隊由弱到強，過一關選一個強化，輸了從第 1 關重來 ──
+const DYNASTY_PRIZES=[50,100,150,200,300,500]; // 每關第一次過才給
+const RUN_STEP=8;                              // 打線／投手每選一次加多少
+const RUN_EDGE=.64;                            // 能力值對打席結果的總權重（calcMatchSig 各項相加）
+const RUN_PICKS=[['bat','打線','+'+RUN_STEP],['pit','投手','+'+RUN_STEP],['life','保險','下關可重打']];
+let dynastyOrder=null;
+function dynastyLadder(){
+  return dynastyOrder??=dynastyOpponents()
+    .map(opp=>({opp:{...opp,_challengeType:'dynasty',_dynastyKey:getDynastyKey(opp)},str:getOpponentMatchPreviewRatings(opp).overall}))
+    .sort((a,b)=>a.str-b.str);
+}
+function dynastyRun(){
+  return GameState.run??=sanitizeRun(null);
+}
+function recordDynasty(opp,win){
+  const run=dynastyRun(),step=run.step;
+  if(run.pick||dynastyLadder()[step].opp._dynastyKey!==opp._dynastyKey)return null;
+  const first=win&&!clearedDynasties.includes(opp._dynastyKey);
+  if(first)clearedDynasties=[...clearedDynasties,opp._dynastyKey];
+  const clear=win&&step===5;
+  let usedLife=false;
+  if(win){
+    run.step++;run.life=0;run.best=Math.max(run.best,run.step);run.pick=true;
+    if(clear)run.clears++;
+  }else if(run.life){run.life=0;usedLife=true;} // 保險只保選了之後的那一關
+  if(clear||!win&&!usedLife)Object.assign(run,{step:0,bat:0,pit:0,life:0,pick:false});
+  return {step,clear,usedLife,prize:first?DYNASTY_PRIZES[step]:0};
+}
+function pickDynasty(key){
+  const run=dynastyRun();
+  if(!run.pick||!RUN_PICKS.some(([k])=>k===key))return;
+  run[key]++;run.pick=false;
+  autoSave();
+  renderMatchSetup();
+  if(gs?.done)renderDynastyNext();
+}
+function playDynasty(){
+  if(gs&&!gs.done||dynastyRun().pick)return;
+  startGame({...dynastyLadder()[dynastyRun().step].opp});
+}
+const runPicksHTML=()=>`<div class="run-picks">${RUN_PICKS.map(([key,label,note])=>`<button type="button" onclick="pickDynasty('${key}')"><b>${label}</b><small>${note}</small></button>`).join('')}</div>`;
+function runStatusHTML(run){
+  const own=[run.bat&&'打線 +'+run.bat*RUN_STEP,run.pit&&'投手 +'+run.pit*RUN_STEP,run.life&&'這關可重打一次'].filter(Boolean);
+  return own.length?`<div class="run-own">${own.map(t=>`<span>${t}</span>`).join('')}</div>`:'';
+}
+function renderDynastyRun(){
+  const box=document.getElementById('dynasty-run');
+  if(!box)return;
+  const run=dynastyRun(),ladder=dynastyLadder();
+  document.getElementById('run-best').innerHTML=run.clears?`${uiIcon('trophy',{className:'trophy-icon'})} ${run.clears}`:run.best?`最佳 ${run.best} 關`:'';
+  const gem=uiIcon('gem',{className:'currency-icon'});
+  const rows=ladder.map(({opp,str},i)=>{
+    const key=getMatchRosterKey(opp),open=expandedMatchRosterKey===key;
+    const state=i<run.step?'done':i===run.step?'now':'';
+    return `<button type="button" class="run-row ${state}" aria-expanded="${open}" onclick="toggleMatchRoster('${key}')">
+      <i>${i+1}</i>${flagIcon(opp.flag,{width:26})}<span>${opp.name.replace(/ \d{4}$/,'')} ${opp._eraYear}</span>
+      ${clearedDynasties.includes(opp._dynastyKey)?'':`<em>${gem} ${DYNASTY_PRIZES[i]}</em>`}<b>${state==='done'?'✓':str}</b></button>
+      ${open?rosterDetailHTML(getOpponentMatchPreviewRatings(opp).roster):''}`;
+  }).reverse().join('');
+  box.innerHTML=runStatusHTML(run)+
+    (run.pick?`<div class="run-ask">第 ${run.step} 關過關，選一個</div>${runPicksHTML()}`:
+      `<button type="button" class="run-go" onclick="playDynasty()">挑戰第 ${run.step+1} 關</button>`)+
+    `<div class="run-list">${rows}</div>`;
+}
+// 賽後畫面：先選強化，選完才出現下一關
+function renderDynastyNext(result=null){
+  const run=dynastyRun(),box=document.getElementById('gr-pick'),again=document.getElementById('gr-again');
+  box.hidden=!run.pick;
+  box.innerHTML=run.pick?`<div class="run-ask">選一個強化</div>${runPicksHTML()}`:'';
+  again.hidden=run.pick;
+  again.textContent=result?.usedLife?'再戰':run.step?'下一關':'從頭挑戰';
+  const next=dynastyLadder()[run.step].opp,name=document.createElement('small');
+  name.innerHTML=`第 ${run.step+1} 關 ${flagIcon(next.flag,{width:16})} ${next.name.replace(/ \d{4}$/,'')}`; // 隊名是程式內的固定資料
+  again.appendChild(name);
+}
 function getMatchRosterKey(opp){
   return `${opp._challengeType||'journey'}|${opp._eraYear||opp.era||'na'}|${opp.name}`;
 }
@@ -347,7 +422,7 @@ function renderMatchSetup(){
   const journeyTeams=journeyOpponents();
   const hints={
     'jr-hint':'★ '+journeyTeams.reduce((sum,t)=>sum+getJourneyStars(t),0)+' / '+journeyTeams.length*3+'　已勝 '+journeyTeams.filter(t=>getJourneyStars(t)).length+' 隊',
-    'dy-hint':'已勝 '+dynastyOpponents().filter(t=>clearedDynasties.includes(getDynastyKey(t))).length+' / '+dynastyOpponents().length+' 隊',
+    'dy-hint':dynastyRun().step?'進行中　第 '+(dynastyRun().step+1)+' 關':dynastyRun().best?'最佳 '+dynastyRun().best+' / 6 關':'連闖 6 關',
     'wc-hint':WBC2026.headline(),
   };
   for(const [id,text] of Object.entries(hints)){
@@ -414,14 +489,14 @@ function renderMatchSetup(){
       }
     }else if(selMatchMode==='dynasty'){
       detail.innerHTML=`
-        <div class="match-detail-card">
+        <div class="match-detail-card run-card">
           <div class="match-detail-top">
             <div>
-              <div class="match-detail-title">王朝挑戰</div>
+              <div class="match-detail-title">王朝挑戰 <span id="run-best" class="icon-label"></span></div>
             </div>
             <button class="match-detail-close" type="button" onclick="setMatchMode('dynasty')" aria-label="關閉王朝挑戰詳情">×</button>
           </div>
-          <div class="dynasty-grid" id="dynasty-grid"></div>
+          <div id="dynasty-run"></div>
         </div>`;
     }else if(selMatchMode==='wbc'){
       WBC2026.render(detail);
@@ -478,43 +553,7 @@ function renderMatchSetup(){
     });
   }
 
-  const dg=document.getElementById('dynasty-grid');
-  if(dg){
-    dg.innerHTML='';
-    dynastyOpponents().forEach(opp=>{
-      const key=getDynastyKey(opp);
-      const cleared=clearedDynasties.includes(key);
-      const oppPreview=getOpponentMatchPreviewRatings(opp);
-      const oppRoster=oppPreview.roster;
-      const rosterKey=getMatchRosterKey({...opp,_challengeType:'dynasty'});
-      const expanded=expandedMatchRosterKey===rosterKey;
-      const card=document.createElement('div');
-      card.tabIndex=0;
-      card.setAttribute('role','button');
-      card.onkeydown=e=>{if(e.target===card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();card.click();}};
-      card.className='dynasty-card'+(cleared?' cleared':'')+(expanded?' open':'');
-      card.innerHTML=`
-        <div class="dynasty-head">
-          <div>
-            <div class="dynasty-year">${opp._eraYear}</div>
-            <div class="dynasty-name">${opp.name}</div>
-          </div>
-          <div class="dynasty-flag">${flagIcon(opp.flag,{width:28})}</div>
-        </div>
-        <div class="dynasty-line"><b class="dynasty-str">${oppPreview.overall}</b><span>打線 ${oppPreview.batOvr}<br>先發 ${oppPreview.pitOvr}</span></div>
-        <div class="dynasty-foot">
-          <span class="dynasty-tag ${cleared?'done':''}">${cleared?'已擊敗':`${uiIcon('gem',{className:'currency-icon'})} 150`}</span>
-          <button class="opp-roster-toggle dynasty" type="button" aria-expanded="${expanded}">${expanded?'收起':'名單'}</button>
-        </div>
-        ${expanded?rosterDetailHTML(oppRoster):''}`;
-      card.querySelector('.opp-roster-toggle')?.addEventListener('click',e=>{
-        e.stopPropagation();
-        toggleMatchRoster(rosterKey);
-      });
-      card.onclick=()=>startGame({...opp,_challengeType:'dynasty',_dynastyKey:key});
-      dg.appendChild(card);
-    });
-  }
+  renderDynastyRun();
 }
 function rosterDetailHTML(roster){
   return '<div class="opp-roster-detail">'+[['先發',roster.starters],['替補',roster.bench],['輪值',roster.rotation],['牛棚',roster.bullpen]]
@@ -657,7 +696,9 @@ function startGame(opp){
     oppTeamOvr,
     myField:fieldSkills(myBatters),oppField:fieldSkills(oppBatters),
     myBox:[...myBatters],oppBox:[...oppBatters],
-    decision:null,lastDecision:null,keyStops:0,manualBatter:false,manualPitcher:false,
+    decision:null,lastDecision:null,keyStops:0,
+    run:opp._challengeType==='dynasty'?{...dynastyRun()}:null, // 王朝連闖選過的強化
+   manualBatter:false,manualPitcher:false,
     myBatters,myBatterIdx:0,
     oppBatters,oppBatterIdx:0,
     myBench:myBenchProfiles,
@@ -889,7 +930,8 @@ function calcMatchSig(){
   const teamEdge=(offenseTeamOvr-defenseTeamOvr)*0.24;
   const scorePressure=(getOffenseScore(isTop)-getDefenseScore(isTop))*0.06;
   const staminaBonus=(100-pitcher.stamina)*0.22;
-  const rawDiff=(directOvrEdge+contactEdge+breakEdge+disciplineEdge+mentalEdge+teamEdge+scorePressure+staminaBonus)/100;
+  const runEdge=(isTop?gs.run?.bat||0:-(gs.run?.pit||0))*RUN_STEP*RUN_EDGE;
+  const rawDiff=(runEdge+directOvrEdge+contactEdge+breakEdge+disciplineEdge+mentalEdge+teamEdge+scorePressure+staminaBonus)/100;
   const sig=Math.max(0.20,Math.min(0.80,1/(1+Math.exp(-rawDiff*2.85))));
   return {sig,batOvr,pitOvr,pitcher,batter};
 }
@@ -1724,14 +1766,12 @@ function endGame(){
   const journeyStars=calcJourneyStars({win,margin:s1-s2,runsAllowed:s2});
   const journeyKey=isJourney?getJourneyKey(gs.opp):null;
   const bestJourneyStars=journeyKey?Math.max(journeyProgress?.[journeyKey]||0,journeyStars):0;
-  const dynastyKey=gs.opp&&gs.opp._challengeType==='dynasty'?gs.opp._dynastyKey:null;
-  const dynastyFirstClear=!!(win&&dynastyKey&&!clearedDynasties.includes(dynastyKey));
-  const dynastyReward=dynastyFirstClear?150:0;
-  if(dynastyFirstClear)clearedDynasties=[...clearedDynasties,dynastyKey];
+  const dynasty=gs.opp._challengeType==='dynasty'?recordDynasty(gs.opp,win):null;
+  const dynastyReward=dynasty?.prize||0;
   if(journeyKey&&win){
     journeyProgress={...(journeyProgress||{}),[journeyKey]:bestJourneyStars};
   }
-  const next=season?WBC2026.result(season):'';
+  const next=season?WBC2026.result(season):!dynasty||win?'':dynasty.usedLife?'保險用掉了':'止步第 '+(dynasty.step+1)+' 關';
   const result=document.getElementById('wc-result');
   result.hidden=!next;
   result.innerHTML=next; // 內含國旗 SVG，隊名都是程式內的固定資料
@@ -1739,9 +1779,9 @@ function endGame(){
   again.hidden=!!season?.finish;
   const firstReward=recordMatchRewards(win,journeyKey);
   const seasonPrize=WBC2026.prize(season);
-  const champion=season?.finish==='世界冠軍';
+  const champion=season?.finish==='世界冠軍'||!!dynasty?.clear;
   const totalReward=winReward+shutoutBonus+hrReward+dynastyReward+firstReward+seasonPrize;
-  document.getElementById('gr-banner').innerHTML=win?`${uiIcon('trophy',{className:'trophy-icon'})} ${champion?'世界冠軍':'勝利！'}`:'敗北';
+  document.getElementById('gr-banner').innerHTML=win?`${uiIcon('trophy',{className:'trophy-icon'})} ${dynasty?.clear?'六關全破':champion?'世界冠軍':'勝利！'}`:'敗北';
   document.getElementById('gr-banner').className='gr-banner '+(win?'win':'loss');
   document.getElementById('game-result').classList.toggle('champ',champion);
   document.getElementById('gr-confetti').innerHTML=champion?Array.from({length:28},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%9)*.22}s;background:${['#f8d57d','#bdf469','#ff8090','#7aaaff'][i%4]}"></i>`).join(''):'';
@@ -1749,7 +1789,7 @@ function endGame(){
   const coachBonusSummary=formatCoachBonusSummary(gs.coachBonuses);
   const gem=uiIcon('gem',{className:'currency-icon'});
   const earned=[['勝利',winReward],['完封',shutoutBonus],['全壘打',hrReward],['征途首勝',firstReward],
-    ['王朝首通',dynastyReward],['賽季獎金',seasonPrize]].filter(([,n])=>n);
+    ['首次過關',dynastyReward],['賽季獎金',seasonPrize]].filter(([,n])=>n);
   const reward=document.getElementById('gr-reward');
   reward.hidden=!earned.length&&!journeyStars;
   reward.innerHTML=(isJourney&&win?`<div class="gr-stars">${'★'.repeat(journeyStars)}<i>${'★'.repeat(3-journeyStars)}</i></div>`:'')+
@@ -1774,7 +1814,7 @@ function endGame(){
   }
   addActivity(
     win?'trophy':'heart',
-    win?`${gs.opp.name} ${dynastyFirstClear?'王朝首通完成':isJourney?`征途 ${journeyStars}★ 擊敗`:'擊敗'} (${s1}:${s2})`:`不敵 ${gs.opp.name} (${s1}:${s2})`,
+    win?`${gs.opp.name} ${dynasty?.clear?'王朝六關全破':isJourney?`征途 ${journeyStars}★ 擊敗`:'擊敗'} (${s1}:${s2})`:`不敵 ${gs.opp.name} (${s1}:${s2})`,
     totalReward>0?`+${totalReward} 寶石`:'繼續加油！'
   );
   applyPitchingFatigue(gs);
@@ -1793,6 +1833,8 @@ function endGame(){
     name.innerHTML=nextName; // 隊名是程式內的固定資料
     again.appendChild(name);
   }
+  if(dynasty)renderDynastyNext(dynasty);
+  else document.getElementById('gr-pick').hidden=true;
   const others=document.getElementById('gr-others');
   others.innerHTML=WBC2026.othersHTML(season);
   others.hidden=!others.innerHTML;
@@ -1813,7 +1855,8 @@ function leaveGame(){
   leaveResume=simTimer===null?null:{keyOnly:simKeyOnly,slow:simSlow};
   stopSimulation();
   document.getElementById('gs-leave-text').textContent=
-    (gs.opp._challengeType==='wbc'?'現在離開算 0:9 落敗'+(gs.opp.stage?'，本屆就此結束。':'。'):'這場不算成績，也沒有獎勵。')+
+    (gs.opp._challengeType==='wbc'?'現在離開算 0:9 落敗'+(gs.opp.stage?'，本屆就此結束。':'。'):
+      gs.opp._challengeType==='dynasty'?'現在離開算落敗，'+(dynastyRun().life?'會用掉保險。':'要從第 1 關重來。'):'這場不算成績，也沒有獎勵。')+
     (gs.myPitchers.some(p=>p.faced>0)?'已上場的投手仍會消耗體力。':'');
   sheet.hidden=false;
   document.getElementById('gs-leave-stay').focus?.();
@@ -1828,9 +1871,15 @@ function stayInGame(){
 function confirmLeave(){
   const game=gs;
   const season=game&&!game.done&&game.opp._challengeType==='wbc'?WBC2026.forfeit(game):null;
+  const dynasty=game&&!game.done&&game.opp._challengeType==='dynasty'?recordDynasty(game.opp,false):null;
   const prize=WBC2026.prize(season);
   gems+=prize;
   closeGame();
+  if(dynasty){
+    renderMatchSetup();
+    autoSave();
+    showSaveToast(dynasty.usedLife?'中途離開，用掉保險':'中途離開，從第 1 關重來');
+  }
   if(!season)return;
   if(prize)updateGemDisp();
   addActivity('heart','中途離開 · 不敵 '+game.opp.name+' (0:9)',prize?'+'+prize+' 寶石':'');
@@ -1866,9 +1915,10 @@ function resetGame(){
   document.getElementById('game-result').classList.remove('show');
   document.getElementById('gr-box').innerHTML='';
   if(!opp)return;
-  if(opp._challengeType==='wbc'){
+  if(['wbc','dynasty'].includes(opp._challengeType)){
     closeGame();
-    WBC2026.play();
+    if(opp._challengeType==='wbc')WBC2026.play();
+    else playDynasty();
     return;
   }
   startGame(opp);

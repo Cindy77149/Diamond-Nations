@@ -829,28 +829,6 @@ html[data-theme="light"] .opp-row{background:#ffffff;box-shadow:0 3px 10px rgba(
 .journey-stars.cleared{background:rgba(212,160,23,.14);color:#9b6a00;border:1px solid rgba(212,160,23,.38)}
 html[data-theme="dark"] .journey-stars.cleared{background:rgba(240,192,48,.16);color:#f5ca52;border-color:rgba(240,192,48,.42)}
 .opp-roster-toggle{margin-top:7px;padding:5px 10px;border:1px solid var(--color-border-secondary);border-radius:999px;background:var(--hm-card-bg);color:var(--color-text-primary);font-size:11.5px;font-weight:700;cursor:pointer;font-family:'Noto Sans TC',sans-serif}
-.opp-roster-toggle.dynasty{background:rgba(189,244,105,.12);border-color:rgba(189,244,105,.35);color:#bdf469}
-.dynasty-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:10px}
-.dynasty-card{
-  position:relative;padding:14px 12px 12px;border-radius:14px;
-  border:1px solid #2c4166;
-  background:
-    repeating-linear-gradient(112deg,transparent 0 12px,rgba(255,255,255,.024) 12px 13px),
-    radial-gradient(circle at top right,rgba(189,244,105,.14),transparent 40%),
-    linear-gradient(155deg,#111d34,#1a2d4c 72%,#13223b);
-  box-shadow:0 12px 24px rgba(4,10,24,.24);cursor:pointer;overflow:hidden;
-  transition:transform .15s,border-color .15s,box-shadow .15s;text-align:left;
-}
-.dynasty-card:hover{transform:translateY(-2px);border-color:#bdf469;box-shadow:0 16px 28px rgba(4,10,24,.32)}
-.dynasty-card.cleared{border-color:#bdf469;box-shadow:0 14px 26px rgba(4,10,24,.28),inset 0 0 0 1px rgba(189,244,105,.24)}
-.dynasty-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.06),transparent 32%,transparent 72%,rgba(240,192,48,.08));pointer-events:none}
-.dynasty-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;position:relative;margin-top:2px}
-.dynasty-flag{font-size:28px;line-height:1}
-.dynasty-year{font-family:'Bebas Neue',cursive;font-size:28px;line-height:1;color:#ffffff}
-.dynasty-name{font-size:13px;font-weight:800;color:#ffffff;margin-top:4px}
-.dynasty-str{font-family:'Bebas Neue',cursive;font-size:23px;color:#f5ca52;line-height:1;white-space:nowrap}
-.dynasty-tag{white-space:nowrap;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(245,202,82,.14);color:#f5ca52;border:1px solid rgba(245,202,82,.3)}
-.dynasty-tag.done{background:rgba(189,244,105,.16);color:#bdf469;border-color:rgba(189,244,105,.34)}
 @media (max-width:390px){
 }
 /* 年份征途 */
@@ -1796,16 +1774,6 @@ html[data-theme="light"] .sl-ovr{color:var(--ovr-l)}
 .opp-roster-detail{flex-basis:100%;display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--color-border-tertiary);font-size:13px;line-height:1.6;color:var(--color-text-secondary)}
 .opp-roster-detail div{display:grid;grid-template-columns:2.4em 1fr;gap:8px}
 .opp-roster-detail b{color:var(--color-text-primary)}
-.dynasty-card{display:flex;flex-direction:column;gap:12px;padding:14px}
-.dynasty-card.open{grid-column:1/-1}
-.dynasty-card .dynasty-name{font-size:14px}
-.dynasty-line{display:flex;align-items:center;gap:12px;font-size:13px;line-height:1.5;color:#c1d4fc;position:relative}
-.dynasty-line .dynasty-str{font-size:36px;font-weight:400}
-.dynasty-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:auto;position:relative}
-.dynasty-foot .dynasty-tag{display:inline-flex;align-items:center;gap:3px;font-size:12px}
-.dynasty-card .opp-roster-detail{border-top-color:rgba(182,196,219,.2);color:#c1d4fc}
-.dynasty-card .opp-roster-detail b{color:#fff}
-.dynasty-grid{grid-auto-flow:dense}
 .region-btn .rb-name{font-size:15px}
 .region-btn .rb-qual{margin-top:6px;min-height:15px}
 .db-btn{min-height:46px;font-size:14px}
@@ -1825,9 +1793,6 @@ html[data-theme="light"] .sl-ovr{color:var(--ovr-l)}
 .look-chip:hover{border-color:var(--ds-accent);color:var(--ds-text)}
 .look-chip.active{background:var(--ds-accent);border-color:var(--ds-accent);color:#fff;box-shadow:none}
 @media (max-width:359px){
-  .dynasty-card{padding:12px 10px}
-  .dynasty-foot .opp-roster-toggle{padding:5px 9px}
-  .dynasty-foot .dynasty-tag{padding:2px 5px}
   .opp-row{gap:9px}
 }
 .mmc-d{font-size:13px;font-variant-numeric:tabular-nums}
@@ -1880,3 +1845,26 @@ html[data-theme="light"] .sl-ovr{color:var(--ovr-l)}
 #gr-others .wc-line{min-height:34px;color:#dbe7fc;border-color:rgba(255,255,255,.07)}
 #gr-others .wc-line:last-child{border:0}
 .wc-titles{margin:0 auto 0 12px;font-size:17px;font-weight:800;color:#8a6500}
+.run-card{background:#0d1830;border-color:#263a5e;color:#fff}
+.run-card .match-detail-title{display:flex;align-items:center;gap:12px;color:#fff}
+#run-best{font-size:15px;font-weight:800;color:#f5ca52}
+.run-row{display:flex;align-items:center;gap:9px;width:100%;min-height:48px;margin-top:6px;padding:0 13px;border:0;border-radius:11px;background:#18243f;color:#fff;font-family:inherit;font-size:15px;font-weight:700;line-height:1.3;text-align:left;cursor:pointer}
+.run-row i{width:12px;font-style:normal;font-size:13px;color:#a9bddb}
+.run-row span{flex:1;min-width:0}
+.run-row em{display:inline-flex;align-items:center;gap:3px;font-style:normal;font-size:13px;color:#a9bddb}
+.run-row b{width:30px;text-align:right;font-size:19px;color:#f5ca52;font-variant-numeric:tabular-nums}
+.run-row.done{color:#93a4c2}
+.run-row.done b{color:#bdf469}
+.run-row.now{min-height:56px;background:#1f3a2c;box-shadow:inset 0 0 0 2px #bdf469}
+.run-list{margin-top:12px}
+.run-list .opp-roster-detail{border:0;padding:8px 13px;color:#c1d4fc}
+.run-list .opp-roster-detail b{color:#fff}
+.run-go{width:100%;min-height:50px;border:0;border-radius:11px;background:#bdf469;color:#102217;font-family:inherit;font-size:17px;font-weight:800;cursor:pointer}
+.run-own{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}
+.run-own span{padding:4px 11px;border-radius:999px;background:#1f3a2c;color:#bdf469;font-size:14px;font-weight:800}
+.run-ask{margin-bottom:8px;font-size:14px;font-weight:700;color:#c1d4fc;text-align:center}
+.run-picks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.run-picks button{min-height:70px;padding:8px 2px;border:1px solid #bdf469;border-radius:12px;background:#1f3a2c;color:#fff;font-family:inherit;cursor:pointer}
+.run-picks b{display:block;font-size:16px}
+.run-picks small{display:block;margin-top:4px;font-size:13px;font-weight:700;color:#bdf469}
+#gr-pick{width:100%;max-width:420px}
