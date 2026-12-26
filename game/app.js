@@ -2021,7 +2021,7 @@ function doChangeNation(){
   // 清除國家與選擇狀態
   myNation=null;myLegend=null;selNation=null;selLegend=null;lineupSel=[];
   // 清除比賽與進度
-  matchCount=0;clearedDynasties=[];journeyProgress={};playerLooks={};GameState.focusId=null;GameState.shards={};GameState.pitching={next:0,fatigue:{},last:[]};GameState.wbc=null;
+  matchCount=0;clearedDynasties=[];journeyProgress={};playerLooks={};GameState.focusId=null;GameState.shards={};GameState.pitching={next:0,fatigue:{},last:[]};GameState.wbc=null;GameState.run=null;
   // 清除抽卡保底
   pity=0;Object.keys(packPity).forEach(k=>packPity[k]=0);pullHistory=[];
   // 清除球探狀態

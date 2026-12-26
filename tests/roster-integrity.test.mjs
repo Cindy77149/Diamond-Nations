@@ -478,14 +478,14 @@ test('completed matches alone count, wins and stars are not farmed through repla
     assert(loadFromSlot(AUTO_SLOT));
     finish(7,2);finish(2,1);assert.equal(gems,before+400);
     assert.equal(journeyRewards(rewardState()).stars,3);
-    finish(3,2,{...opp,_challengeType:'dynasty',_dynastyKey:'test'});
-    assert.equal(gems,before+650);assert.equal(rewardState().first.length,1);
+    finish(3,2,{...dynastyLadder()[0].opp});
+    assert.equal(gems,before+550);assert.equal(rewardState().first.length,1);
     assert.equal(rewardState().weekly.match,5);assert.equal(rewardState().weekly.win,4);
     claimReward('weekly',0,'完成 5 場比賽');claimReward('weekly',1,'贏得 3 場比賽');
     claimReward('weekly',2,'累積抽卡 5 次');
-    assert.equal(gems,before+850);
+    assert.equal(gems,before+750);
     assert(loadFromSlot(AUTO_SLOT));claimReward('weekly',0,'完成 5 場比賽');
-    assert.equal(gems,before+850);
+    assert.equal(gems,before+750);
   `);
 });
 
@@ -1833,5 +1833,45 @@ test('key moments prefer close, late at-bats with runners on',()=>{
     gs.keyStops=3;assert.equal(at(8,[3,3],[1,1,1]),false,'one stop is kept for the ninth');
     assert.equal(at(9,[3,3],[0,1,0]),true);
     gs.keyStops=5;assert.equal(at(10,[3,3],[1,1,1]),false);
+  `);
+});
+
+test('dynasty run: climb six levels, pick after each win, lose and restart',()=>{
+  matchCase(`
+    selMatchMode='dynasty';
+    const ladder=dynastyLadder(),run=()=>dynastyRun();
+    assert.equal(ladder.length,6);
+    assert(ladder.every((t,i)=>!i||t.str>=ladder[i-1].str));
+    const play=(a,b)=>{playDynasty();gs.scores=[a,b];gs.defensiveOuts=[27,27];endGame();endGame();};
+    let before=gems;
+    play(3,2);assert.equal(gems,before+150);assert.equal(run().step,1);assert(run().pick);
+    assert.equal(el('gr-again').hidden,true);assert.equal(el('gr-pick').hidden,false);
+    closeGame();playDynasty();assert.equal(gs,null,'must pick first');
+    pickDynasty('x');assert(run().pick);
+    pickDynasty('bat');pickDynasty('bat');assert.equal(run().bat,1,'one pick per level');
+    assert(loadFromSlot(AUTO_SLOT));assert.equal(run().step,1);assert.equal(run().bat,1);
+    playDynasty();assert.equal(gs.opp._dynastyKey,ladder[1].opp._dynastyKey);
+    gs.half=gs.home?'bottom':'top';const boosted=calcMatchSig().sig;gs.run=null;assert(boosted>calcMatchSig().sig);
+    gs=null;play(3,2);closeGame();pickDynasty('life');
+    play(1,5);assert.equal(run().step,2,'insurance keeps the level');assert.equal(run().life,0);
+    assert(/^再戰/.test(el('gr-again').textContent));
+    resetGame();assert(gs&&!gs.done);simNext('normal');confirmLeave();
+    assert.equal(run().step,0,'leaving is a loss');assert.equal(run().bat,0);assert.equal(run().best,2);
+    before=gems;play(3,2);assert.equal(gems,before+100,'first-clear prize is paid once');
+    closeGame();pickDynasty('life');play(4,2);closeGame();assert.equal(run().life,0,'insurance covers one level only');
+    while(run().step){if(run().pick)pickDynasty('pit');else{play(3,2);if(run().step)closeGame();}}
+    assert.equal(run().clears,1);assert.equal(run().best,6);assert.equal(run().pit,0);assert(!run().pick);
+    assert.match(el('gr-banner').innerHTML,/六關全破/);assert.equal(el('gr-again').hidden,false);
+    assert.equal(clearedDynasties.length,6);
+    assert(loadFromSlot(AUTO_SLOT));assert.equal(run().clears,1);
+  `);
+});
+
+test('dynasty run: edited or missing saves fall back to a legal run',()=>{
+  matchCase(`
+    const same=(raw,want)=>assert.equal(JSON.stringify(sanitizeRun(raw)),JSON.stringify({step:0,bat:0,pit:0,life:0,pick:false,best:0,clears:0,...want}));
+    for(const raw of [null,'x',[],{step:-1,bat:3},{step:NaN,pick:true}])same(raw,{});
+    same({step:9,bat:9,pit:9,life:9,pick:true},{step:5,bat:4,pick:true,best:5});
+    same({step:2,bat:1,life:4,best:4},{step:2,bat:1,life:1,best:4});
   `);
 });

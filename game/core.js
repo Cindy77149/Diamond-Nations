@@ -31,6 +31,7 @@ const GameState={
   shards:{},
   pitching:{next:0,fatigue:{},last:[]},
   wbc:null,
+  run:null,
   scoutCandidates:[],
   naturalizedPlayers:[],
   scoutLevels:{s1:1,s2:1,s3:1},
@@ -38,7 +39,7 @@ const GameState={
   playerLooks:{},
 };
 // Proxy shortcuts for backward compatibility
-const APP_VERSION='v200'; // 顯示在設定頁；發版時和 sw.js 的版本號一起改
+const APP_VERSION='v201'; // 顯示在設定頁；發版時和 sw.js 的版本號一起改
 let gems,pity,myNation,myLegend,collection,lineup,battingOrder,bench,benchSlots,rotation,bullpen,bullpenSlots,ownedCoaches,equippedCoaches,coachLevels,matchCount,scoutCandidates,naturalizedPlayers,clearedDynasties,journeyProgress,playerLooks;
 let teamViewMode,teamSortMode,positionPenaltyEnabled;
 function syncFromState(){
@@ -114,6 +115,7 @@ function buildSaveable(){
     shards:sanitizeShards(GameState.shards),
     pitching:sanitizePitching(GameState.pitching),
     wbc:cloneSaveValue(GameState.wbc),
+    run:sanitizeRun(GameState.run),
     collection:GameState.collection.map(ownedRef),
     lineup:GameState.lineup.map(p=>buildPlayerRef(p)),
     battingOrder:(GameState.battingOrder||[0,1,2,3,4,5,6,7,8]).slice(0,9),
@@ -283,6 +285,17 @@ function sanitizeShards(value){
   }
   return shards;
 }
+// 王朝連闖：step 已過幾關、bat／pit 選過幾次、life 這關有保險、pick 還沒選強化、best 最多過幾關、clears 全破次數。
+function sanitizeRun(raw){
+  const src=raw&&typeof raw==='object'?raw:{};
+  const int=(key,max)=>Number.isSafeInteger(src[key])&&src[key]>0?Math.min(src[key],max):0;
+  const step=int('step',5);
+  const run={step,bat:0,pit:0,life:0,pick:step>0&&src.pick===true,best:Math.max(step,int('best',6)),clears:int('clears',9999)};
+  // 每過一關只能選一次，改過的存檔不會多拿
+  let left=run.pick?step-1:step;
+  for(const key of ['bat','pit','life']){run[key]=Math.min(left,int(key,key==='life'?1:5));left-=run[key];}
+  return run;
+}
 // 投手跨場狀態：下一位輪值先發的位置、每位投手的疲勞（0–80）、上一場登板的投手。
 function sanitizePitching(raw){
   const src=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
@@ -379,6 +392,7 @@ function restoreSave(saved){
   GameState.journeyProgress=saved.journeyProgress??{};
   GameState.rewards=cloneSaveValue(saved.rewards??null);
   GameState.wbc=saved.wbc?.nation===GameState.myNation?cloneSaveValue(saved.wbc):null;
+  GameState.run=sanitizeRun(saved.run);
   // 向後相容：支援舊格式（string）和新格式（{name,year}）
   const restoreRef=s=>findPlayerCompat(s);
   GameState.battingOrder=(saved.battingOrder||[0,1,2,3,4,5,6,7,8]).slice(0,9);
