@@ -1868,3 +1868,4 @@ html[data-theme="light"] .sl-ovr{color:var(--ovr-l)}
 .run-picks b{display:block;font-size:16px}
 .run-picks small{display:block;margin-top:4px;font-size:13px;font-weight:700;color:#bdf469}
 #gr-pick{width:100%;max-width:420px}
+@media (max-width:359px){.run-row{gap:6px;padding:0 9px;font-size:14px}}
