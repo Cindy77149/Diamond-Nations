@@ -1738,7 +1738,8 @@ function hasCoachOwned(id){
 }
 function getCoachRecruitPool(){
   const unowned=ALL_COACHES.filter(c=>!hasCoachOwned(c.id));
-  return unowned.length?unowned:ALL_COACHES.slice();
+  // 全部都有了就只抽還能升級的，不會花了寶石卻什麼都沒得到
+  return unowned.length?unowned:ALL_COACHES.filter(c=>getCoachLevel(c)<c.maxLv);
 }
 function rollCoachRecruit(){
   const pool=getCoachRecruitPool();
@@ -1774,20 +1775,49 @@ function recruitCoach(){
   if(!coach){showSaveToast('目前沒有可招募教練');return;}
   if(gems<cost){showSaveToast(`寶石不足！需要 ${cost}`);return;}
   gems-=cost;
-  if(hasCoachOwned(coach.id)){
-    const previousLevel=getCoachLevel(coach);
-    const nextLevel=setCoachLevel(coach,previousLevel+1);
-    showSaveToast(nextLevel>previousLevel
-      ?`重複獲得 ${coach.name}，教練等級 +1`
-      :`${coach.name} 已達最高等級`);
-  }else{
-    ownedCoaches.push(coach.id);
-    showSaveToast(`成功招募 ${coach.name}`);
-  }
+  const before=hasCoachOwned(coach.id)?getCoachLevel(coach):0;
+  if(before)setCoachLevel(coach,before+1);
+  else ownedCoaches.push(coach.id);
   updateGemDisp();
   renderScoutScreen();
   renderCoach();
   autoSave();
+  showCoachReveal(coach,before);
+}
+// 招募結果：before 是原本的等級，0 代表新教練
+function showCoachReveal(coach,before=0){
+  const view=getCoachViewModel(coach),rs=RAR[coach.rarity]||RAR.r;
+  const type=COACH_TYPES.find(t=>t.id===coach.type);
+  const current=COACH_MAP.get(equippedCoaches[coach.type]);
+  const equipped=current?.id===coach.id;
+  document.getElementById('coach-reveal-box').innerHTML=`
+    <div class="cr-tag" style="background:${rs.bgC};border-color:${rs.bd};color:${rs.c}">${rs.lbl}</div>
+    <div class="cr-face" style="background:${rs.stage};border-color:${rs.bd}">${coachFaceHTML(coach)}</div>
+    <div class="cr-name" id="coach-reveal-name">${coach.name}</div>
+    <div class="cr-type">${type.label}　${before?`Lv.${before} → Lv.${view.level}`:`Lv.${view.level}`}</div>
+    <div class="cr-bonus">${view.bonusLabel}</div>
+    ${current&&!equipped?`<div class="cr-now">目前 ${current.name}　${getCoachBonusLabel(current)}</div>`:''}
+    <div class="confirm-btns">
+      <button class="conf-btn${equipped?' ok':''}" type="button" onclick="closeCoachReveal()">${equipped?'好':'先不用'}</button>
+      ${equipped?'':`<button class="conf-btn ok" type="button" onclick="equipRevealedCoach('${coach.id}')">${current?'換上':'裝備'}</button>`}
+    </div>`;
+  document.getElementById('coach-reveal').classList.add('show');
+}
+function closeCoachReveal(){
+  document.getElementById('coach-reveal').classList.remove('show');
+}
+function equipCoach(coach){
+  equippedCoaches[coach.type]=coach.id;
+  rewardState().daily.coach=true;
+}
+function equipRevealedCoach(id){
+  const coach=COACH_MAP.get(id);
+  closeCoachReveal();
+  if(!coach||!hasCoachOwned(id))return;
+  equipCoach(coach);
+  renderCoach();
+  autoSave();
+  showSaveToast('已裝備 '+coach.name);
 }
 let deferredInstallPrompt=null;
 /* ═══ COACH ═══ */
@@ -1862,7 +1892,7 @@ function renderCoach(){
         ${coach.level>=c.maxLv?'':`<button class="cb upgrade icon-label" data-id="${c.id}">升級 ${uiIcon('gem',{className:'currency-icon'})} 500</button>`}
       </div>`:''}`;
     card.querySelector('.cb.equip, .cb.unequip')?.addEventListener('click',()=>{
-      if(isEquipped){delete equippedCoaches[c.type];}else{equippedCoaches[c.type]=c.id;rewardState().daily.coach=true;}
+      if(isEquipped){delete equippedCoaches[c.type];}else equipCoach(c);
       renderCoach();autoSave();
     });
     card.querySelector('.cb.upgrade')?.addEventListener('click',()=>{

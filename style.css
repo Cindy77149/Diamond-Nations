@@ -1380,6 +1380,18 @@ html[data-theme="dark"] .coach-card.equipped{box-shadow:inset 0 0 0 1px rgba(189
 .coach-card-accent{height:3.5px}
 .coach-card-header{padding:12px 14px 10px;display:flex;align-items:flex-start;gap:10px}
 .cc-face{width:100%;height:100%;background-size:192% auto;background-repeat:no-repeat}
+#coach-reveal.show .confirm-box{animation:cr-in .35s cubic-bezier(.2,1.3,.5,1)}
+@keyframes cr-in{from{opacity:0;transform:scale(.8)}}
+@media (prefers-reduced-motion:reduce){#coach-reveal.show .confirm-box{animation:none}}
+.cr-tag{display:inline-block;padding:3px 12px;border:1px solid;border-radius:99px;font-size:13px;font-weight:800}
+.cr-face{width:148px;height:148px;margin:12px auto;border:3px solid;border-radius:26px;overflow:hidden}
+.cr-face .cc-face{display:block}
+.cr-name{font-size:22px;font-weight:800;color:var(--color-text-primary)}
+.cr-type{margin-top:4px;font-size:14px;color:var(--color-text-secondary)}
+.cr-bonus{margin-top:10px;font-size:19px;font-weight:800;color:var(--color-text-primary)}
+.cr-now{margin-top:6px;font-size:14px;color:var(--color-text-secondary)}
+#coach-reveal .confirm-btns{margin-top:18px}
+#coach-reveal .conf-btn{min-height:46px;font-size:15px}
 .cc-av{width:64px;height:64px;border-radius:13px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
 .cc-inf{flex:1;min-width:0}
 .cc-topline{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
