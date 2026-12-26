@@ -1879,13 +1879,14 @@ html[data-theme="light"] .sl-ovr{color:var(--ovr-l)}
 .album-tabs [aria-selected=true]{border-color:var(--hm-fill-own);opacity:1}
 .album-tabs .hc-dot{position:absolute;top:4px;right:2px;margin:0}
 .album-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 14px}
-.album-team{position:relative;height:178px;padding:10px 12px;border-radius:16px;overflow:hidden;color:#fff;background:radial-gradient(circle at 65% 65%,#3f6cc4,#16305f 58%,#0d1c3b)}
-.album-team b{display:block;font:400 34px/1 'Bebas Neue',sans-serif}
-.album-team span{display:inline-flex;align-items:center;gap:2px;margin-top:3px;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
-.album-team button{position:relative;z-index:2;display:inline-flex;align-items:center;gap:3px;margin-top:4px;min-height:36px;padding:0 13px;border:0;border-radius:99px;background:#bdf469;color:#102217;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer}
-.album-fig{position:absolute;right:0;bottom:4px;height:112px;max-width:none}
-.album-team.none .album-fig{filter:brightness(0);opacity:.35}
-.album-team.full{background:radial-gradient(circle at 65% 65%,#f6cf5b,#a97508 60%,#5e3f02)}
+.album-team{position:relative;display:flex;flex-direction:column;justify-content:space-between;height:112px;padding:13px 13px 17px;border:1px solid var(--hm-card-bd);border-radius:14px;overflow:hidden;background:var(--hm-card-bg);color:var(--color-text-primary)}
+.album-team::after{content:"";position:absolute;left:0;bottom:0;width:var(--p);height:5px;background:var(--hm-fill-own)}
+.album-team b{font:400 36px/1 'Bebas Neue',sans-serif}
+.album-team span{display:flex;align-items:center;justify-content:space-between;min-height:36px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.album-team i{display:inline-flex;align-items:center;gap:3px;font-style:normal;color:var(--color-text-secondary)}
+.album-team button{display:flex;align-items:center;justify-content:center;gap:3px;min-height:36px;padding:0;border:0;border-radius:9px;background:#bdf469;color:#102217;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.album-team.full{border-color:#d4a017;background:#d4a017;color:#2b1e00}
+.album-team.full::after{display:none}
 .cup-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px}
 .cup{padding:16px 6px 13px;border:1px solid var(--hm-card-bd);border-radius:14px;background:var(--hm-card-bg);color:var(--color-text-primary);text-align:center}
 .cup svg{display:block;width:50px;height:50px;margin:0 auto 8px;filter:grayscale(1);opacity:.28}

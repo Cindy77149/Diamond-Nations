@@ -157,7 +157,7 @@ function renderRewards(){
 
 // ── 代表隊圖鑑：同國同屆收集到人數就能領一次 ──
 const ALBUM_TIERS=[[5,50],[10,100],[20,150],['all',500]];
-let albumNation=null,collectionTab='players',albumSizes=null,albumCards=null;
+let albumNation=null,collectionTab='players',albumSizes=null;
 function albumTeams(){
   const key=p=>(p._origNat||p.nat)+'|'+p.year;
   const unique=(cards,out={})=>{
@@ -165,17 +165,14 @@ function albumTeams(){
     return out;
   };
   albumSizes??=unique(ALL_PLAYERS);
-  albumCards??=new Map(ALL_PLAYERS.map(p=>[getPlayerKey(p),p]));
   const owned=unique(collection),paid=rewardState().album;
   return Object.entries(albumSizes).map(([id,cards])=>{
     const [flag,year]=id.split('|'),size=cards.size;
-    const mine=[...owned[id]||[]].filter(k=>cards.has(k)),have=mine.length;
-    const best=mine.length?mine:[...cards];
-    const star=best.map(k=>albumCards.get(k)).reduce((a,b)=>b.ovr>a.ovr?b:a);
+    const have=[...owned[id]||[]].filter(k=>cards.has(k)).length;
     const tiers=ALBUM_TIERS.map(([n,gems])=>({id:id+'|'+n,need:n==='all'?size:n,all:n==='all',gems}))
       .filter(t=>!paid.includes(t.id));
     const ready=tiers.filter(t=>have>=t.need);
-    return {id,flag,year,size,have,star,ready,gems:ready.reduce((sum,t)=>sum+t.gems,0),next:tiers.find(t=>have<t.need)};
+    return {id,flag,year,size,have,ready,gems:ready.reduce((sum,t)=>sum+t.gems,0),next:tiers.find(t=>have<t.need)};
   }).sort((a,b)=>b.year-a.year);
 }
 function claimAlbum(id){
@@ -201,10 +198,9 @@ function renderAlbum(teams=albumTeams()){
   const tabs=[...NATIONS].sort((a,b)=>(b.flag===own)-(a.flag===own)).map(n=>`<button type="button" role="tab" aria-selected="${n.flag===albumNation}" aria-label="${n.name}" onclick="albumNation='${n.flag}';renderAlbum()">${flagIcon(n.flag,{width:28})}${teams.some(t=>t.flag===n.flag&&t.gems)?'<i class="hc-dot"></i>':''}</button>`).join('');
   document.getElementById('col-album').innerHTML=`<div class="album-tabs" role="tablist" aria-label="國家">${tabs}</div><div class="album-list">`+
     teams.filter(t=>t.flag===albumNation).map(t=>{
-      // 海報放收到最強的球員；一張都沒有就用該隊王牌的黑影
       const line=t.gems?`<button type="button" onclick="claimAlbum('${t.id}')">領取 ${gem} ${t.gems}</button>`:
-        t.next?`<span>${t.have} / ${t.next.need}　${gem} ${t.next.gems}</span>`:'<span>★ 收齊</span>';
-      return `<div class="album-team${t.have>=t.size?' full':t.have?'':' none'}"><b>${t.year}</b>${line}${buildPlayerPortraitHTML(t.star,{className:'album-fig'})}</div>`;
+        t.next?`<span>${t.have} / ${t.next.need}<i>${gem} ${t.next.gems}</i></span>`:'<span>★ 收齊</span>';
+      return `<div class="album-team${t.have>=t.size?' full':''}" style="--p:${t.gems||!t.next?100:Math.round(100*t.have/t.next.need)}%"><b>${t.year}</b>${line}</div>`;
     }).join('')+'</div>';
 }
 function renderCups(){
