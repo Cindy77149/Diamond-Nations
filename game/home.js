@@ -157,7 +157,7 @@ function renderRewards(){
 
 // ── 代表隊圖鑑：同國同屆收集到人數就能領一次 ──
 const ALBUM_TIERS=[[5,50],[10,100],[20,150],['all',500]];
-let albumNation=null,albumOpen=null,collectionTab='players',albumSizes=null;
+let albumNation=null,albumOpen=null,albumPicking=false,collectionTab='players',albumSizes=null;
 function albumTeams(){
   const key=p=>(p._origNat||p.nat)+'|'+p.year;
   const unique=(cards,out={})=>{
@@ -195,13 +195,23 @@ function renderAlbum(teams=albumTeams()){
   const own=getNationConfig(myNation)?.flag;
   albumNation??=own||NATIONS[0].flag;
   const gem=uiIcon('gem',{className:'currency-icon'});
-  const tabs=[...NATIONS].sort((a,b)=>(b.flag===own)-(a.flag===own)).map(n=>`<button type="button" role="tab" aria-selected="${n.flag===albumNation}" aria-label="${n.name}" onclick="albumNation='${n.flag}';openAlbumTeam(null)">${flagIcon(n.flag,{width:28})}${teams.some(t=>t.flag===n.flag&&t.gems)?'<i class="hc-dot"></i>':''}</button>`).join('');
-  document.getElementById('col-album').innerHTML=`<div class="album-tabs" role="tablist" aria-label="國家">${tabs}</div>`+(albumOpen?albumTeamHTML(teams.find(t=>t.id===albumOpen)):'<div class="album-list">'+
+  // 平常只顯示目前的國家，點了才展開其他國
+  const dot=on=>on?'<i class="hc-dot"></i>':'';
+  const ready=flag=>teams.some(t=>t.flag===flag&&t.gems);
+  const now=NATIONS.find(n=>n.flag===albumNation);
+  const picker=`<button type="button" class="album-nation" aria-expanded="${albumPicking}" onclick="albumPicking=!albumPicking;renderAlbum()">${flagIcon(now.flag,{width:26})}<b>${now.name}</b><span aria-hidden="true">⌄</span>${dot(NATIONS.some(n=>n.flag!==albumNation&&ready(n.flag)))}</button>`+
+    (albumPicking?'<div class="album-nations">'+NATIONS.filter(n=>n.flag!==albumNation).map(n=>`<button type="button" onclick="pickAlbumNation('${n.flag}')">${flagIcon(n.flag,{width:26})}${n.name}${dot(ready(n.flag))}</button>`).join('')+'</div>':'');
+  document.getElementById('col-album').innerHTML=albumOpen?albumTeamHTML(teams.find(t=>t.id===albumOpen)):picker+'<div class="album-list">'+
     teams.filter(t=>t.flag===albumNation).map(t=>{
       const line=t.gems?`<button type="button" onclick="claimAlbum('${t.id}')">領取 ${gem} ${t.gems}</button>`:
         t.next?`<span>${t.have} / ${t.next.need}<i>${gem} ${t.next.gems}</i></span>`:'<span>★ 收齊</span>';
       return `<div class="album-team${t.have>=t.size?' full':''}" style="--p:${t.gems||!t.next?100:Math.round(100*t.have/t.next.need)}%"><button type="button" class="album-open" onclick="openAlbumTeam('${t.id}')" aria-label="${t.year} 名單"></button><b>${t.year}</b>${line}</div>`;
-    }).join('')+'</div>');
+    }).join('')+'</div>';
+}
+function pickAlbumNation(flag){
+  albumNation=flag;
+  albumPicking=false;
+  openAlbumTeam(null);
 }
 function openAlbumTeam(id){
   albumOpen=id;
@@ -212,7 +222,7 @@ function openAlbumTeam(id){
 function albumTeamHTML(t){
   const owned=new Set(collection.filter(Boolean).map(getPlayerKey));
   const squad=[...new Map(ALL_PLAYERS.filter(p=>p.nat+'|'+p.year===t.id).map(p=>[getPlayerKey(p),p])).values()].sort((a,b)=>b.ovr-a.ovr);
-  return `<div class="album-head"><button type="button" onclick="openAlbumTeam(null)" aria-label="返回">‹</button><b>${t.year}</b><span>${t.have} / ${t.size}</span></div><div class="album-names">`+
+  return `<div class="album-head"><button type="button" onclick="openAlbumTeam(null)" aria-label="返回">‹</button>${flagIcon(t.flag,{width:26})}<b>${t.year}</b><span>${t.have} / ${t.size}</span></div><div class="album-names">`+
     squad.map(p=>{
       const has=owned.has(getPlayerKey(p));
       return `<button type="button"${has?'':' class="miss" aria-label="'+cleanName(p.name)+'，未收集"'} onclick="showDetail(ALL_PLAYERS[${ALL_PLAYERS.indexOf(p)}])"><b>${cleanName(p.name)}</b><span>${posStr(p)}</span><i class="r-${p.rar}">${p.rar==='x'?'RETRO':RAR[p.rar]?.lbl||''}</i><em>${p.ovr}</em></button>`;
@@ -233,7 +243,7 @@ function renderCups(){
 function setCollectionTab(tab){
   const changed=tab!==collectionTab;
   collectionTab=tab;
-  if(changed)albumOpen=null;
+  if(changed){albumOpen=null;albumPicking=false;}
   const teams=albumTeams();
   document.getElementById('sc-collection').dataset.tab=tab;
   for(const id of ['players','album','cups'])document.getElementById('col-'+id).hidden=id!==tab;
