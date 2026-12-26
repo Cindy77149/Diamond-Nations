@@ -831,7 +831,7 @@ function goScreen(id){
     renderMatchSetup();
   }
   if(id==='home')renderHome();
-  if(id==='collection')renderCollection({fromTop:true});
+  if(id==='collection')setCollectionTab('players');
   if(id==='coach')renderCoach();
   if(id==='gacha'){
     renderRewards();

@@ -39,7 +39,7 @@ const GameState={
   playerLooks:{},
 };
 // Proxy shortcuts for backward compatibility
-const APP_VERSION='v201'; // 顯示在設定頁；發版時和 sw.js 的版本號一起改
+const APP_VERSION='v202'; // 顯示在設定頁；發版時和 sw.js 的版本號一起改
 let gems,pity,myNation,myLegend,collection,lineup,battingOrder,bench,benchSlots,rotation,bullpen,bullpenSlots,ownedCoaches,equippedCoaches,coachLevels,matchCount,scoutCandidates,naturalizedPlayers,clearedDynasties,journeyProgress,playerLooks;
 let teamViewMode,teamSortMode,positionPenaltyEnabled;
 function syncFromState(){

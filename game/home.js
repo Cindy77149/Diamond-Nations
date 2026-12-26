@@ -32,6 +32,7 @@ function rewardState(now=new Date()){
   }
   if(!Array.isArray(r.first))r.first=[];
   if(!Array.isArray(r.chests))r.chests=[];
+  if(!Array.isArray(r.album))r.album=[];
   return r;
 }
 function getJourneyKey(opp){
@@ -154,6 +155,108 @@ function renderRewards(){
   recruit.textContent=free?'標準卡包 · 免費抽一次':'標準卡包 · 今日已免費抽取';
 }
 
+// ── 代表隊圖鑑：同國同屆收集到人數就能領一次 ──
+const ALBUM_TIERS=[[5,50],[10,100],[20,150],['all',500]];
+let albumNation=null,albumOpen=null,albumPicking=false,collectionTab='players',albumSizes=null;
+function albumTeams(){
+  const key=p=>(p._origNat||p.nat)+'|'+p.year;
+  const unique=(cards,out={})=>{
+    for(const p of cards)if(p)(out[key(p)]??=new Set()).add(getPlayerKey(p));
+    return out;
+  };
+  albumSizes??=unique(ALL_PLAYERS);
+  const owned=unique(collection),paid=rewardState().album;
+  return Object.entries(albumSizes).map(([id,cards])=>{
+    const [flag,year]=id.split('|'),size=cards.size;
+    const have=[...owned[id]||[]].filter(k=>cards.has(k)).length;
+    const tiers=ALBUM_TIERS.map(([n,gems])=>({id:id+'|'+n,need:n==='all'?size:n,all:n==='all',gems}))
+      .filter(t=>!paid.includes(t.id));
+    const ready=tiers.filter(t=>have>=t.need);
+    return {id,flag,year,size,have,ready,gems:ready.reduce((sum,t)=>sum+t.gems,0),next:tiers.find(t=>have<t.need)};
+  }).sort((a,b)=>b.year-a.year);
+}
+function claimAlbum(id){
+  const team=albumTeams().find(t=>t.id===id);
+  if(!team?.gems){renderAlbum();return;}
+  const r=rewardState(),before=r.album.slice();
+  r.album.push(...team.ready.map(t=>t.id));
+  gems+=team.gems;
+  if(!saveToSlot(AUTO_SLOT)){
+    r.album=before;gems-=team.gems;syncToState();
+    showSaveToast('存檔失敗，請稍後再領取');
+    return;
+  }
+  updateGemDisp();
+  addActivity('gift',team.year+' '+comboNationName(team.flag)+'圖鑑','+'+team.gems+' 寶石');
+  showSaveToast('已領取 '+team.gems+' 寶石');
+  setCollectionTab('album');
+}
+function renderAlbum(teams=albumTeams()){
+  const own=getNationConfig(myNation)?.flag;
+  albumNation??=own||NATIONS[0].flag;
+  // 一層只放一件事：先選年份，點進去才有進度、獎勵和名單；選國家時也只列國家
+  const dot=on=>on?'<i class="hc-dot"></i>':'';
+  const ready=flag=>teams.some(t=>t.flag===flag&&t.gems);
+  const now=NATIONS.find(n=>n.flag===albumNation);
+  const picker=`<button type="button" class="album-nation" aria-expanded="${albumPicking}" onclick="albumPicking=!albumPicking;renderAlbum()">${flagIcon(now.flag,{width:26})}<b>${now.name}</b><span aria-hidden="true">⌄</span>${dot(NATIONS.some(n=>n.flag!==albumNation&&ready(n.flag)))}</button>`+
+    (albumPicking?'<div class="album-nations">'+NATIONS.filter(n=>n.flag!==albumNation).map(n=>`<button type="button" onclick="pickAlbumNation('${n.flag}')">${flagIcon(n.flag,{width:26})}${n.name}${dot(ready(n.flag))}</button>`).join('')+'</div>':'');
+  document.getElementById('col-album').innerHTML=albumOpen?albumTeamHTML(teams.find(t=>t.id===albumOpen)):picker+(albumPicking?'':'<div class="album-list">'+
+    teams.filter(t=>t.flag===albumNation).map(t=>`<button type="button" class="album-team${t.have>=t.size?' full':''}" onclick="openAlbumTeam('${t.id}')">${t.year}${dot(t.gems)}</button>`).join('')+'</div>');
+}
+function pickAlbumNation(flag){
+  albumNation=flag;
+  albumPicking=false;
+  openAlbumTeam(null);
+}
+function openAlbumTeam(id){
+  albumOpen=id;
+  renderAlbum();
+  document.getElementById('col-album').scrollTop=0;
+}
+// 全隊名單，能力高的排前面；還沒收集到的用灰色
+function albumTeamHTML(t){
+  const owned=new Set(collection.filter(Boolean).map(getPlayerKey));
+  const squad=[...new Map(ALL_PLAYERS.filter(p=>p.nat+'|'+p.year===t.id).map(p=>[getPlayerKey(p),p])).values()].sort((a,b)=>b.ovr-a.ovr);
+  const gem=uiIcon('gem',{className:'currency-icon'});
+  const prize=t.gems?`<button type="button" class="album-claim" onclick="claimAlbum('${t.id}')">領取 ${gem} ${t.gems}</button>`:
+    t.next?`<p class="album-next">再 ${t.next.need-t.have} 張 ${gem} ${t.next.gems}</p>`:'';
+  return `<div class="album-head"><button type="button" onclick="openAlbumTeam(null)" aria-label="返回">‹</button>${flagIcon(t.flag,{width:26})}<b>${t.year}</b><span>${t.have} / ${t.size}</span></div>${prize}<div class="album-names">`+
+    squad.map(p=>{
+      const has=owned.has(getPlayerKey(p));
+      return `<button type="button"${has?'':' class="miss" aria-label="'+cleanName(p.name)+'，未收集"'} onclick="showDetail(ALL_PLAYERS[${ALL_PLAYERS.indexOf(p)}])"><b>${cleanName(p.name)}</b><em class="r-${p.rar}">${p.ovr}</em></button>`;
+    }).join('')+'</div>';
+}
+function renderCups(){
+  const flag=getNationConfig(myNation)?.flag,run=dynastyRun(),titles=WBC2026.titleCount();
+  const cup=(on,name,note)=>`<div class="cup${on?' on':''}">${uiIcon('trophy')}<b>${name}</b><small>${note}</small></div>`;
+  document.getElementById('col-cups').innerHTML='<div class="cup-grid">'+
+    cup(titles,'賽季冠軍',titles?titles+' 次':'未奪冠')+
+    cup(run.clears,'王朝全破',run.clears?run.clears+' 次':run.best+' / 6 關')+
+    PLAYABLE_WBC_ERAS.map(era=>{
+      const teams=era.teams.filter(t=>t.flag!==flag);
+      const won=teams.filter(t=>getJourneyStars(t)>0).length;
+      return {year:era.year,html:cup(won===teams.length,'征途 '+era.year,won===teams.length?'全勝':won+' / '+teams.length+' 隊')};
+    }).sort((a,b)=>b.year-a.year).map(e=>e.html).join('')+'</div>';
+}
+function setCollectionTab(tab){
+  const changed=tab!==collectionTab;
+  collectionTab=tab;
+  if(changed){albumOpen=null;albumPicking=false;}
+  const teams=albumTeams();
+  document.getElementById('sc-collection').dataset.tab=tab;
+  for(const id of ['players','album','cups'])document.getElementById('col-'+id).hidden=id!==tab;
+  document.querySelectorAll('[data-col-tab]').forEach(btn=>{
+    const on=btn.dataset.colTab===tab;
+    btn.classList.toggle('active',on);
+    btn.setAttribute('aria-selected',String(on));
+    btn.classList.toggle('dot',btn.dataset.colTab==='album'&&teams.some(t=>t.gems));
+  });
+  if(tab==='players')renderCollection({fromTop:true});
+  else if(tab==='album')renderAlbum(teams);
+  else renderCups();
+  if(changed)document.getElementById('col-'+tab).scrollTop=0;
+}
+
 const ACTS=[
   {i:'sparkle',t:'歡迎加入 Diamond Nations！',s:'',tm:'剛才'},
 ];
@@ -274,6 +377,7 @@ function toggleUiTheme(){
 
 function renderHome(){
   renderHomeTraining();
+  document.getElementById('hc-album-dot').hidden=!albumTeams().some(t=>t.gems);
   syncUiThemeControls(getUiTheme());
   document.getElementById('gem-home').textContent=gems.toLocaleString();
   const nation=getNationConfig(myNation);

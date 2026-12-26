@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=165">
 <title>Diamond Nations</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=Shippori+Antique+B1&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=201">
+<link rel="stylesheet" href="style.css?v=202">
 <script>(function(){try{var t=localStorage.getItem('dn_theme');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'light';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
@@ -114,7 +114,7 @@
         </div>
         <div class="home-card collection-home-card" onclick="goScreen('collection')">
           <div class="collection-home-head">
-            <div class="hc-label">球員收藏</div>
+            <div class="hc-label">球員收藏<i class="hc-dot" id="hc-album-dot" hidden></i></div>
             <div class="hc-ovr" id="hc-col-count">0</div>
             <div class="hc-sub">收藏進度</div>
           </div>
@@ -156,7 +156,12 @@
     <div style="display:flex;align-items:center;gap:10px"><button class="back-btn" onclick="goScreen('home')" aria-label="返回主頁">‹</button><div class="tb-title tb-title-match">球員收藏</div></div>
     <button class="break-chip" id="break-chip" type="button" aria-pressed="false" onclick="toggleBreakFilter()" hidden></button>
   </div>
-  <div class="scroll">
+  <div class="recruit-tabs" role="tablist" aria-label="收藏">
+    <button class="recruit-tab" type="button" role="tab" data-col-tab="players" onclick="setCollectionTab('players')">球員</button>
+    <button class="recruit-tab" type="button" role="tab" data-col-tab="album" onclick="setCollectionTab('album')">圖鑑</button>
+    <button class="recruit-tab" type="button" role="tab" data-col-tab="cups" onclick="setCollectionTab('cups')">獎盃</button>
+  </div>
+  <div class="scroll" id="col-players">
     <div class="collection-page-head">
       <div class="collection-page-bar">
         <div class="collection-page-progress-row">
@@ -220,6 +225,8 @@
     </div>
     <div class="collection-grid" id="collection-grid"></div>
   </div>
+  <div class="scroll" id="col-album" hidden></div>
+  <div class="scroll" id="col-cups" hidden></div>
 </div>
 
 <!-- ── 抽卡 ── -->
@@ -680,7 +687,7 @@
 </div><!-- /.phone-device -->
 </div><!-- /.device-stage -->
   <script src="data-loader.js?v=179"></script>
-<script src="bootstrap.js?v=201"></script>
+<script src="bootstrap.js?v=202"></script>
 <script>
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));

@@ -1875,3 +1875,36 @@ test('dynasty run: edited or missing saves fall back to a legal run',()=>{
     same({step:2,bat:1,life:4,best:4},{step:2,bat:1,life:1,best:4});
   `);
 });
+
+test('album: each team tier pays once and counts unique cards only',()=>{
+  matchCase(`
+    rewardState().album=[];
+    const cards=ALL_PLAYERS.filter(p=>p.nat==='🇯🇵'&&p.year===2009).slice(0,11);
+    const base=collection.slice(),find=()=>albumTeams().find(t=>t.id==='🇯🇵|2009');
+    assert.equal(albumTeams().length,47);
+    collection=base.concat(cards.slice(0,4),cards.slice(0,4));assert.equal(find().have,4);assert.equal(find().gems,0);
+    let before=gems;claimAlbum('🇯🇵|2009');claimAlbum('bad');assert.equal(gems,before);
+    collection=base.concat(cards.slice(0,5));assert.equal(find().gems,50);
+    collection=base.concat(cards);assert.equal(find().gems,150,'two tiers together');
+    const save=saveToSlot;saveToSlot=()=>false;claimAlbum('🇯🇵|2009');assert.equal(gems,before);assert.equal(find().gems,150);
+    saveToSlot=save;claimAlbum('🇯🇵|2009');claimAlbum('🇯🇵|2009');assert.equal(gems,before+150);
+    assert.equal(find().next.need,20);
+    assert(loadFromSlot(AUTO_SLOT));assert.equal(find().gems,0);assert.equal(find().have,11);
+    const html=albumTeamHTML(find()),count=text=>html.split(text).length-1;
+    assert.equal(count('showDetail'),find().size,'lists the whole squad');
+    assert.equal(count('class="miss"'),find().size-11,'greys out the missing players');
+  `);
+});
+
+test('trophies: a journey year counts once every other team is beaten',()=>{
+  matchCase(`
+    const era=PLAYABLE_WBC_ERAS[0],teams=era.teams.filter(t=>t.flag!==getNationConfig(myNation).flag);
+    const lit=()=>(renderCups(),(el('col-cups').innerHTML.match(/class="cup on"/g)||[]).length);
+    journeyProgress={};GameState.run=null;GameState.wbc=null;assert.equal(lit(),0);
+    teams.forEach((t,i)=>{if(i)journeyProgress[getJourneyKey(t)]=1;});assert.equal(lit(),0);
+    journeyProgress[getJourneyKey(teams[0])]=1;assert.equal(lit(),1);
+    dynastyRun().clears=1;assert.equal(lit(),2);
+    GameState.wbc=WBC2026.makeSeason(myNation,7,3);assert.equal(lit(),3);
+    assert.match(el('col-cups').innerHTML,/3 次/);
+  `);
+});
