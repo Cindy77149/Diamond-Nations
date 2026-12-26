@@ -2236,5 +2236,6 @@ const WBC2026=(()=>{
     const v=current()||{mine:[],next:rounds.find(g=>involves(g,myNation))};
     return v.next?nextLabel(v)+' · 對戰'+teams[other(v.next,myNation)].name:'本屆'+v.finish+' · 挑戰新一屆';
   }
-  return {headline,prize,forfeit,render,select,play,again,resetView,result,nextGame,othersHTML,makeSeason,project,current,record,opponent,matches,mercy,rankings};
+  const titleCount=()=>titles(current());
+  return {titleCount,headline,prize,forfeit,render,select,play,again,resetView,result,nextGame,othersHTML,makeSeason,project,current,record,opponent,matches,mercy,rankings};
 })();

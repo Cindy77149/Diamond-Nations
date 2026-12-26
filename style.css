@@ -1869,3 +1869,30 @@ html[data-theme="light"] .sl-ovr{color:var(--ovr-l)}
 .run-picks small{display:block;margin-top:4px;font-size:13px;font-weight:700;color:#bdf469}
 #gr-pick{width:100%;max-width:420px}
 @media (max-width:359px){.run-row{gap:6px;padding:0 9px;font-size:14px}}
+.scroll[hidden]{display:none}
+.hc-dot{display:inline-block;width:8px;height:8px;margin-left:6px;border-radius:50%;background:#e5484d;vertical-align:middle}
+.hc-dot[hidden]{display:none}
+.recruit-tab.dot::after{content:"";display:inline-block;width:8px;height:8px;margin-left:6px;border-radius:50%;background:#e5484d;vertical-align:middle}
+#sc-collection:not([data-tab="players"]) .break-chip{display:none}
+.album-tabs{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;padding:12px 14px 4px}
+.album-tabs button{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0;border:0;border-bottom:3px solid transparent;background:none;opacity:.5;cursor:pointer}
+.album-tabs [aria-selected=true]{border-color:var(--hm-fill-own);opacity:1}
+.album-tabs .hc-dot{position:absolute;top:4px;right:2px;margin:0}
+.album-list{padding:8px 14px}
+.album-team{display:grid;grid-template-columns:52px 1fr 58px 96px;align-items:center;gap:8px;min-height:62px;margin-bottom:8px;padding:0 12px;border:1px solid var(--hm-card-bd);border-radius:12px;background:var(--hm-card-bg);color:var(--color-text-primary);font-variant-numeric:tabular-nums}
+.album-team b{font-size:18px}
+.album-team span{font-size:14px;font-weight:700;color:var(--color-text-secondary);text-align:right;white-space:nowrap}
+.album-team em{display:flex;align-items:center;justify-content:flex-end;gap:3px;font-size:13px;font-style:normal;font-weight:700;color:var(--color-text-secondary);white-space:nowrap}
+.album-team button{display:flex;align-items:center;justify-content:center;gap:3px;min-height:40px;padding:0;border:0;border-radius:9px;background:#bdf469;color:#102217;font-family:inherit;font-size:14px;font-weight:800;white-space:nowrap;cursor:pointer}
+.album-team.full{border-color:#d4a017}
+.album-bar{height:8px;border-radius:8px;background:var(--hm-track);overflow:hidden}
+.album-bar i{display:block;height:100%;border-radius:8px;background:var(--hm-fill-own)}
+.full .album-bar i{background:#d4a017}
+.cup-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px}
+.cup{padding:16px 6px 13px;border:1px solid var(--hm-card-bd);border-radius:14px;background:var(--hm-card-bg);color:var(--color-text-primary);text-align:center}
+.cup svg{display:block;width:50px;height:50px;margin:0 auto 8px;filter:grayscale(1);opacity:.28}
+.cup b{display:block;font-size:16px}
+.cup small{font-size:13px;color:var(--color-text-secondary)}
+.cup.on{border-color:#d4a017;box-shadow:inset 0 0 0 1px #d4a017}
+.cup.on svg{filter:none;opacity:1}
+@media (max-width:359px){.album-team{grid-template-columns:42px 1fr 52px 88px;gap:6px;padding:0 9px}.album-team b{font-size:16px}.album-team span,.album-team em{font-size:12.5px}}
