@@ -194,14 +194,14 @@ function claimAlbum(id){
 function renderAlbum(teams=albumTeams()){
   const own=getNationConfig(myNation)?.flag;
   albumNation??=own||NATIONS[0].flag;
-  // 一層只放一件事：先選年份，點進去才有進度、獎勵和名單；選國家時也只列國家
+  // 一層只放一件事：先選年份，點進去才有獎勵和名單；選國家時也只列國家
   const dot=on=>on?'<i class="hc-dot"></i>':'';
   const ready=flag=>teams.some(t=>t.flag===flag&&t.gems);
   const now=NATIONS.find(n=>n.flag===albumNation);
   const picker=`<button type="button" class="album-nation" aria-expanded="${albumPicking}" onclick="albumPicking=!albumPicking;renderAlbum()">${flagIcon(now.flag,{width:26})}<b>${now.name}</b><span aria-hidden="true">⌄</span>${dot(NATIONS.some(n=>n.flag!==albumNation&&ready(n.flag)))}</button>`+
     (albumPicking?'<div class="album-nations">'+NATIONS.filter(n=>n.flag!==albumNation).map(n=>`<button type="button" onclick="pickAlbumNation('${n.flag}')">${flagIcon(n.flag,{width:26})}${n.name}${dot(ready(n.flag))}</button>`).join('')+'</div>':'');
   document.getElementById('col-album').innerHTML=albumOpen?albumTeamHTML(teams.find(t=>t.id===albumOpen)):picker+(albumPicking?'':'<div class="album-list">'+
-    teams.filter(t=>t.flag===albumNation).map(t=>`<button type="button" class="album-team${t.have>=t.size?' full':''}" onclick="openAlbumTeam('${t.id}')">${t.year}${dot(t.gems)}</button>`).join('')+'</div>');
+    teams.filter(t=>t.flag===albumNation).map(t=>`<button type="button" class="album-team${t.have>=t.size?' full':''}" onclick="openAlbumTeam('${t.id}')"><b>${t.year}${dot(t.gems)}</b><span>${t.have} / ${t.size}</span></button>`).join('')+'</div>');
 }
 function pickAlbumNation(flag){
   albumNation=flag;
