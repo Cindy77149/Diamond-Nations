@@ -157,7 +157,7 @@ function renderRewards(){
 
 // ── 代表隊圖鑑：同國同屆收集到人數就能領一次 ──
 const ALBUM_TIERS=[[5,50],[10,100],[20,150],['all',500]];
-let albumNation=null,albumOpen=null,albumView='miss',collectionTab='players',albumSizes=null;
+let albumNation=null,albumOpen=null,collectionTab='players',albumSizes=null;
 function albumTeams(){
   const key=p=>(p._origNat||p.nat)+'|'+p.year;
   const unique=(cards,out={})=>{
@@ -205,19 +205,18 @@ function renderAlbum(teams=albumTeams()){
 }
 function openAlbumTeam(id){
   albumOpen=id;
-  albumView='miss';
   renderAlbum();
   document.getElementById('col-album').scrollTop=0;
 }
-// 一隊的名單：預設看缺少誰，能力高的排前面
+// 全隊名單，能力高的排前面；還沒收集到的用灰色
 function albumTeamHTML(t){
-  const owned=new Set(collection.filter(Boolean).map(getPlayerKey)),key=p=>getPlayerKey(p);
-  const squad=[...new Map(ALL_PLAYERS.filter(p=>p.nat+'|'+p.year===t.id).map(p=>[key(p),p])).values()].sort((a,b)=>b.ovr-a.ovr);
-  const lists={miss:squad.filter(p=>!owned.has(key(p))),have:squad.filter(p=>owned.has(key(p)))};
-  const tab=(id,label)=>`<button type="button" role="tab" aria-selected="${albumView===id}" onclick="albumView='${id}';renderAlbum()">${label} ${lists[id].length}</button>`;
-  return `<div class="album-head"><button type="button" onclick="openAlbumTeam(null)" aria-label="返回">‹</button><b>${t.year}</b>${tab('miss','缺少')}${tab('have','已有')}</div><div class="album-names">`+
-    (lists[albumView].map(p=>`<button type="button" onclick="showDetail(ALL_PLAYERS[${ALL_PLAYERS.indexOf(p)}])"><b>${cleanName(p.name)}</b><span>${posStr(p)}</span><i class="r-${p.rar}">${p.rar==='x'?'RETRO':RAR[p.rar]?.lbl||''}</i><em>${p.ovr}</em></button>`).join('')||
-      `<p>${albumView==='miss'?'★ 收齊':'還沒有球員'}</p>`)+'</div>';
+  const owned=new Set(collection.filter(Boolean).map(getPlayerKey));
+  const squad=[...new Map(ALL_PLAYERS.filter(p=>p.nat+'|'+p.year===t.id).map(p=>[getPlayerKey(p),p])).values()].sort((a,b)=>b.ovr-a.ovr);
+  return `<div class="album-head"><button type="button" onclick="openAlbumTeam(null)" aria-label="返回">‹</button><b>${t.year}</b><span>${t.have} / ${t.size}</span></div><div class="album-names">`+
+    squad.map(p=>{
+      const has=owned.has(getPlayerKey(p));
+      return `<button type="button"${has?'':' class="miss" aria-label="'+cleanName(p.name)+'，未收集"'} onclick="showDetail(ALL_PLAYERS[${ALL_PLAYERS.indexOf(p)}])"><b>${cleanName(p.name)}</b><span>${posStr(p)}</span><i class="r-${p.rar}">${p.rar==='x'?'RETRO':RAR[p.rar]?.lbl||''}</i><em>${p.ovr}</em></button>`;
+    }).join('')+'</div>';
 }
 function renderCups(){
   const flag=getNationConfig(myNation)?.flag,run=dynastyRun(),titles=WBC2026.titleCount();
