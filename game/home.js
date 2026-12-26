@@ -157,7 +157,7 @@ function renderRewards(){
 
 // ── 代表隊圖鑑：同國同屆收集到人數就能領一次 ──
 const ALBUM_TIERS=[[5,50],[10,100],[20,150],['all',500]];
-let albumNation=null,collectionTab='players',albumSizes=null;
+let albumNation=null,albumOpen=null,albumView='miss',collectionTab='players',albumSizes=null;
 function albumTeams(){
   const key=p=>(p._origNat||p.nat)+'|'+p.year;
   const unique=(cards,out={})=>{
@@ -195,13 +195,29 @@ function renderAlbum(teams=albumTeams()){
   const own=getNationConfig(myNation)?.flag;
   albumNation??=own||NATIONS[0].flag;
   const gem=uiIcon('gem',{className:'currency-icon'});
-  const tabs=[...NATIONS].sort((a,b)=>(b.flag===own)-(a.flag===own)).map(n=>`<button type="button" role="tab" aria-selected="${n.flag===albumNation}" aria-label="${n.name}" onclick="albumNation='${n.flag}';renderAlbum()">${flagIcon(n.flag,{width:28})}${teams.some(t=>t.flag===n.flag&&t.gems)?'<i class="hc-dot"></i>':''}</button>`).join('');
-  document.getElementById('col-album').innerHTML=`<div class="album-tabs" role="tablist" aria-label="國家">${tabs}</div><div class="album-list">`+
+  const tabs=[...NATIONS].sort((a,b)=>(b.flag===own)-(a.flag===own)).map(n=>`<button type="button" role="tab" aria-selected="${n.flag===albumNation}" aria-label="${n.name}" onclick="albumNation='${n.flag}';openAlbumTeam(null)">${flagIcon(n.flag,{width:28})}${teams.some(t=>t.flag===n.flag&&t.gems)?'<i class="hc-dot"></i>':''}</button>`).join('');
+  document.getElementById('col-album').innerHTML=`<div class="album-tabs" role="tablist" aria-label="國家">${tabs}</div>`+(albumOpen?albumTeamHTML(teams.find(t=>t.id===albumOpen)):'<div class="album-list">'+
     teams.filter(t=>t.flag===albumNation).map(t=>{
       const line=t.gems?`<button type="button" onclick="claimAlbum('${t.id}')">領取 ${gem} ${t.gems}</button>`:
         t.next?`<span>${t.have} / ${t.next.need}<i>${gem} ${t.next.gems}</i></span>`:'<span>★ 收齊</span>';
-      return `<div class="album-team${t.have>=t.size?' full':''}" style="--p:${t.gems||!t.next?100:Math.round(100*t.have/t.next.need)}%"><b>${t.year}</b>${line}</div>`;
-    }).join('')+'</div>';
+      return `<div class="album-team${t.have>=t.size?' full':''}" style="--p:${t.gems||!t.next?100:Math.round(100*t.have/t.next.need)}%"><button type="button" class="album-open" onclick="openAlbumTeam('${t.id}')" aria-label="${t.year} 名單"></button><b>${t.year}</b>${line}</div>`;
+    }).join('')+'</div>');
+}
+function openAlbumTeam(id){
+  albumOpen=id;
+  albumView='miss';
+  renderAlbum();
+  document.getElementById('col-album').scrollTop=0;
+}
+// 一隊的名單：預設看缺少誰，能力高的排前面
+function albumTeamHTML(t){
+  const owned=new Set(collection.filter(Boolean).map(getPlayerKey)),key=p=>getPlayerKey(p);
+  const squad=[...new Map(ALL_PLAYERS.filter(p=>p.nat+'|'+p.year===t.id).map(p=>[key(p),p])).values()].sort((a,b)=>b.ovr-a.ovr);
+  const lists={miss:squad.filter(p=>!owned.has(key(p))),have:squad.filter(p=>owned.has(key(p)))};
+  const tab=(id,label)=>`<button type="button" role="tab" aria-selected="${albumView===id}" onclick="albumView='${id}';renderAlbum()">${label} ${lists[id].length}</button>`;
+  return `<div class="album-head"><button type="button" onclick="openAlbumTeam(null)" aria-label="返回">‹</button><b>${t.year}</b>${tab('miss','缺少')}${tab('have','已有')}</div><div class="album-names">`+
+    (lists[albumView].map(p=>`<button type="button" onclick="showDetail(ALL_PLAYERS[${ALL_PLAYERS.indexOf(p)}])"><b>${cleanName(p.name)}</b><span>${posStr(p)}</span><i class="r-${p.rar}">${p.rar==='x'?'RETRO':RAR[p.rar]?.lbl||''}</i><em>${p.ovr}</em></button>`).join('')||
+      `<p>${albumView==='miss'?'★ 收齊':'還沒有球員'}</p>`)+'</div>';
 }
 function renderCups(){
   const flag=getNationConfig(myNation)?.flag,run=dynastyRun(),titles=WBC2026.titleCount();
@@ -218,6 +234,7 @@ function renderCups(){
 function setCollectionTab(tab){
   const changed=tab!==collectionTab;
   collectionTab=tab;
+  if(changed)albumOpen=null;
   const teams=albumTeams();
   document.getElementById('sc-collection').dataset.tab=tab;
   for(const id of ['players','album','cups'])document.getElementById('col-'+id).hidden=id!==tab;

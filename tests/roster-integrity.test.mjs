@@ -1890,6 +1890,9 @@ test('album: each team tier pays once and counts unique cards only',()=>{
     saveToSlot=save;claimAlbum('🇯🇵|2009');claimAlbum('🇯🇵|2009');assert.equal(gems,before+150);
     assert.equal(find().next.need,20);
     assert(loadFromSlot(AUTO_SLOT));assert.equal(find().gems,0);assert.equal(find().have,11);
+    const html=albumTeamHTML(find()),rows=(html.match(/showDetail/g)||[]).length;
+    assert.equal(rows,find().size-11,'lists only the missing players');
+    assert(cards.every(p=>!html.includes('ALL_PLAYERS['+ALL_PLAYERS.indexOf(p)+']')));
   `);
 });
 
