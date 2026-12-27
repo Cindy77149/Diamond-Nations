@@ -106,12 +106,21 @@ test('match simulation consumes every coach bonus in its intended system', () =>
   assert.match(match, /formatCoachBonusSummary/);
 });
 
-test('every coach type has published art', () => {
+test('all coaches have different published portraits', () => {
+  const app = fs.readFileSync(path.join(ROOT, 'game/app.js'), 'utf8');
+  const start = app.indexOf('function portraitHTML');
+  const context = vm.createContext({});
+  vm.runInContext(app.slice(start, app.indexOf('function renderCoach()')), context);
   const { coaches } = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/coaches.json'), 'utf8'));
   const worker = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  for (const type of new Set(coaches.map(coach => coach.type))) {
-    assert.ok(fs.existsSync(path.join(ROOT, `icons/coaches/${type}.webp`)), `${type} art must exist`);
-    assert.ok(worker.includes(`./icons/coaches/${type}.webp`), `${type} art must be published`);
+  const seen = new Map();
+  for (const coach of coaches) {
+    context.coach = coach;
+    const file = vm.runInContext('coachFaceHTML(coach)', context).match(/url\((.+?)\)/)[1];
+    assert.ok(fs.existsSync(path.join(ROOT, file)), `${file} must exist`);
+    assert.ok(worker.includes(`./${file}`), `${file} must be published`);
+    assert.ok(!seen.has(file), `${coach.id} looks the same as ${seen.get(file)}`);
+    seen.set(file, coach.id);
   }
 });
 
