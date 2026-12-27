@@ -123,17 +123,13 @@ test('every coach has a portrait and none repeat within a type', () => {
   }
 });
 
-test('every scout has their own portrait that no coach uses', () => {
+test('every scout has their own portrait', () => {
   const app = fs.readFileSync(path.join(ROOT, 'game/app.js'), 'utf8');
-  const start = app.indexOf('const COACH_FACE_CROP');
-  const context = vm.createContext({});
-  vm.runInContext(app.slice(start, app.indexOf('function coachFaceHTML', start)), context);
-  const { crop, coaches, scouts } = JSON.parse(vm.runInContext('JSON.stringify({crop:COACH_FACE_CROP,coaches:Object.values(COACH_FACES),scouts:SCOUT_FACES})', context));
   const ids = [...app.slice(app.indexOf('const SCOUT_DEFS='), app.indexOf('const SCOUT_REGIONS=')).matchAll(/\{id:'(\w+)'/g)].map(m => m[1]);
-  assert.deepEqual(Object.keys(scouts), ids);
-  assert.equal(new Set(Object.values(scouts)).size, ids.length);
-  for (const face of Object.values(scouts)) {
-    assert.ok(crop[face] && fs.existsSync(path.join(ROOT, `icons/players/${face}.webp`)), `${face} art must exist`);
-    assert.ok(!coaches.includes(face), `${face} is already a coach`);
+  assert.equal(ids.length, 3);
+  const worker = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  for (const id of ids) {
+    assert.ok(fs.existsSync(path.join(ROOT, `icons/scouts/${id}.webp`)), `${id} needs a portrait`);
+    assert.ok(worker.includes(`./icons/scouts/${id}.webp`), `${id} portrait must be published`);
   }
 });

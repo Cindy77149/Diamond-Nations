@@ -1850,22 +1850,21 @@ let deferredInstallPrompt=null;
 /* ═══ COACH ═══ */
 // 比對教練中英文名是否相同（忽略重音符號與大小寫），相同就不重複顯示
 function plainName(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();}
-// 教練與球探人像：從國家隊插圖裁出頭像。數字是臉部在 384×480 原圖裡的左上角（裁 200×200）
+// 教練人像：從國家隊插圖裁出頭像。數字是臉部在 384×480 原圖裡的左上角（裁 200×200）
 const COACH_FACE_CROP={us_infielder_b:[132,58],us_infielder_c:[117,66],us_outfielder_c:[91,61],us_pitcher:[134,58],us_pitcher_b:[107,55],us_pitcher_c:[95,61],
-  tw_infielder_b:[80,57],tw_infielder_c:[44,97],tw_outfielder:[62,57],tw_outfielder_c:[93,88],tw_pitcher:[134,57],tw_pitcher_c:[125,58],jp_infielder_c:[101,65],ve_infielder_b:[132,58],
-  tw_infielder:[117,67],do_pitcher_b:[110,58],us_outfielder:[133,60]};
+  tw_infielder_b:[80,57],tw_infielder_c:[44,97],tw_outfielder:[62,57],tw_outfielder_c:[93,88],tw_pitcher:[134,57],tw_pitcher_c:[125,58],jp_infielder_c:[101,65],ve_infielder_b:[132,58]};
 const COACH_FACES={bat1:'us_pitcher_c',bat2:'us_infielder_c',bat3:'us_infielder_b',tw_bat1:'tw_infielder_b',tw_bat2:'tw_outfielder',
   pit1:'us_pitcher_b',pit2:'us_pitcher',pit3:'us_outfielder_c',tw_pit1:'tw_pitcher_c',tw_pit2:'tw_pitcher',
   def1:'us_pitcher_c',def2:'us_infielder_c',def3:'ve_infielder_b',tw_def1:'tw_infielder_c',tw_def2:'tw_outfielder_c',tw_def3:'tw_outfielder',
   fit1:'us_infielder_b',fit2:'us_outfielder_c',fit3:'us_pitcher',tw_fit1:'tw_infielder_b',tw_fit2:'tw_pitcher',tw_fit3:'tw_outfielder_c',tw_fit4:'tw_pitcher_c',
   psy1:'us_pitcher',psy2:'us_outfielder_c',psy3:'us_pitcher_b',
   mgr1:'jp_infielder_c',mgr2:'us_infielder_b',mgr3:'us_pitcher',tw_mgr1:'tw_pitcher'};
-const SCOUT_FACES={s1:'tw_infielder',s2:'do_pitcher_b',s3:'us_outfielder'};
-function coachFaceHTML(c){return faceHTML(COACH_FACES[c.id])||uiIconFromToken(c.av);}
-function scoutFaceHTML(scout){return faceHTML(SCOUT_FACES[scout.id])||uiIcon(scout.icon);}
-function faceHTML(face){
-  const crop=COACH_FACE_CROP[face];
-  return !crop?'':`<i class="cc-face" style="background-image:url(icons/players/${face}.webp);background-position:${(crop[0]/1.84).toFixed(1)}% ${(crop[1]/2.8).toFixed(1)}%"></i>`;
+// 球探人像：由國家隊插圖改成的獨立圖（便服、素色帽）
+function scoutFaceHTML(scout){return `<i class="cc-face scout-face" style="background-image:url(icons/scouts/${scout.id}.webp)"></i>`;}
+function coachFaceHTML(c){
+  const face=COACH_FACES[c.id],crop=COACH_FACE_CROP[face];
+  if(!crop)return uiIconFromToken(c.av);
+  return `<i class="cc-face" style="background-image:url(icons/players/${face}.webp);background-position:${(crop[0]/1.84).toFixed(1)}% ${(crop[1]/2.8).toFixed(1)}%"></i>`;
 }
 function renderCoach(){
   const br=document.getElementById('coach-bonus-row');br.innerHTML='';
