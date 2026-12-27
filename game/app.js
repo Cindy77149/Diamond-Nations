@@ -2065,7 +2065,7 @@ function doChangeNation(){
   // 清除國家與選擇狀態
   myNation=null;myLegend=null;selNation=null;selLegend=null;lineupSel=[];
   // 清除比賽與進度
-  matchCount=0;clearedDynasties=[];journeyProgress={};playerLooks={};GameState.focusId=null;GameState.shards={};GameState.pitching={next:0,fatigue:{},last:[]};GameState.wbc=null;GameState.run=null;
+  GameState.career={};matchCount=0;clearedDynasties=[];journeyProgress={};playerLooks={};GameState.focusId=null;GameState.shards={};GameState.pitching={next:0,fatigue:{},last:[]};GameState.wbc=null;GameState.run=null;
   // 清除抽卡保底
   pity=0;Object.keys(packPity).forEach(k=>packPity[k]=0);pullHistory=[];
   // 清除球探狀態
@@ -2545,6 +2545,15 @@ function renderCardTraining(card){
   };
 }
 
+function careerHTML(card){
+  const c=GameState.career?.[getPlayerKey(card)];
+  if(!c?.g)return '<div class="cv-none">還沒出賽</div>';
+  const cells=card.pit
+    ?[['出賽',c.g],['失分率',c.outs?((c.ra||0)*27/c.outs).toFixed(2):'—'],['三振',c.k||0],['局數',inningsPitched(c.outs||0)]]
+    :[['出賽',c.g],['打擊率',c.ab?((c.h||0)/c.ab).toFixed(3).replace(/^0/,''):'—'],['全壘打',c.hr||0],['打點',c.rbi||0]];
+  return `<div class="cv-grid">${cells.map(([label,value])=>`<div class="cv-cell"><small>${label}</small><b>${value}</b></div>`).join('')}</div>
+    <div class="cv-mvp"><span>單場 MVP</span><span>${c.mvp||0} 次</span></div>`;
+}
 function showDetail(p,context=null,initialTab='tab-base'){
   const owned=getOwnedPlayer(p);
   p=owned||p;
@@ -2636,11 +2645,12 @@ function showDetail(p,context=null,initialTab='tab-base'){
     </div>
     <div class="ds-hero-strip" style="background:${rs.bd}"></div>
     <div class="ds-tabs">
-      <div class="ds-tab active icon-label" data-tab="tab-base" onclick="switchDetailTab(this,'tab-base')">${uiIcon('bolt')}能力</div>
-      ${owned?`<div class="ds-tab icon-label" data-tab="tab-growth" onclick="switchDetailTab(this,'tab-growth')">${uiIcon('flame')}養成</div>`:''}
-      <div class="ds-tab icon-label" data-tab="tab-adv" onclick="switchDetailTab(this,'tab-adv')">${uiIcon('chart')}進階</div>
-      <div class="ds-tab icon-label" data-tab="tab-info" onclick="switchDetailTab(this,'tab-info')">${uiIcon('book')}故事</div>
-      <div class="ds-tab icon-label" data-tab="tab-look" onclick="switchDetailTab(this,'tab-look')">${uiIcon('sparkle')}外觀</div>
+      <div class="ds-tab active" data-tab="tab-base" onclick="switchDetailTab(this,'tab-base')">能力</div>
+      ${owned?`<div class="ds-tab" data-tab="tab-growth" onclick="switchDetailTab(this,'tab-growth')">養成</div>
+      <div class="ds-tab" data-tab="tab-career" onclick="switchDetailTab(this,'tab-career')">生涯</div>`:''}
+      <div class="ds-tab" data-tab="tab-adv" onclick="switchDetailTab(this,'tab-adv')">進階</div>
+      <div class="ds-tab" data-tab="tab-info" onclick="switchDetailTab(this,'tab-info')">故事</div>
+      <div class="ds-tab" data-tab="tab-look" onclick="switchDetailTab(this,'tab-look')">外觀</div>
     </div>
     <div class="ds-body-scroll">
       <div class="ds-tab-page show" id="tab-base">
@@ -2651,7 +2661,7 @@ function showDetail(p,context=null,initialTab='tab-base'){
           <div class="ds-skills">${skills}</div>
         </div>
       </div>
-      ${owned?'<div class="ds-tab-page" id="tab-growth"><div id="ds-growth"></div></div>':''}
+      ${owned?'<div class="ds-tab-page" id="tab-growth"><div id="ds-growth"></div></div><div class="ds-tab-page" id="tab-career">'+careerHTML(owned)+'</div>':''}
       <div class="ds-tab-page" id="tab-adv">${advHTML}</div>
       <div class="ds-tab-page" id="tab-info">
         <div class="ds-story-head">

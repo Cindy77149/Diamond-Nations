@@ -39,7 +39,7 @@ const GameState={
   playerLooks:{},
 };
 // Proxy shortcuts for backward compatibility
-const APP_VERSION='v204'; // 顯示在設定頁；發版時和 sw.js 的版本號一起改
+const APP_VERSION='v205'; // 顯示在設定頁；發版時和 sw.js 的版本號一起改
 let gems,pity,myNation,myLegend,collection,lineup,battingOrder,bench,benchSlots,rotation,bullpen,bullpenSlots,ownedCoaches,equippedCoaches,coachLevels,matchCount,scoutCandidates,naturalizedPlayers,clearedDynasties,journeyProgress,playerLooks;
 let teamViewMode,teamSortMode,positionPenaltyEnabled;
 function syncFromState(){
@@ -116,6 +116,7 @@ function buildSaveable(){
     pitching:sanitizePitching(GameState.pitching),
     wbc:cloneSaveValue(GameState.wbc),
     run:sanitizeRun(GameState.run),
+    career:sanitizeCareer(GameState.career),
     collection:GameState.collection.map(ownedRef),
     lineup:GameState.lineup.map(p=>buildPlayerRef(p)),
     battingOrder:(GameState.battingOrder||[0,1,2,3,4,5,6,7,8]).slice(0,9),
@@ -296,6 +297,13 @@ function sanitizeRun(raw){
   for(const key of ['bat','pit','life']){run[key]=Math.min(left,int(key,key==='life'?1:5));left-=run[key];}
   return run;
 }
+// 每張卡在這支球隊的累積成績：出賽、打數、安打、全壘打、打點、投球出局數、失分、三振、單場 MVP。
+const CAREER_FIELDS=['g','ab','h','hr','rbi','outs','ra','k','mvp'];
+function sanitizeCareer(raw){
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return {};
+  return Object.fromEntries(Object.entries(raw).filter(([id,c])=>id.length<=120&&c&&typeof c==='object').map(([id,c])=>[id,
+    Object.fromEntries(CAREER_FIELDS.filter(f=>Number.isSafeInteger(c[f])&&c[f]>0).map(f=>[f,Math.min(c[f],999999)]))]).filter(([,c])=>c.g));
+}
 // 投手跨場狀態：下一位輪值先發的位置、每位投手的疲勞（0–80）、上一場登板的投手。
 function sanitizePitching(raw){
   const src=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
@@ -393,6 +401,7 @@ function restoreSave(saved){
   GameState.rewards=cloneSaveValue(saved.rewards??null);
   GameState.wbc=saved.wbc?.nation===GameState.myNation?cloneSaveValue(saved.wbc):null;
   GameState.run=sanitizeRun(saved.run);
+  GameState.career=sanitizeCareer(saved.career);
   // 向後相容：支援舊格式（string）和新格式（{name,year}）
   const restoreRef=s=>findPlayerCompat(s);
   GameState.battingOrder=(saved.battingOrder||[0,1,2,3,4,5,6,7,8]).slice(0,9);
