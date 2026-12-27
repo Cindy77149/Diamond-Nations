@@ -1629,16 +1629,28 @@ function awardMatchXP(win){
   }
   return results;
 }
+function recordCareer(){
+  const career=GameState.career??={},played=new Set();
+  const add=(id,values)=>{
+    if(!id)return;
+    const total=career[id]??={};
+    if(!played.has(id)){played.add(id);total.g=(total.g||0)+1;}
+    for(const [field,n] of Object.entries(values))if(n)total[field]=(total[field]||0)+n;
+  };
+  gs.myBox.filter(b=>b.pa>0||b._pinchRun).forEach(b=>add(b.cardId,{ab:b.ab,h:b.h,hr:b.hr,rbi:b.rbi}));
+  gs.myPitchers.filter(p=>p.faced>0).forEach(p=>add(p.cardId,{outs:p.outsRec,ra:p.ra,k:p.k}));
+  add(matchMvp()?.cardId,{mvp:1});
+}
 // 賽後 MVP：打者看安打、全壘打、打點；投手看投球局數、三振、失分。
 function matchMvp(){
   if(!gs)return null;
   const batters=gs.myBox.filter(b=>b.pa>0).map(b=>({
-    name:b.name,score:b.h+b.hr*2+b.rbi*1.2,
+    name:b.name,cardId:b.cardId,score:b.h+b.hr*2+b.rbi*1.2,
     line:[b.h&&b.h+' 安',b.hr&&b.hr+' 轟',b.rbi&&b.rbi+' 打點'].filter(Boolean).join(' ')||b.pa+' 打席',
   }));
   const pitchers=gs.myPitchers.filter(p=>p.faced>0).map(p=>{
     const outs=p.outsRec||0;
-    return {name:p.name,score:outs/3+(p.k||0)*0.5-(p.ra||0)*1.2,
+    return {name:p.name,cardId:p.cardId,score:outs/3+(p.k||0)*0.5-(p.ra||0)*1.2,
       line:inningsPitched(outs)+' 局 '+(p.k||0)+' K '+(p.ra||0)+' 失分'};
   });
   const best=[...batters,...pitchers].sort((a,b)=>b.score-a.score)[0];
@@ -1820,6 +1832,7 @@ function endGame(){
   applyPitchingFatigue(gs);
   renderLineScore();
   renderPitchingLines();
+  recordCareer();
   renderMatchMvp();
   renderMatchCombos();
   renderMatchGrowth(awardMatchXP(win));

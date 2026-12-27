@@ -1926,3 +1926,27 @@ test('coach recruit: reveals the result, equips on request and never charges for
     recruitCoach();assert.equal(gems,400,'every coach is maxed');
   `);
 });
+
+test('career: finished games add up per card, survive a reload and reject bad saves',()=>{
+  matchCase(`
+    const same=(raw,want)=>assert.equal(JSON.stringify(sanitizeCareer(raw)),JSON.stringify(want));
+    for(const raw of [null,'x',[],{a:null},{a:{g:-1,h:3}},{a:{h:2}}])same(raw,{});
+    same({a:{g:2,h:1.5,hr:3,x:9}},{a:{g:2,hr:3}});
+    const bat=lineup[0],arm=rotation[0],B=getPlayerKey(bat),P=getPlayerKey(arm);
+    GameState.career={};
+    assert(careerHTML(bat).includes('還沒出賽'));
+    const play=()=>{
+      gs={myBox:[{name:bat.name,cardId:B,pa:4,ab:4,h:2,hr:1,rbi:3},{name:'x',cardId:'idle',pa:0}],
+        myPitchers:[{name:arm.name,cardId:P,faced:9,outsRec:9,ra:1,k:4},{name:'y',cardId:'pen',faced:0}]};
+      recordCareer();
+    };
+    play();play();
+    assert.equal(JSON.stringify(GameState.career[B]),JSON.stringify({g:2,ab:8,h:4,hr:2,rbi:6,mvp:2}));
+    assert.equal(JSON.stringify(GameState.career[P]),JSON.stringify({g:2,outs:18,ra:2,k:8}));
+    assert(!GameState.career.idle&&!GameState.career.pen);
+    gs=null;
+    assert(saveToSlot(AUTO_SLOT));GameState.career={};assert(loadFromSlot(AUTO_SLOT));
+    assert(careerHTML(bat).includes('.500'));
+    assert(careerHTML(arm).includes('3.00')&&careerHTML(arm).includes('6.0'));
+  `);
+});

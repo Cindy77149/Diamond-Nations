@@ -989,6 +989,12 @@ html[data-theme="dark"] .champ-tag{background:rgba(245,202,82,.16);color:#f5ca52
 .detail-sheet.rar-c .ds-tab.active{border-color:#3a6a3a;color:#1f7a3c}
 .detail-sheet.rar-x .ds-tab.active{border-color:#a8642d;color:#8b4513}
 /* 進階數據格子 */
+.cv-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cv-cell,.cv-mvp{padding:12px 14px;border-radius:12px;background:var(--ds-bg2);color:var(--ds-text)}
+.cv-cell small{display:block;font-size:14px;font-weight:700;color:var(--ds-text3)}
+.cv-cell b{font:400 34px/1.15 'Bebas Neue',sans-serif}
+.cv-mvp{display:flex;justify-content:space-between;margin-top:8px;font-size:15px;font-weight:700}
+.cv-none{padding:36px 0;text-align:center;font-size:15px;font-weight:700;color:var(--ds-text3)}
 .adv-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-bottom:8px}
 .adv-card{background:var(--ds-bg2);border:1px solid var(--ds-border);border-radius:9px;padding:8px 10px;position:relative}
 .adv-card.highlight{border-color:#d4a017;background:rgba(212,160,23,.08)}
