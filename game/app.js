@@ -1373,7 +1373,7 @@ function buildPacks(){
     const upHtml=p.up?`<div style="display:flex;align-items:center;gap:4px;margin-top:5px"><span class="up-badge">UP</span><span style="font-size:12px;color:var(--color-text-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${p.up.name}</span></div>`:'';
     const rarHtml=p.rates.x?`<span class="rate-tag rate-retro">RETRO ${p.rates.x}%</span>`:'';
     const packArtHtml=typeof packCoverSVG==='function'?packCoverSVG(p.id):uiIconFromToken(p.emoji);
-    c.innerHTML=`<div class="pack-top">${packArtHtml}</div><div class="pack-info"><div class="pack-name">${p.name}</div><div class="pack-rates"><span class="rate-tag rate-hero">HERO ${p.rates.h}%</span><span class="rate-tag rate-leg">LEG ${p.rates.l}%</span>${rarHtml}</div>${upHtml}<div style="font-size:12px;color:var(--color-text-tertiary);margin-top:4px">天井 ${p.pity}抽 · 軟保底 ${p.softPity}抽</div></div>`;
+    c.innerHTML=`<div class="pack-top">${packArtHtml}${p.id==='std'?`<span class="pack-free"${rewardState().daily.free?' hidden':''}>免費</span>`:''}</div><div class="pack-info"><div class="pack-name">${p.name}</div><div class="pack-rates"><span class="rate-tag rate-hero">HERO ${p.rates.h}%</span><span class="rate-tag rate-leg">LEG ${p.rates.l}%</span>${rarHtml}</div>${upHtml}<div style="font-size:12px;color:var(--color-text-tertiary);margin-top:4px">天井 ${p.pity}抽 · 軟保底 ${p.softPity}抽</div></div>`;
     c.onclick=()=>{openPullChoice(p.id);};frag.appendChild(c);
   });
   g.appendChild(frag);
@@ -1400,6 +1400,11 @@ function openPullChoice(packId){
   const pct=Math.min(100,Math.round(cur/pack.pity*100));
   const upHtml=pack.up?`<div style="display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--hm-rew-bg);border-radius:8px;border:1px solid var(--hm-rew-bd);margin-bottom:10px"><span class="up-badge">UP</span><span style="font-size:12.5px;font-weight:700;color:var(--color-text-primary);flex:1">${pack.up.name}</span><span style="font-size:12px;font-weight:700;color:var(--hm-title-accent)">同稀有度中 ${pack.up.upBonus}%</span></div>`:'';
   body.innerHTML=`<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px"><span class="rate-tag rate-hero">HERO ${pack.rates.h}%</span><span class="rate-tag rate-leg">LEG ${pack.rates.l}%</span><span class="rate-tag rate-rare">RARE ${pack.rates.r}%</span>${pack.rates.x?`<span class="rate-tag rate-retro">RETRO ${pack.rates.x}%</span>`:''}</div>${upHtml}<div><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--color-text-secondary);margin-bottom:5px"><span>天井進度 ${cur} / ${pack.pity}</span><span>${cur>=pack.softPity?`${uiIcon('alert',{className:'warning-icon'})} 軟保底中`:'軟保底 '+pack.softPity+' 抽後'}</span></div><div style="height:6px;background:var(--hm-track);border-radius:999px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${cur>=pack.softPity?'linear-gradient(90deg,#f06070,#f5ca52)':'linear-gradient(90deg,var(--hm-fill-own),var(--hm-accent))'};border-radius:999px"></div></div></div>`;
+  // 今天還能免費抽：用免費抽取代 300 寶石的單抽
+  const free=packId==='std'&&!rewardState().daily.free;
+  document.getElementById('pcb-free').hidden=!free;
+  document.getElementById('pcb-single').hidden=free;
+  document.getElementById('pcb-ten').classList.toggle('plain',free);
   document.getElementById('pull-choice-overlay').classList.add('show');
   updatePityUI();
 }
@@ -1906,7 +1911,7 @@ function renderCoach(){
         </div>
       </div>
       <div class="coach-stats">
-        <div class="cs-row"><span class="cs-lbl">${ct.label}能力</span><div class="cs-bar"><div class="cs-fill" style="background:${ct.color};width:${c.ovr}%"></div></div><span class="cs-val">${c.ovr}</span></div>
+        <div class="cs-row"><span class="cs-lbl">能力</span><div class="cs-bar"><div class="cs-fill" style="background:${ct.color};width:${c.ovr}%"></div></div><span class="cs-val">${c.ovr}</span></div>
         <div class="cs-row"><span class="cs-lbl">加成效果</span><div style="flex:1;font-size:13px;font-weight:700;color:${ct.color}">${coach.bonusLabel}</div></div>
       </div>
       ${isOwned?`<div class="coach-btns">

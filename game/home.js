@@ -150,9 +150,8 @@ function renderRewards(){
   });
   list.innerHTML='';
   list.appendChild(frag);
-  const recruit=document.getElementById('free-standard');
-  recruit.disabled=!free;
-  recruit.textContent=free?'標準卡包 · 免費抽一次':'標準卡包 · 今日已免費抽取';
+  const badge=document.querySelector('.pack-free');
+  if(badge)badge.hidden=!free;
 }
 
 // ── 代表隊圖鑑：同國同屆收集到人數就能領一次 ──
