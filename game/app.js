@@ -1850,22 +1850,10 @@ let deferredInstallPrompt=null;
 /* ═══ COACH ═══ */
 // 比對教練中英文名是否相同（忽略重音符號與大小寫），相同就不重複顯示
 function plainName(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();}
-// 教練人像：從國家隊插圖裁出頭像。數字是臉部在 384×480 原圖裡的左上角（裁 200×200）
-const COACH_FACE_CROP={us_infielder_b:[132,58],us_infielder_c:[117,66],us_outfielder_c:[91,61],us_pitcher:[134,58],us_pitcher_b:[107,55],us_pitcher_c:[95,61],
-  tw_infielder_b:[80,57],tw_infielder_c:[44,97],tw_outfielder:[62,57],tw_outfielder_c:[93,88],tw_pitcher:[134,57],tw_pitcher_c:[125,58],jp_infielder_c:[101,65],ve_infielder_b:[132,58]};
-const COACH_FACES={bat1:'us_pitcher_c',bat2:'us_infielder_c',bat3:'us_infielder_b',tw_bat1:'tw_infielder_b',tw_bat2:'tw_outfielder',
-  pit1:'us_pitcher_b',pit2:'us_pitcher',pit3:'us_outfielder_c',tw_pit1:'tw_pitcher_c',tw_pit2:'tw_pitcher',
-  def1:'us_pitcher_c',def2:'us_infielder_c',def3:'ve_infielder_b',tw_def1:'tw_infielder_c',tw_def2:'tw_outfielder_c',tw_def3:'tw_outfielder',
-  fit1:'us_infielder_b',fit2:'us_outfielder_c',fit3:'us_pitcher',tw_fit1:'tw_infielder_b',tw_fit2:'tw_pitcher',tw_fit3:'tw_outfielder_c',tw_fit4:'tw_pitcher_c',
-  psy1:'us_pitcher',psy2:'us_outfielder_c',psy3:'us_pitcher_b',
-  mgr1:'jp_infielder_c',mgr2:'us_infielder_b',mgr3:'us_pitcher',tw_mgr1:'tw_pitcher'};
-// 球探人像：半身圖；小尺寸由 CSS 放大到臉部
-function scoutFaceHTML(scout){return `<i class="cc-face scout-face" style="background-image:url(icons/scouts/${scout.id}.webp)"></i>`;}
-function coachFaceHTML(c){
-  const face=COACH_FACES[c.id],crop=COACH_FACE_CROP[face];
-  if(!crop)return uiIconFromToken(c.av);
-  return `<i class="cc-face" style="background-image:url(icons/players/${face}.webp);background-position:${(crop[0]/1.84).toFixed(1)}% ${(crop[1]/2.8).toFixed(1)}%"></i>`;
-}
+// 半身圖：球探一人一張，教練同類型共用一張；小尺寸由 CSS 放大到臉部
+function portraitHTML(path){return `<i class="cc-face" style="background-image:url(icons/${path}.webp)"></i>`;}
+function scoutFaceHTML(scout){return portraitHTML('scouts/'+scout.id);}
+function coachFaceHTML(coach){return portraitHTML('coaches/'+coach.type);}
 function renderCoach(){
   const br=document.getElementById('coach-bonus-row');br.innerHTML='';
   const colorMap={bat:'#d4a017',pit:'#5a7aee',def:'#4adb6a',fit:'#e8804a',psy:'#cc88ff',mgr:'#e05a2a'};
@@ -2917,15 +2905,15 @@ function removeFromTeam(p){
 const MAX_SCOUTS=3;
 
 const SCOUT_DEFS=[
-  {id:'s1',name:'陳志明',en:'Scout Chen',lv:1,maxLv:5,icon:'scout',
-   desc:'初級球探，擅長亞洲市場，CPB出身。',
+  {id:'s1',name:'陳思妤',en:'Scout Chen',lv:1,maxLv:5,icon:'scout',
+   desc:'初級球探，擅長亞洲市場，CPBL出身。',
    quality:'COMMON/RARE為主',rarWeights:{c:0.55,r:0.35,l:0.08,h:0.02},
    cost:200,upgCost:500,dispatchTime:3},
   {id:'s2',name:'Roberto Silva',en:'Scout Silva',lv:1,maxLv:5,icon:'scout',
    desc:'資深球探，拉丁美洲人脈豐富，曾在MLB任職。',
    quality:'RARE為主',rarWeights:{c:0.30,r:0.48,l:0.17,h:0.05},
    cost:500,upgCost:1200,dispatchTime:2},
-  {id:'s3',name:'Marcus Johnson',en:'Scout Johnson',lv:1,maxLv:5,icon:'scout',
+  {id:'s3',name:'Marcus Delacroix',en:'Scout Delacroix',lv:1,maxLv:5,icon:'scout',
    desc:'精英球探，前MLB球探部門主任，找到頂尖球員的機率最高。',
    quality:'LEGEND/HERO機率大增',rarWeights:{c:0.15,r:0.40,l:0.33,h:0.12},
    cost:1000,upgCost:3000,dispatchTime:1},
@@ -3218,7 +3206,7 @@ function renderCandidates(){
         </div>
         <div class="cand-inf">
           <div class="cand-name">${cardLabel(p)}</div>
-          <div class="cand-sub">${posStr(p)} · 由 ${p._scoutName||'球探'} 發現 · ${SCOUT_REGIONS.find(r=>r.id===p._region)?.name||''}</div>
+          <div class="cand-sub">${posStr(p)} · 由 ${SCOUT_DEFS.find(s=>s.id===p._fromScout)?.name||'球探'} 發現 · ${SCOUT_REGIONS.find(r=>r.id===p._region)?.name||''}</div>
           <div style="display:flex;gap:4px;margin-top:4px">
             <span style="font-size:12px;padding:1px 5px;border-radius:4px;font-weight:700;background:${rs.bg};color:${rs.c}">${rs.lbl}</span>
             <span class="icon-label" style="font-size:12px;padding:1px 5px;border-radius:4px;font-weight:700;background:rgba(90,200,250,.1);color:var(--ink-info)">${uiIcon('scout')}搜尋回報</span>
