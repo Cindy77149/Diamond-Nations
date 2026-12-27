@@ -1385,12 +1385,12 @@ html[data-theme="dark"] .coach-card.equipped{box-shadow:inset 0 0 0 1px rgba(189
 .coach-card.locked{opacity:.68}
 .coach-card-accent{height:3.5px}
 .coach-card-header{padding:12px 14px 10px;display:flex;align-items:flex-start;gap:10px}
-.cc-face{width:100%;height:100%;background-size:192% auto;background-repeat:no-repeat}
+.cc-face{width:100%;height:100%;background-size:135% auto;background-position:50% 12%;background-repeat:no-repeat}
 #coach-reveal.show .confirm-box{animation:cr-in .35s cubic-bezier(.2,1.3,.5,1)}
 @keyframes cr-in{from{opacity:0;transform:scale(.8)}}
 @media (prefers-reduced-motion:reduce){#coach-reveal.show .confirm-box{animation:none}}
 .cr-tag{display:inline-block;padding:3px 12px;border:1px solid;border-radius:99px;font-size:13px;font-weight:800}
-.cr-face{width:148px;height:148px;margin:12px auto;border:3px solid;border-radius:26px;overflow:hidden}
+.cr-face{width:148px;height:197px;margin:12px auto;border:3px solid;border-radius:26px;overflow:hidden}
 .cr-face .cc-face{display:block}
 .cr-name{font-size:22px;font-weight:800;color:var(--color-text-primary)}
 .cr-type{margin-top:4px;font-size:14px;color:var(--color-text-secondary)}
@@ -2000,11 +2000,9 @@ html[data-theme="dark"] .bt-weak small{color:#ff8694}
 .ss-fig{height:60px;display:flex;justify-content:center;margin-bottom:4px}
 .ss-fig .player-figure{height:100%}
 .sc-av.ss-face{width:48px;height:48px;margin:0 auto 6px}
-.cc-face.half-face{background-size:135% auto;background-position:50% 12%}
-.cr-face:has(.half-face){height:197px}
 .sc-top:has(.sc-photo){align-items:flex-start;position:relative}
 .sc-av.sc-photo{width:108px;height:144px}
-.sc-photo .half-face,.cr-face .half-face{background-size:cover;background-position:center}
+.sc-photo .cc-face,.cr-face .cc-face{background-size:cover;background-position:center}
 .sc-photo~.sc-inf .sc-name,.sc-photo~.sc-inf .sc-role{padding-right:48px}
 .sc-photo~.sc-inf .sc-tags{padding:10px 0 0}
 .sc-photo~.sc-lv{position:absolute;top:12px;right:14px}
