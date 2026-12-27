@@ -9,13 +9,13 @@
     'players-data.js?v=90',
     'nations-data.js?v=90',
     'game/appearance.js?v=173',
-    'game/core.js?v=209',
+    'game/core.js?v=210',
     'game/api.js?v=187',
-    'game/home.js?v=203',
-    'game/team.js?v=209',
+    'game/home.js?v=210',
+    'game/team.js?v=210',
     'game/gacha.js?v=90',
-    'game/app.js?v=208',
-    'game/match.js?v=209',
+    'game/app.js?v=210',
+    'game/match.js?v=210',
   ];
 
   function ensureBootSplash() {

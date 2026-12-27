@@ -1370,10 +1370,10 @@ function buildPacks(){
     const selected=p.id===selPack;
     const c=document.createElement('button');c.type='button';c.className='pack-card'+(selected?' selected':'');c.dataset.packId=p.id;
     c.setAttribute('aria-label',`選擇${p.name}卡包`);c.setAttribute('aria-pressed',String(selected));
-    const upHtml=p.up?`<div style="display:flex;align-items:center;gap:4px;margin-top:5px"><span class="up-badge">UP</span><span style="font-size:11px;color:var(--color-text-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${p.up.name}</span></div>`:'';
+    const upHtml=p.up?`<div style="display:flex;align-items:center;gap:4px;margin-top:5px"><span class="up-badge">UP</span><span style="font-size:12px;color:var(--color-text-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${p.up.name}</span></div>`:'';
     const rarHtml=p.rates.x?`<span class="rate-tag rate-retro">RETRO ${p.rates.x}%</span>`:'';
     const packArtHtml=typeof packCoverSVG==='function'?packCoverSVG(p.id):uiIconFromToken(p.emoji);
-    c.innerHTML=`<div class="pack-top">${packArtHtml}</div><div class="pack-info"><div class="pack-name">${p.name}</div><div class="pack-rates"><span class="rate-tag rate-hero">HERO ${p.rates.h}%</span><span class="rate-tag rate-leg">LEG ${p.rates.l}%</span>${rarHtml}</div>${upHtml}<div style="font-size:11px;color:var(--color-text-tertiary);margin-top:4px">天井 ${p.pity}抽 · 軟保底 ${p.softPity}抽</div></div>`;
+    c.innerHTML=`<div class="pack-top">${packArtHtml}</div><div class="pack-info"><div class="pack-name">${p.name}</div><div class="pack-rates"><span class="rate-tag rate-hero">HERO ${p.rates.h}%</span><span class="rate-tag rate-leg">LEG ${p.rates.l}%</span>${rarHtml}</div>${upHtml}<div style="font-size:12px;color:var(--color-text-tertiary);margin-top:4px">天井 ${p.pity}抽 · 軟保底 ${p.softPity}抽</div></div>`;
     c.onclick=()=>{openPullChoice(p.id);};frag.appendChild(c);
   });
   g.appendChild(frag);
@@ -1398,7 +1398,7 @@ function openPullChoice(packId){
   header.innerHTML=`<div class="pcb-pack-art" style="font-size:52px;margin-bottom:8px;color:#fff">${typeof packCoverSVG==='function'?packCoverSVG(pack.id):uiIconFromToken(pack.emoji)}</div><div style="font-family:'Bebas Neue','Noto Sans TC',sans-serif;font-size:22px;font-weight:900;color:#fff;letter-spacing:.04em;margin-top:10px;text-shadow:0 1px 8px rgba(0,0,0,.6)">${pack.name}</div>`;
   const cur=packPity[packId]||0;
   const pct=Math.min(100,Math.round(cur/pack.pity*100));
-  const upHtml=pack.up?`<div style="display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--hm-rew-bg);border-radius:8px;border:1px solid var(--hm-rew-bd);margin-bottom:10px"><span class="up-badge">UP</span><span style="font-size:12.5px;font-weight:700;color:var(--color-text-primary);flex:1">${pack.up.name}</span><span style="font-size:11.5px;font-weight:700;color:var(--hm-title-accent)">同稀有度中 ${pack.up.upBonus}%</span></div>`:'';
+  const upHtml=pack.up?`<div style="display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--hm-rew-bg);border-radius:8px;border:1px solid var(--hm-rew-bd);margin-bottom:10px"><span class="up-badge">UP</span><span style="font-size:12.5px;font-weight:700;color:var(--color-text-primary);flex:1">${pack.up.name}</span><span style="font-size:12px;font-weight:700;color:var(--hm-title-accent)">同稀有度中 ${pack.up.upBonus}%</span></div>`:'';
   body.innerHTML=`<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px"><span class="rate-tag rate-hero">HERO ${pack.rates.h}%</span><span class="rate-tag rate-leg">LEG ${pack.rates.l}%</span><span class="rate-tag rate-rare">RARE ${pack.rates.r}%</span>${pack.rates.x?`<span class="rate-tag rate-retro">RETRO ${pack.rates.x}%</span>`:''}</div>${upHtml}<div><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--color-text-secondary);margin-bottom:5px"><span>天井進度 ${cur} / ${pack.pity}</span><span>${cur>=pack.softPity?`${uiIcon('alert',{className:'warning-icon'})} 軟保底中`:'軟保底 '+pack.softPity+' 抽後'}</span></div><div style="height:6px;background:var(--hm-track);border-radius:999px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${cur>=pack.softPity?'linear-gradient(90deg,#f06070,#f5ca52)':'linear-gradient(90deg,var(--hm-fill-own),var(--hm-accent))'};border-radius:999px"></div></div></div>`;
   document.getElementById('pull-choice-overlay').classList.add('show');
   updatePityUI();
@@ -1424,7 +1424,7 @@ function updatePityUI(){
 function renderUPInfo(){
   const pack=PACKS.find(p=>p.id===selPack);
   const row=document.getElementById('up-info-row');if(!row)return;
-  if(pack&&pack.up)row.innerHTML=`<span class="up-badge">UP</span> <span style="font-size:12px;color:var(--color-text-secondary);margin-left:4px">${pack.up.name}</span><span style="font-size:11.5px;color:var(--color-text-tertiary);margin-left:6px">同稀有度中 ${pack.up.upBonus}% 為UP</span>`;
+  if(pack&&pack.up)row.innerHTML=`<span class="up-badge">UP</span> <span style="font-size:12px;color:var(--color-text-secondary);margin-left:4px">${pack.up.name}</span><span style="font-size:12px;color:var(--color-text-tertiary);margin-left:6px">同稀有度中 ${pack.up.upBonus}% 為UP</span>`;
   else row.innerHTML=`<span class="icon-label" style="font-size:13px;color:var(--color-text-secondary)">${uiIcon('gem',{className:'currency-icon'})}單抽 300 · 十連 2700</span>`;
 }
 // 重複卡：該卡 +1 星（最高 ★5）並得 1 個同稀有度碎片；已滿星改發寶石。
@@ -1551,22 +1551,22 @@ function buildCardElement(card,large=false){
   ce.style.cssText=`--card-bd:${rs.bd};--card-stage:${rs.stage};--card-accent:${rs.dk||rs.c};--card-pill-bg:${rs.pillBg||rs.bg};--card-pill-c:${rs.pillC||rs.c};border:${large?2:1.5}px solid ${rs.bd};box-shadow:${boxShadow}`;
   const dn=cleanName(card.name);
   const lastName=card.en?String(card.en).trim().split(/\s+/).slice(-1)[0]:'';
+  const fresh=card._isDup===false?'<span class="pull-new">新</span>':''; // 第一次拿到的球員
+  const ovr=`<span class="pull-card-ovr" style="color:${rs.dk||rs.c}">${card.ovr}</span>`;
   ce.innerHTML=`
     <div class="pull-card-stage">
       <div class="pull-card-top">
-        ${large?`<span class="pull-year-pill">${cardSeasonLabel(card)}</span>`:'<span></span>'}
+        ${large?`<span class="pull-year-pill">${cardSeasonLabel(card)}</span>`:''}${fresh||(large?'':'<span></span>')}
         <span class="pull-rar-pill">${isX?'RETRO':rs.lbl}</span>
       </div>
+      ${large?'':`<span class="pull-card-flag">${flagIcon(card.nat,{width:15})}</span>`}
       ${buildPlayerPortraitHTML(card,{className:large?'pull-fig-lg':'pull-fig-sm',compact:!large})}
     </div>
     <div class="pull-card-foot">
-      <div class="pull-card-r1">
-        <div class="pull-card-name">${flagIcon(card.nat,{width:large?15:12})} ${dn}</div>
-        <span class="pull-card-ovr" style="color:${rs.dk||rs.c}">${card.ovr}</span>
-      </div>
+      ${large?`<div class="pull-card-r1"><div class="pull-card-name">${flagIcon(card.nat,{width:15})} ${dn}</div>${ovr}</div>`:`<div class="pull-card-name${/[^\s\u4e00-\u9fff-]{10}/.test(dn)?' long':''}">${dn}</div>`}
       <div class="pull-card-r2">
-        <span class="pull-card-pos"><span class="card-dot" style="background:${rs.bd}"></span>${posStr(card)}${!large&&card.year?' · '+card.year:''}</span>
-        ${large?`<span class="pull-card-en">${lastName}</span>`:''}
+        <span class="pull-card-pos">${large?`<span class="card-dot" style="background:${rs.bd}"></span>${posStr(card)}`:posArr(card)[0]+(card.year?" '"+String(card.year).slice(-2):'')}</span>
+        ${large?`<span class="pull-card-en">${lastName}</span>`:ovr}
       </div>
     </div>`;
   ce.onclick=()=>{closePullAnim();showDetail(card);};
@@ -3074,7 +3074,7 @@ function renderScoutSlots(){
     const slot=document.createElement('div');
     if(scout.candidate){
       slot.className='scout-slot done';
-      slot.innerHTML=`<div class="ss-icon">${uiIconFromToken(scout.candidate.av)}</div><div class="ss-name" style="font-size:11.5px">${scout.candidate.name}</div><div class="ss-sub">點擊查看</div>`;
+      slot.innerHTML=`<div class="ss-icon">${uiIconFromToken(scout.candidate.av)}</div><div class="ss-name" style="font-size:12px">${scout.candidate.name}</div><div class="ss-sub">點擊查看</div>`;
       slot.onclick=()=>{switchScoutTab(document.querySelector('.scout-tab:nth-child(2)'),'stab-candidates');};
     } else {
       slot.className='scout-slot active';
@@ -3214,13 +3214,13 @@ function renderCandidates(){
           <div class="cand-name">${cardLabel(p)}</div>
           <div class="cand-sub">${posStr(p)} · 由 ${p._scoutName||'球探'} 發現 · ${SCOUT_REGIONS.find(r=>r.id===p._region)?.name||''}</div>
           <div style="display:flex;gap:4px;margin-top:4px">
-            <span style="font-size:11px;padding:1px 5px;border-radius:4px;font-weight:700;background:${rs.bg};color:${rs.c}">${rs.lbl}</span>
-            <span class="icon-label" style="font-size:11px;padding:1px 5px;border-radius:4px;font-weight:700;background:rgba(90,200,250,.1);color:var(--ink-info)">${uiIcon('scout')}搜尋回報</span>
+            <span style="font-size:12px;padding:1px 5px;border-radius:4px;font-weight:700;background:${rs.bg};color:${rs.c}">${rs.lbl}</span>
+            <span class="icon-label" style="font-size:12px;padding:1px 5px;border-radius:4px;font-weight:700;background:rgba(90,200,250,.1);color:var(--ink-info)">${uiIcon('scout')}搜尋回報</span>
           </div>
         </div>
         <div>
           <div class="cand-ovr" style="color:${rs.c};font-family:'Bebas Neue',cursive;font-size:24px">${p.ovr}</div>
-          <div style="font-size:11px;color:${rs.c};text-align:right">${rs.lbl}</div>
+          <div style="font-size:12px;color:${rs.c};text-align:right">${rs.lbl}</div>
         </div>
       </div>
       <div class="cand-cost">

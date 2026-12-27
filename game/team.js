@@ -366,7 +366,6 @@ function renderDefenseField(container){
         <div class="def-pos-card">
           <div class="def-pos-name">${cardLabel(player)}</div>
           <div class="def-pos-meta">
-            ${getPoseSVG(player,16)}
             <span class="def-pos-ovr" style="color:${rs.dk}">${effOvr}</span>
             <span class="def-pos-rar" style="background:${rs.bg};color:${rs.c};border:1px solid ${rs.bd}">${rs.lbl}</span>
           </div>
