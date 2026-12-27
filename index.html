@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=165">
 <title>Diamond Nations</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=Shippori+Antique+B1&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=215">
+<link rel="stylesheet" href="style.css?v=216">
 <script>(function(){try{var t=localStorage.getItem('dn_theme');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'light';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
@@ -528,7 +528,7 @@
 <div class="dispatch-overlay" id="dispatch-overlay">
   <div class="dispatch-box">
     <div class="db-header">
-      <div style="font-size:22px" id="db-scout-icon" data-ui-icon="scout"></div>
+      <div class="sc-av" id="db-scout-icon"></div>
       <div class="db-title" id="db-scout-name">選擇派遣地區</div>
       <button class="db-close" type="button" onclick="closeDispatch()" aria-label="關閉派遣視窗">×</button>
     </div>
@@ -706,7 +706,7 @@
 </div><!-- /.phone-device -->
 </div><!-- /.device-stage -->
   <script src="data-loader.js?v=179"></script>
-<script src="bootstrap.js?v=215"></script>
+<script src="bootstrap.js?v=216"></script>
 <script>
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));

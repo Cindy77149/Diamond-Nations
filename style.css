@@ -1462,7 +1462,7 @@ html[data-theme="dark"] .scout-tab.active{background:#203d42;border-color:#bdf46
 .scout-card{background:var(--hm-card-bg);border:1px solid var(--hm-card-bd);border-radius:12px;overflow:hidden;transition:all .15s;box-shadow:var(--hm-card-shadow)}
 .scout-card:hover{border-color:var(--hm-accent)}.scout-card.owned{opacity:.48;cursor:not-allowed}
 .sc-top{padding:12px 14px 10px;display:flex;align-items:center;gap:10px}
-.sc-av{width:46px;height:46px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:23px;flex-shrink:0;background:var(--hm-row-ico-bg);border:1px solid var(--hm-row-ico-bd);color:var(--hm-title-accent)}
+.sc-av{width:64px;height:64px;border-radius:13px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:23px;flex-shrink:0;background:var(--hm-row-ico-bg);border:1px solid var(--hm-row-ico-bd);color:var(--hm-title-accent)}
 .sc-inf{flex:1;min-width:0}.sc-name{font-size:15px;font-weight:800;color:var(--color-text-primary)}
 .sc-role{font-size:12px;color:var(--color-text-tertiary);margin-top:2px;line-height:1.4}
 .sc-lv{display:flex;flex-direction:column;align-items:center;flex-shrink:0;padding:4px 7px;border-radius:8px;background:var(--hm-mini-bg);border:1px solid var(--hm-mini-bd)}
@@ -1481,7 +1481,7 @@ html[data-theme="dark"] .sc-btn.dispatch{border-color:#bdf469}
 .candidate-card.hot{border-color:var(--hm-feat-bd)}
 .nat-banner{height:4px;background:linear-gradient(90deg,var(--hm-fill-all),var(--hm-accent))}
 .cand-body{padding:12px 14px;display:flex;align-items:center;gap:11px}
-.cand-av{width:52px;height:52px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;position:relative}
+.cand-av{width:64px;height:72px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;position:relative}
 .cand-nat-flag{position:absolute;bottom:-3px;right:-3px;font-size:14px;background:var(--hm-card-bg);border-radius:50%;padding:1px}
 .cand-inf{flex:1;min-width:0}.cand-name{font-size:15px;font-weight:800;color:var(--color-text-primary)}
 .cand-sub{font-size:12px;color:var(--color-text-tertiary);margin-top:2px}
@@ -1996,3 +1996,7 @@ html[data-theme="dark"] .bt-weak small{color:#ff8694}
 .rp-list>b:first-child{margin-top:0}
 .rp-list .bt-weak{width:100%;margin-top:6px;font-size:15px;text-align:left}
 .rp-list .bt-weak i{min-width:50px;white-space:nowrap}
+.cand-fig{width:100%;height:100%}
+.ss-fig{height:60px;display:flex;justify-content:center;margin-bottom:4px}
+.ss-fig .player-figure{height:100%}
+.sc-av.ss-face{width:48px;height:48px;margin:0 auto 6px}
