@@ -1986,3 +1986,7 @@ html[data-theme="dark"] .bt-weak small{color:#ff8694}
 .pack-free{position:absolute;top:8px;left:8px;padding:4px 8px;border-radius:7px;background:#bdf469;color:#102217;font:800 13px/1.2 'Noto Sans TC',sans-serif}
 .pack-free[hidden],.pcb-btn[hidden]{display:none}
 .pcb-btn.ten.plain{background:var(--color-background-secondary);color:var(--color-text-primary);border-color:var(--color-border-secondary)}
+/* 名單右側：等級標籤同寬，OVR 數字上下對齊 */
+.sl-ovr,.pick-row-ovr{min-width:26px;text-align:right;font-variant-numeric:tabular-nums}
+.sl-rar,.pick-row-rar{box-sizing:border-box;width:46px;padding-left:0;padding-right:0;text-align:center}
+.pick-row-add,.pick-row-in{box-sizing:border-box;width:54px;padding-left:0;padding-right:0;text-align:center}
