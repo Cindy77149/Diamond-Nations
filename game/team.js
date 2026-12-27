@@ -128,11 +128,10 @@ function getPitchingSummaryOvr(){
 }
 
 function getDefenseSummaryOvr(){
-  const posWeights={C:1.15,'1B':0.82,'2B':1.02,'3B':0.96,SS:1.14,LF:0.9,CF:1.08,RF:0.9,DH:0.45};
   const weighted=lineup
     .map((player,idx)=>{
       if(!player||player.pit||!Array.isArray(player.stats)||!Number.isFinite(player.stats[3]))return null;
-      return {avg:player.stats[3]||0,weight:posWeights[DEF_POS[idx]]??1};
+      return {avg:player.stats[3]||0,weight:DEF_WEIGHTS[DEF_POS[idx]]};
     })
     .filter(Boolean);
   if(!weighted.length)return'--';
@@ -596,6 +595,238 @@ function getAbilityValue(player,index){
   }
 }
 
+/* ══ 全隊戰力與排最強陣容 ══
+ * 用比賽真正套用的能力（教練、國家、組合加成都算），打線數字和比賽頁一致。
+ */
+const DEF_WEIGHTS={C:1.15,'1B':0.82,'2B':1.02,'3B':0.96,SS:1.14,LF:0.9,CF:1.08,RF:0.9,DH:0.45};
+const DEF_WEIGHT_TOTAL=DEF_POS.reduce((sum,pos)=>sum+DEF_WEIGHTS[pos],0);
+const currentTeam=()=>({lineup:lineup.slice(),bench:bench.slice(),rotation:rotation.slice(),bullpen:bullpen.slice(),battingOrder:battingOrder.slice()});
+function setTeam(team){({lineup,bench,rotation,bullpen,battingOrder}=team);}
+function withTeam(team,fn){
+  const before={lineup,bench,rotation,bullpen,battingOrder};
+  setTeam(team);
+  try{return fn();}finally{setTeam(before);}
+}
+const avgOf=list=>list.length?list.reduce((sum,v)=>sum+v,0)/list.length:0;
+// score 給排陣比較用：99 封頂後仍分得出高下
+function teamPower(team){
+  return withTeam(team,()=>{
+    const {batBonus,pitBonus,defBonus,mgrBonus}=getCoachBonus(),combo=comboEffects();
+    const rate=(type,coach)=>(p,i)=>p?matchPlayerOvr(p,type,i,coach+mgrBonus,{combo}):null;
+    const raw=(type,coach)=>(p,i)=>p?(getEffectiveOvr(p,type,i)||40)*(1+(coach+mgrBonus+matchPlayerBonus(p,type,{combo}))/100):40;
+    const soft=v=>Math.min(99,v)+v*.05;
+    const got=(list,type,coach)=>list.map(rate(type,coach)).filter(v=>v!==null);
+    const val=(list,type,coach)=>avgOf(list.map(raw(type,coach)).map(soft));
+    const pen=getActiveBullpen(),seats=getActiveBench();
+    const def=lineup.reduce((sum,p,i)=>sum+(p?.stats?.[3]||0)*DEF_WEIGHTS[DEF_POS[i]],0)/DEF_WEIGHT_TOTAL;
+    const rot=got(rotation,'rotation',pitBonus),relief=got(pen,'bullpen',pitBonus);
+    return {
+      bat:Math.round(avgOf(got(lineup,'lineup',batBonus))),
+      pit:Math.round(rot.length&&relief.length?avgOf(rot)*.72+avgOf(relief)*.28:avgOf(rot)||avgOf(relief)),
+      def:applyCoachRating(def,defBonus+combo.def),
+      combo:combo.total,
+      score:.46*(val(lineup,'lineup',batBonus)*.86+val(seats,'bench',batBonus)*.14)+
+        .34*(val(rotation,'rotation',pitBonus)*.72+val(pen,'bullpen',pitBonus)*.28)+
+        .2*def*(1+combo.def/100)+combo.clutch*.1,
+    };
+  });
+}
+// 每列一個位置、每欄一位球員，找總分最高的分配（匈牙利演算法）
+function bestAssignment(value){
+  const n=value.length,m=value[0].length,u=Array(n+1).fill(0),v=Array(m+1).fill(0),p=Array(m+1).fill(0),way=Array(m+1).fill(0);
+  for(let i=1;i<=n;i++){
+    p[0]=i;
+    let j0=0;
+    const min=Array(m+1).fill(Infinity),used=Array(m+1).fill(false);
+    do{
+      used[j0]=true;
+      const i0=p[j0];
+      let delta=Infinity,j1=0;
+      for(let j=1;j<=m;j++){
+        if(used[j])continue;
+        const cur=-value[i0-1][j-1]-u[i0]-v[j];
+        if(cur<min[j]){min[j]=cur;way[j]=j0;}
+        if(min[j]<delta){delta=min[j];j1=j;}
+      }
+      for(let j=0;j<=m;j++)if(used[j]){u[p[j]]+=delta;v[j]-=delta;}else min[j]-=delta;
+      j0=j1;
+    }while(p[j0]);
+    do{const j1=way[j0];p[j0]=p[j1];j0=j1;}while(j0);
+  }
+  const pick=Array(n).fill(-1);
+  for(let j=1;j<=m;j++)if(p[j])pick[p[j]-1]=j-1;
+  return pick;
+}
+// 收藏裡最強的一隊：先看能力與守位，再試著湊各種組合加成，取整隊最強的。
+function bestTeam(){
+  const now=currentTeam(),cards=uniqueOwnedCards();
+  const {batBonus,pitBonus,mgrBonus}=getCoachBonus(),none={bat:0,all:0,def:0,clutch:0};
+  const home=new Set([...now.lineup,...now.bench,...now.rotation,...now.bullpen].filter(Boolean).map(getPlayerKey));
+  const rate=(p,type,coach)=>{const x=p.ovr*(1+(coach+mgrBonus+matchPlayerBonus(p,type,{combo:none}))/100);return Math.min(99,x)+x*.05+(home.has(getPlayerKey(p))?.05:0);};
+  const benchN=getBenchSlotCount(),penN=getBullpenSlotCount(),closer=getCloserIndex();
+  const W={lineup:.46*.86/9,bench:.46*.14/benchN,rotation:.34*.72/5,bullpen:.34*.28/penN};
+  const batters=cards.filter(p=>!isPitcherPlayer(p)).map(p=>{
+    const v=rate(p,'lineup',batBonus);
+    return {p,seat:v*W.bench,at:DEF_POS.map((pos,i)=>(v-(canCoverPosition(p,pos)?0:60))*W.lineup+(p.stats?.[3]||0)*.2*DEF_WEIGHTS[pos]/DEF_WEIGHT_TOTAL+
+      (now.lineup[i]&&getPlayerKey(now.lineup[i])===getPlayerKey(p)?.002:0))};
+  });
+  const pitchers=cards.filter(isPitcherPlayer).map(p=>{
+    const relief=hasPos(p,'RP')||hasPos(p,'CP'),start=hasPos(p,'SP')||!relief;
+    const pen=rate(p,'bullpen',pitBonus);
+    return {p,start:(rate(p,'rotation',pitBonus)-(start?0:30))*W.rotation,pen:(pen-(relief?0:4))*W.bullpen,close:(pen+(hasPos(p,'CP')?4:0)-(relief?0:4))*W.bullpen};
+  });
+  const top=(list,n,score)=>list.map(c=>[score(c),c]).sort((a,b)=>b[0]-a[0]).slice(0,n).map(([,c])=>c);
+  const build=extra=>{
+    const short=[...new Set(DEF_POS.flatMap((_,i)=>top(batters,9,c=>c.at[i]+extra(c.p))))];
+    const starters=Array(9).fill(null);
+    if(short.length){
+      const cols=short.concat(Array(Math.max(0,9-short.length)).fill(null)); // 野手不夠時留空
+      bestAssignment(DEF_POS.map((_,i)=>cols.map(c=>c?c.at[i]+extra(c.p):-99))).forEach((j,i)=>{starters[i]=cols[j]?.p||null;});
+    }
+    const used=new Set(starters);
+    const seats=top(batters.filter(c=>!used.has(c.p)),benchN,c=>c.seat+extra(c.p)).map(c=>c.p);
+    const rot=top(pitchers,5,c=>c.start+extra(c.p)).map(c=>c.p);
+    let rest=pitchers.filter(c=>!rot.includes(c.p));
+    const last=top(rest,1,c=>c.close+extra(c.p))[0]?.p||null;
+    rest=rest.filter(c=>c.p!==last);
+    const pen=top(rest,penN-1,c=>c.pen+extra(c.p)).map(c=>c.p);
+    // 原本就在的球員留在原位，換進來的補空格
+    const settle=(list,old,size,skip=-1)=>{
+      const out=Array(size).fill(null),left=list.slice();
+      old.forEach((p,i)=>{
+        const at=p&&i!==skip&&i<size?left.findIndex(q=>getPlayerKey(q)===getPlayerKey(p)):-1;
+        if(at>=0)out[i]=left.splice(at,1)[0];
+      });
+      for(let i=0;i<size&&left.length;i++)if(!out[i]&&i!==skip)out[i]=left.shift();
+      return out;
+    };
+    const bullpenNext=settle(pen,now.bullpen,MAX_RESERVE_SLOTS,closer);
+    bullpenNext[closer]=last;
+    return {lineup:starters,bench:settle(seats,now.bench,MAX_RESERVE_SLOTS),rotation:settle(rot,now.rotation,5),bullpen:bullpenNext,battingOrder:now.battingOrder};
+  };
+  let best={team:now,power:teamPower(now)};
+  const from=best.power.score;
+  const tryTeam=team=>{const power=teamPower(team);if(power.score>best.power.score+(best.team===now?.05:1e-9))best={team,power};};
+  tryTeam(build(()=>0));
+  const groups=new Map();
+  for(const p of cards)for(const [key,need] of [[p.nat+'|'+p.year,9],[p.nat,20],['|'+p.year,12]]){
+    const g=groups.get(key)||{need,nat:key.startsWith('|')?null:p.nat,year:key.includes('|')?p.year:null,count:0};
+    g.count++;groups.set(key,g);
+  }
+  for(const {need,nat,year,count} of groups.values()){
+    if(count<need)continue;
+    // 年度代表隊的成員全算，同國其他年份算一半，兩種加成一起湊
+    const part=p=>nat&&p.nat!==nat||!nat&&p.year!==year?0:nat&&year!=null&&p.year!==year?.5:1;
+    for(const pull of [.01,.03,.08,.2,.6])tryTeam(build(p=>part(p)*pull));
+  }
+  // 二壘和游擊同國同屆另有加成，拿最後的陣容試換這兩格
+  const second=DEF_POS.indexOf('2B'),short=DEF_POS.indexOf('SS'),base=best.team;
+  const others=new Set(base.lineup.filter((_,i)=>i!==second&&i!==short));
+  const pool=pos=>top(batters.filter(c=>canCoverPosition(c.p,DEF_POS[pos])&&!others.has(c.p)),20,c=>c.at[pos]).map(c=>c.p);
+  for(const a of pool(second))for(const b of pool(short)){
+    if(a===b||a.nat!==b.nat||a.year!==b.year)continue;
+    const next={...base,lineup:base.lineup.slice(),bench:base.bench.slice()};
+    const out=[base.lineup[second],base.lineup[short]].filter(p=>p&&p!==a&&p!==b);
+    next.lineup[second]=a;next.lineup[short]=b;
+    next.bench=next.bench.map(p=>p&&(p===a||p===b)?out.shift()||null:p);
+    tryTeam(next);
+  }
+  if(best.team!==now)best.team={...best.team,battingOrder:keepBattingOrder(now,best.team)};
+  return {...best,from,changed:best.team!==now};
+}
+// 留下來的打者維持原棒次，新球員接替換下的人的棒次
+function keepBattingOrder(now,next){
+  const slot=new Map(next.lineup.map((p,i)=>[p&&getPlayerKey(p),i]));
+  const order=now.battingOrder.map(i=>slot.get(now.lineup[i]&&getPlayerKey(now.lineup[i]))??null);
+  const left=next.lineup.map((_,i)=>i).filter(i=>!order.includes(i));
+  now.battingOrder.forEach((i,k)=>{if(order[k]===null&&left.includes(i))order[k]=left.splice(left.indexOf(i),1)[0];});
+  return order.map(i=>i??left.shift());
+}
+const powerItems=(a,b)=>[['打線','bat'],['投手','pit'],['守備','def'],['組合','combo','%']].map(([label,key,unit=''])=>({label,from:(unit?'+':'')+a[key]+unit,to:(unit?'+':'')+b[key]+unit,diff:b[key]-a[key]}));
+const powerHTML=items=>`<div class="tp-items">${items.map(x=>`<div><small>${x.label}</small>${x.diff?`<span>${x.from}</span> <b class="${x.diff>0?'up':'down'}">${x.to}</b>`:`<b>${x.to}</b>`}</div>`).join('')}</div>`;
+// 換人比較視窗：換完後全隊變多少
+function swapPreviewHTML(incoming){
+  if(!pickMode)return '';
+  const before=currentTeam(),after=currentTeam(),key=getPlayerKey(incoming);
+  for(const type of ['lineup','bench','rotation','bullpen'])after[type]=after[type].map(p=>p&&getPlayerKey(p)===key?null:p);
+  after[pickMode.type][pickMode.idx]=incoming;
+  const items=powerItems(teamPower(before),teamPower(after)).filter(x=>x.diff);
+  return `<div class="cmp-team"><b>全隊</b>${items.length?powerHTML(items):'<span>不變</span>'}</div>`;
+}
+let bestPlan=null,teamUndo=null;
+const teamKey=team=>JSON.stringify([team.lineup,team.bench,team.rotation,team.bullpen].map(list=>list.map(p=>p?getPlayerKey(p):0)).concat([team.battingOrder]));
+// 先發與輪值裡換了誰：優先和同一格被換下的人配對
+function starterChanges(now,next){
+  return [['lineup',DEF_POS],['rotation',ROT]].flatMap(([type,labels])=>{
+    const has=(list,p)=>list.some(q=>q&&getPlayerKey(q)===getPlayerKey(p));
+    const out=now[type].map(p=>p&&!has(next[type],p)?p:null);
+    const come=next[type].map((p,i)=>({p,i})).filter(({p})=>p&&!has(now[type],p));
+    const direct=come.map(({i})=>{const p=out[i];out[i]=null;return p;});
+    return come.map(({p,i},k)=>{
+      const at=out.findIndex(Boolean),old=direct[k]||(at>=0?out.splice(at,1)[0]:null);
+      return {label:labels[i],old,p};
+    });
+  });
+}
+function openBestTeam(){
+  const now=currentTeam();
+  bestPlan=bestTeam();
+  if(!bestPlan.changed){renderBestDone('已經是最強陣容');return;}
+  const next=bestPlan.team,rows=starterChanges(now,next);
+  const inNow=new Set([...now.lineup,...now.bench,...now.rotation,...now.bullpen].filter(Boolean).map(getPlayerKey));
+  const reserve=[...next.bench,...next.bullpen].filter(p=>p&&!inNow.has(getPlayerKey(p))).length;
+  document.getElementById('best-title').textContent='最強陣容';
+  document.getElementById('best-body').innerHTML='<div class="bt-sub">比賽戰力 · 含國家與教練加成</div>'+powerHTML(powerItems(teamPower(now),bestPlan.power))+
+    (rows.length?`<div class="bt-list">${rows.map(({label,old,p})=>`<div class="bt-row"><i>${label}</i><span>${old?cleanName(old.name):'空位'}</span><em>${old?.ovr??''}</em><u>→</u><span>${cleanName(p.name)}</span><em class="new">${p.ovr}</em></div>`).join('')}</div>`:'')+
+    (reserve?`<div class="bt-more">候補與牛棚另換 ${reserve} 人</div>`:rows.length?'':'<div class="bt-more">只調整守備位置</div>');
+  document.getElementById('best-btns').innerHTML='<button class="conf-btn" onclick="closeBestTeam()">取消</button><button class="conf-btn ok" onclick="applyBestTeam()">換上</button>';
+  document.getElementById('best-overlay').classList.add('show');
+}
+function closeBestTeam(){bestPlan=null;document.getElementById('best-overlay').classList.remove('show');}
+function saveTeam(team){
+  const before=currentTeam();
+  setTeam(team);
+  if(saveToSlot(AUTO_SLOT))return true;
+  setTeam(before);syncToState();
+  showSaveToast('存檔失敗，陣容沒有更換');
+  return false;
+}
+function applyBestTeam(){
+  if(!bestPlan?.changed)return;
+  const before=currentTeam(),next=bestPlan.team;
+  if(!saveTeam(next)){closeBestTeam();return;}
+  teamUndo={team:before,after:teamKey(currentTeam())};
+  cancelPick();
+  renderBestDone('已換上');
+}
+function undoBestTeam(){
+  if(!teamUndo)return;
+  const {team}=teamUndo;
+  if(!saveTeam(team))return;
+  teamUndo=null;
+  closeBestTeam();
+  cancelPick();
+  showSaveToast('已還原成原本的陣容');
+}
+// 換好之後：只標出最弱的一格，點了就去挑人
+function renderBestDone(title){
+  const now=currentTeam(),{batBonus,pitBonus,mgrBonus}=getCoachBonus();
+  const slots=[...lineup.map((p,i)=>({p,i,type:'lineup',label:DEF_POS[i],v:p?matchPlayerOvr(p,'lineup',i,batBonus+mgrBonus):0})),
+    ...rotation.map((p,i)=>({p,i,type:'rotation',label:ROT[i],v:p?matchPlayerOvr(p,'rotation',i,pitBonus+mgrBonus):0}))];
+  const weak=slots.sort((a,b)=>a.v-b.v||(a.p?.ovr||0)-(b.p?.ovr||0))[0];
+  const spare=uniqueOwnedCards().some(p=>!isInTeam(p)&&(weak.type==='lineup'?!isPitcherPlayer(p)&&canCoverPosition(p,DEF_POS[weak.i]):isPitcherPlayer(p)&&hasPos(p,'SP')));
+  const power=teamPower(now),canUndo=teamUndo&&teamUndo.after===teamKey(now);
+  document.getElementById('best-title').textContent=title;
+  document.getElementById('best-body').innerHTML='<div class="bt-sub">比賽戰力 · 含國家與教練加成</div>'+powerHTML(powerItems(power,power))+
+    `<button type="button" class="bt-weak" ${spare?`onclick="pickWeakSlot('${weak.type}',${weak.i})"`:'disabled'}><small>最弱</small><i>${weak.label}</i><span>${weak.p?cleanName(weak.p.name):'空位'}</span><em>${weak.p?.ovr??''}</em>${spare?'<u>›</u>':''}</button>`;
+  document.getElementById('best-btns').innerHTML=(canUndo?'<button class="conf-btn" onclick="undoBestTeam()">還原</button>':'')+'<button class="conf-btn ok" onclick="closeBestTeam()">完成</button>';
+  document.getElementById('best-overlay').classList.add('show');
+}
+function pickWeakSlot(type,idx){
+  closeBestTeam();
+  startPick(type,idx,type==='lineup'&&DEF_POS[idx]!=='DH'?{filter:DEF_POS[idx]}:{});
+}
+
 let _comparePending=null;
 
 function showCompare(current,incoming){
@@ -650,6 +881,7 @@ function showCompare(current,incoming){
         </div>
       </div>
     </div>
+    ${swapPreviewHTML(incoming)}
     <div class="cmp-body">${statRows}</div>`;
   document.getElementById('compare-overlay').classList.add('show');
 }

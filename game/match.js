@@ -143,10 +143,9 @@ function setMatchMode(mode){
   renderMatchSetup();
 }
 // 國家與組合加成（百分比）。relief：這場以後援登板（牛棚或長中繼）。
-function matchPlayerBonus(player,type,{relief=type==='bullpen'}={}){
+function matchPlayerBonus(player,type,{relief=type==='bullpen',combo=comboEffects()}={}){
   const team=NATION_EFFECTS[myNation]||{};
   const local=player.nat===getNationConfig(myNation)?.flag;
-  const combo=comboEffects();
   return (local?team.home||0:0)+
     (relief?team.relief||0:!isPitcherPlayer(player)?team.bat||0:0)+
     combo.all+(!isPitcherPlayer(player)||type==='lineup'||type==='bench'?combo.bat:0);
