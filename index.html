@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=165">
 <title>Diamond Nations</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=Shippori+Antique+B1&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=208">
+<link rel="stylesheet" href="style.css?v=209">
 <script>(function(){try{var t=localStorage.getItem('dn_theme');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'light';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
@@ -315,6 +315,7 @@
       <div class="th-stat"><div class="th-val" id="t-pit">--</div><div class="th-lbl">投手</div></div>
       <div class="th-stat"><div class="th-val" id="t-def">--</div><div class="th-lbl">守備</div></div>
     </div>
+    <button type="button" class="best-btn" onclick="openBestTeam()">排最強陣容</button>
     <div class="team-header-summary">
       <div class="ths-val"><span id="t-bat-cnt">0</span> / <span id="t-pit-cnt">0</span></div>
       <div class="ths-lbl">打線 / 投手</div>
@@ -656,6 +657,15 @@
   </div>
 </div>
 
+<!-- 排最強陣容 -->
+<div class="confirm-overlay" id="best-overlay" role="dialog" aria-labelledby="best-title" onclick="if(event.target===this)closeBestTeam()">
+  <div class="confirm-box">
+    <div class="confirm-title" id="best-title"></div>
+    <div id="best-body"></div>
+    <div class="confirm-btns" id="best-btns"></div>
+  </div>
+</div>
+
 <!-- 花寶石前的確認 -->
 <div class="confirm-overlay" id="spend-overlay" role="alertdialog" aria-labelledby="spend-title">
   <div class="confirm-box">
@@ -692,7 +702,7 @@
 </div><!-- /.phone-device -->
 </div><!-- /.device-stage -->
   <script src="data-loader.js?v=179"></script>
-<script src="bootstrap.js?v=208"></script>
+<script src="bootstrap.js?v=209"></script>
 <script>
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));

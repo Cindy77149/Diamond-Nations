@@ -2109,3 +2109,52 @@ test('scout odds come from the level alone and start over with a new game',()=>{
     resetScoutsState();assert.equal(odds(),first);
   `);
 });
+
+test('the best lineup is legal, never weaker, stable and can be undone',()=>{
+  matchCase(`
+    renderPlayerList=renderTeam=()=>{};
+    const before=teamKey(currentTeam()),old=teamPower(currentTeam()).score;
+    assert.equal(teamKey(currentTeam()),before,'measuring does not touch the team');
+    const owned=new Set(collection.map(getPlayerKey));
+    ALL_PLAYERS.forEach((p,i)=>{if(i%6===0&&!owned.has(getPlayerKey(p)))collection.push({...p});});
+    const first=lineup[battingOrder[1]];
+    openBestTeam();
+    assert.equal(teamKey(currentTeam()),before,'nothing changes before confirming');
+    applyBestTeam();
+    const all=[...lineup,...bench,...rotation,...bullpen].filter(Boolean),keys=all.map(getPlayerKey);
+    assert.equal(all.length,30);assert.equal(new Set(keys).size,30);
+    assert(all.every(p=>getOwnedPlayer(p)===p));
+    lineup.forEach((p,i)=>assert(canCoverPosition(p,DEF_POS[i]),DEF_POS[i]));
+    assert(rotation.every(isPitcherPlayer)&&bench.filter(Boolean).every(p=>!isPitcherPlayer(p)));
+    assert.deepEqual([...battingOrder].sort(),[0,1,2,3,4,5,6,7,8]);
+    if(lineup.includes(first))assert.equal(lineup[battingOrder[1]],first,'kept batters keep their spot');
+    assert(teamPower(currentTeam()).score>old);
+    assert.equal(bestTeam().changed,false,'asking again changes nothing');
+    startGame(opp);assert.ok(gs,'the team can play');gs=null;
+    undoBestTeam();assert.equal(teamKey(currentTeam()),before);
+  `);
+});
+
+test('the best lineup keeps the old team when the save fails and works with few cards',()=>{
+  matchCase(`
+    renderPlayerList=renderTeam=()=>{};
+    ALL_PLAYERS.filter(p=>p.ovr>=95).slice(0,20).forEach(p=>{if(!getOwnedPlayer(p))collection.push({...p});});
+    const before=teamKey(currentTeam()),save=saveToSlot;
+    openBestTeam();saveToSlot=()=>false;applyBestTeam();saveToSlot=save;
+    assert.equal(teamKey(currentTeam()),before);assert.equal(teamUndo,null);
+    collection=collection.slice(0,8);lineup=Array(9).fill(null);bench=Array(16).fill(null);rotation=Array(5).fill(null);bullpen=Array(16).fill(null);
+    const t=bestTeam().team;
+    assert.equal(new Set([...t.lineup,...t.bench,...t.rotation,...t.bullpen].filter(Boolean)).size,8);
+  `);
+});
+
+test('the swap preview shows what changes for the whole team',()=>{
+  matchCase(`
+    const star=ALL_PLAYERS.find(p=>p.ovr===99&&hasPos(p,'C')&&!isPitcherPlayer(p));
+    const before=teamKey(currentTeam());
+    pickMode={type:'lineup',idx:0};
+    assert.match(swapPreviewHTML(star),/打線/);
+    assert.equal(teamKey(currentTeam()),before);
+    pickMode=null;assert.equal(swapPreviewHTML(star),'');
+  `);
+});
