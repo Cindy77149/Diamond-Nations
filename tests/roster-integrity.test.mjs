@@ -106,6 +106,33 @@ test('all 24 legend choices give exactly the 30 cards shown in the preview',()=>
   `);
 });
 
+test('adding to a full roster asks who to replace instead of doing nothing',()=>{
+  game()(`
+    startTaiwan();
+    const free=hit=>{const q=ALL_PLAYERS.find(x=>!isInTeam(x)&&!getOwnedPlayer(x)&&hit(x));const c={...q};collection.push(c);return c;};
+    const count=()=>[...lineup,...bench,...rotation,...bullpen].filter(Boolean).length;
+    const shown=id=>document.getElementById(id).classList.contains('show');
+    const full=count(),ss=free(x=>hasPos(x,'SS'));
+    addPlayer(ss);
+    assert.equal(count(),full);assert.equal(isInTeam(ss),false);
+    assert.match(document.getElementById('best-title').textContent,/換下誰/);
+    const slots=replaceSlots(ss).flatMap(g=>g.rows);
+    assert(slots.some(r=>r.type==='lineup'&&DEF_POS[r.idx]==='SS'));
+    assert(!slots.some(r=>r.type==='lineup'&&DEF_POS[r.idx]==='C'));
+    assert(slots.every(r=>['lineup','bench'].includes(r.type)));
+    const old=bench[0];
+    chooseReplace('bench',0);assert.equal(_comparePending,ss);
+    cancelCompare();assert.equal(pickMode,null);assert.equal(bench[0],old);assert.equal(replaceWith,ss);
+    chooseReplace('bench',0);confirmCompare();
+    assert.equal(bench[0],ss);assert.equal(isInTeam(old),false);assert.equal(count(),full);
+    assert.equal(pickMode,null);assert.equal(replaceWith,null);
+    const rp=free(x=>hasPos(x,'RP'));
+    assert(replaceSlots(rp).flatMap(g=>g.rows).every(r=>r.type==='bullpen'));
+    addPlayer(rp);closeBestTeam();assert.equal(isInTeam(rp),false);assert.equal(replaceWith,null);
+    bench[2]=null;const of=free(x=>hasPos(x,'CF'));addPlayer(of);assert.equal(bench[2],of);
+  `);
+});
+
 test('unowned cards cannot enter through details, comparison, or match start',()=>{
   game()(`
     startTaiwan();

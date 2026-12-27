@@ -798,7 +798,7 @@ function openBestTeam(){
   document.getElementById('best-btns').innerHTML='<button class="conf-btn" onclick="closeBestTeam()">取消</button><button class="conf-btn ok" onclick="applyBestTeam()">換上</button>';
   document.getElementById('best-overlay').classList.add('show');
 }
-function closeBestTeam(){bestPlan=null;document.getElementById('best-overlay').classList.remove('show');}
+function closeBestTeam(){bestPlan=null;replaceWith=null;document.getElementById('best-overlay').classList.remove('show');}
 function saveTeam(team){
   const before=currentTeam();
   setTeam(team);
@@ -902,12 +902,18 @@ function showCompare(current,incoming){
   document.getElementById('compare-overlay').classList.add('show');
 }
 
+// 取消比較：如果是從「換下誰」來的，回到那張清單
+function cancelCompare(){
+  const p=replaceWith;
+  closeCompare();
+  if(p){pickMode=null;openReplace(p);}
+}
 function closeCompare(){
   _comparePending=null;
   document.getElementById('compare-overlay').classList.remove('show');
 }
 
-function closeCompareBg(e){if(e.target===document.getElementById('compare-overlay'))closeCompare();}
+function closeCompareBg(e){if(e.target===document.getElementById('compare-overlay'))cancelCompare();}
 
 function confirmCompare(){
   if(!_comparePending)return;
@@ -925,6 +931,35 @@ function addPlayer(p){
     if(cur){showCompare(cur,p);return;}
   }
   doAddPlayer(p);
+}
+
+// 名單滿了：列出可以被換下的人，選了再看比較
+let replaceWith=null;
+function replaceSlots(p){
+  const cover=DEF_POS.map((pos,i)=>canCoverPosition(p,pos)?i:-1).filter(i=>i>=0);
+  const pick=(type,title,list,labels,ok=()=>true)=>({title,rows:list.map((cur,idx)=>({type,idx,cur,label:labels[idx]}))
+    .filter(r=>r.cur&&ok(r.idx)).sort((a,b)=>a.cur.ovr-b.cur.ovr)});
+  const groups=isPitcherPlayer(p)
+    ?[...(hasPos(p,'SP')?[pick('rotation','先發',rotation,ROT)]:[]),pick('bullpen','牛棚',getActiveBullpen(),getBullpenLabels())]
+    :[pick('lineup','先發',lineup,DEF_POS,i=>cover.includes(i)),pick('bench','候補',getActiveBench(),getBenchLabels())];
+  return groups.filter(g=>g.rows.length);
+}
+function openReplace(p){
+  replaceWith=p;
+  document.getElementById('best-title').textContent='名單已滿，換下誰？';
+  document.getElementById('best-body').innerHTML=`<div class="bt-sub">換上 ${cardLabel(p)} · ${posStr(p)} · ${p.ovr}</div><div class="rp-list">`+
+    replaceSlots(p).map(g=>`<b>${g.title}</b>`+g.rows.map(r=>`<button type="button" class="bt-weak" onclick="chooseReplace('${r.type}',${r.idx})"><i>${r.label}</i><span>${cardLabel(r.cur)}</span><em>${r.cur.ovr}</em><u>›</u></button>`).join('')).join('')+'</div>';
+  document.getElementById('best-btns').innerHTML='<button class="conf-btn" onclick="closeBestTeam()">取消</button>';
+  document.getElementById('best-overlay').classList.add('show');
+  document.querySelector('#best-body .rp-list')?.scrollTo?.(0,0);
+}
+function chooseReplace(type,idx){
+  const p=replaceWith,cur={lineup,bench,rotation,bullpen}[type][idx];
+  if(!p||!cur)return;
+  closeBestTeam();
+  replaceWith=p;
+  pickMode={type,idx};
+  showCompare(cur,p);
 }
 
 function doAddPlayer(p){
@@ -945,7 +980,9 @@ function doAddPlayer(p){
         if(j>=0)bench[j]=p;
       }
     }
+    if(!isInTeam(p)){openReplace(p);return;}
     refreshTeamUI({save:true});
+    showSaveToast(cleanName(p.name)+' 已加入'+(lineup.includes(p)||rotation.includes(p)?'先發':bench.includes(p)?'候補':'牛棚'));
     return;
   }
   const{type,idx}=pickMode;
@@ -957,6 +994,12 @@ function doAddPlayer(p){
   pickMode=null;
   lockedFilterPos=null;
   document.getElementById('pick-banner').classList.remove('show');
+  if(replaceWith){ // 從「所有球員」換上：留在原本的清單
+    replaceWith=null;
+    refreshTeamUI({save:true});
+    showSaveToast('已換上 '+cleanName(p.name));
+    return;
+  }
   filterPos='全部';
   if(type==='bench'){
     refreshTeamUI({save:true,switchTab:'bat'});
