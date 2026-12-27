@@ -23,15 +23,29 @@ function getDynastyKey(opp){
   return `${opp._eraYear||opp.era||'na'}|${opp.name}`;
 }
 // ── 王朝連闖：六隊由弱到強，過一關選一個強化，輸了從第 1 關重來 ──
-const DYNASTY_PRIZES=[50,100,150,200,300,500]; // 每關第一次過才給
+const DYNASTY_PRIZES=[50,100,150,200,300,500]; // 每一輪的每一關只給一次
+const DYNASTY_ROUND=2,DYNASTY_ROUNDS=6;        // 每全破一輪對手 +2，第 6 輪封頂
 const RUN_STEP=8;                              // 打線／投手每選一次加多少
 const RUN_EDGE=.64;                            // 能力值對打席結果的總權重（calcMatchSig 各項相加）
 const RUN_PICKS=[['bat','打線','+'+RUN_STEP],['pit','投手','+'+RUN_STEP],['life','保險','下關可重打']];
-let dynastyOrder=null;
+let dynastyOrder=null,dynastyBoosted={};
 function dynastyLadder(){
-  return dynastyOrder??=dynastyOpponents()
+  dynastyOrder??=dynastyOpponents()
     .map(opp=>({opp:{...opp,_challengeType:'dynasty',_dynastyKey:getDynastyKey(opp)},str:getOpponentMatchPreviewRatings(opp).overall}))
     .sort((a,b)=>a.str-b.str);
+  const boost=Math.min(dynastyRun().clears,DYNASTY_ROUNDS-1)*DYNASTY_ROUND;
+  return dynastyBoosted[boost]??=dynastyOrder.map(({opp})=>{
+    const stronger={...opp,_boost:boost};
+    return {opp:stronger,str:getOpponentMatchPreviewRatings(stronger).overall};
+  });
+}
+// 這一關還能領多少。第 1 輪看以前有沒有贏過；之後每輪重新算、獎金多 20%；封頂後只有全破有 500，不能一直刷
+function dynastyPrize(step){
+  const run=dynastyRun(),round=run.clears+1,base=DYNASTY_PRIZES[step];
+  if(round===1)return clearedDynasties.includes(dynastyLadder()[step].opp._dynastyKey)?0:base;
+  if(step<run.paid)return 0;
+  if(round>DYNASTY_ROUNDS)return step===5?base:0;
+  return Math.round(base*(1+.2*(round-1)));
 }
 function dynastyRun(){
   return GameState.run??=sanitizeRun(null);
@@ -39,16 +53,17 @@ function dynastyRun(){
 function recordDynasty(opp,win){
   const run=dynastyRun(),step=run.step;
   if(run.pick||dynastyLadder()[step].opp._dynastyKey!==opp._dynastyKey)return null;
-  const first=win&&!clearedDynasties.includes(opp._dynastyKey);
-  if(first)clearedDynasties=[...clearedDynasties,opp._dynastyKey];
+  const prize=win?dynastyPrize(step):0;
+  if(win&&!clearedDynasties.includes(opp._dynastyKey))clearedDynasties=[...clearedDynasties,opp._dynastyKey];
   const clear=win&&step===5;
   let usedLife=false;
   if(win){
     run.step++;run.life=0;run.best=Math.max(run.best,run.step);run.pick=true;
-    if(clear)run.clears++;
+    run.paid=Math.max(run.paid,run.step);
+    if(clear){run.clears++;run.paid=0;}
   }else if(run.life){run.life=0;usedLife=true;} // 保險只保選了之後的那一關
   if(clear||!win&&!usedLife)Object.assign(run,{step:0,bat:0,pit:0,life:0,pick:false});
-  return {step,clear,usedLife,prize:first?DYNASTY_PRIZES[step]:0};
+  return {step,clear,usedLife,prize};
 }
 function pickDynasty(key){
   const run=dynastyRun();
@@ -71,14 +86,15 @@ function renderDynastyRun(){
   const box=document.getElementById('dynasty-run');
   if(!box)return;
   const run=dynastyRun(),ladder=dynastyLadder();
-  document.getElementById('run-best').innerHTML=run.clears?`${uiIcon('trophy',{className:'trophy-icon'})} ${run.clears}`:run.best?`最佳 ${run.best} 關`:'';
+  document.getElementById('run-best').innerHTML=run.clears?`第 ${run.clears+1} 輪`:run.best?`最佳 ${run.best} 關`:'';
   const gem=uiIcon('gem',{className:'currency-icon'});
   const rows=ladder.map(({opp,str},i)=>{
+    const prize=dynastyPrize(i);
     const key=getMatchRosterKey(opp),open=expandedMatchRosterKey===key;
     const state=i<run.step?'done':i===run.step?'now':'';
     return `<button type="button" class="run-row ${state}" aria-expanded="${open}" onclick="toggleMatchRoster('${key}')">
       <i>${i+1}</i>${flagIcon(opp.flag,{width:26})}<span>${opp.name.replace(/ \d{4}$/,'')} ${opp._eraYear}</span>
-      ${clearedDynasties.includes(opp._dynastyKey)?'':`<em>${gem} ${DYNASTY_PRIZES[i]}</em>`}<b>${state==='done'?'✓':str}</b></button>
+      ${prize?`<em>${gem} ${prize}</em>`:''}<b>${state==='done'?'✓':str}</b></button>
       ${open?rosterDetailHTML(getOpponentMatchPreviewRatings(opp).roster):''}`;
   }).reverse().join('');
   box.innerHTML=runStatusHTML(run)+
@@ -92,7 +108,7 @@ function renderDynastyNext(result=null){
   box.hidden=!run.pick;
   box.innerHTML=run.pick?`<div class="run-ask">選一個強化</div>${runPicksHTML()}`:'';
   again.hidden=run.pick;
-  again.textContent=result?.usedLife?'再戰':run.step?'下一關':'從頭挑戰';
+  again.textContent=result?.clear?'挑戰第 '+(run.clears+1)+' 輪':result?.usedLife?'再戰':run.step?'下一關':'從頭挑戰';
   const next=dynastyLadder()[run.step].opp,name=document.createElement('small');
   name.innerHTML=`第 ${run.step+1} 關 ${flagIcon(next.flag,{width:16})} ${next.name.replace(/ \d{4}$/,'')}`; // 隊名是程式內的固定資料
   again.appendChild(name);
@@ -422,7 +438,7 @@ function renderMatchSetup(){
   const journeyTeams=journeyOpponents();
   const hints={
     'jr-hint':'★ '+journeyTeams.reduce((sum,t)=>sum+getJourneyStars(t),0)+' / '+journeyTeams.length*3+'　已勝 '+journeyTeams.filter(t=>getJourneyStars(t)).length+' 隊',
-    'dy-hint':dynastyRun().step?'進行中　第 '+(dynastyRun().step+1)+' 關':dynastyRun().best?'最佳 '+dynastyRun().best+' / 6 關':'連闖 6 關',
+    'dy-hint':dynastyRun().step?'進行中　第 '+(dynastyRun().step+1)+' 關':dynastyRun().clears?'第 '+(dynastyRun().clears+1)+' 輪':dynastyRun().best?'最佳 '+dynastyRun().best+' / 6 關':'連闖 6 關',
     'wc-hint':WBC2026.headline(),
   };
   for(const [id,text] of Object.entries(hints)){
@@ -1783,7 +1799,7 @@ function endGame(){
   if(journeyKey&&win){
     journeyProgress={...(journeyProgress||{}),[journeyKey]:bestJourneyStars};
   }
-  const next=season?WBC2026.result(season):!dynasty||win?'':dynasty.usedLife?'保險用掉了':'止步第 '+(dynasty.step+1)+' 關';
+  const next=season?WBC2026.result(season):!dynasty?'':dynasty.clear?'進入第 '+(dynastyRun().clears+1)+' 輪'+(dynastyRun().clears<DYNASTY_ROUNDS?'，對手 +'+DYNASTY_ROUND:''):win?'':dynasty.usedLife?'保險用掉了':'止步第 '+(dynasty.step+1)+' 關';
   const result=document.getElementById('wc-result');
   result.hidden=!next;
   result.innerHTML=next; // 內含國旗 SVG，隊名都是程式內的固定資料
@@ -1801,7 +1817,7 @@ function endGame(){
   const coachBonusSummary=formatCoachBonusSummary(gs.coachBonuses);
   const gem=uiIcon('gem',{className:'currency-icon'});
   const earned=[['勝利',winReward],['完封',shutoutBonus],['全壘打',hrReward],['征途首勝',firstReward],
-    ['首次過關',dynastyReward],['賽季獎金',seasonPrize]].filter(([,n])=>n);
+    ['過關獎金',dynastyReward],['賽季獎金',seasonPrize]].filter(([,n])=>n);
   const reward=document.getElementById('gr-reward');
   reward.hidden=!earned.length&&!journeyStars;
   reward.innerHTML=(isJourney&&win?`<div class="gr-stars">${'★'.repeat(journeyStars)}<i>${'★'.repeat(3-journeyStars)}</i></div>`:'')+

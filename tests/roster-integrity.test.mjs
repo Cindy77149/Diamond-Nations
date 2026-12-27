@@ -1869,7 +1869,7 @@ test('dynasty run: climb six levels, pick after each win, lose and restart',()=>
 
 test('dynasty run: edited or missing saves fall back to a legal run',()=>{
   matchCase(`
-    const same=(raw,want)=>assert.equal(JSON.stringify(sanitizeRun(raw)),JSON.stringify({step:0,bat:0,pit:0,life:0,pick:false,best:0,clears:0,...want}));
+    const same=(raw,want)=>assert.equal(JSON.stringify(sanitizeRun(raw)),JSON.stringify({step:0,bat:0,pit:0,life:0,pick:false,best:0,clears:0,paid:0,...want}));
     for(const raw of [null,'x',[],{step:-1,bat:3},{step:NaN,pick:true}])same(raw,{});
     same({step:9,bat:9,pit:9,life:9,pick:true},{step:5,bat:4,pick:true,best:5});
     same({step:2,bat:1,life:4,best:4},{step:2,bat:1,life:1,best:4});
@@ -1948,5 +1948,30 @@ test('career: finished games add up per card, survive a reload and reject bad sa
     assert(saveToSlot(AUTO_SLOT));GameState.career={};assert(loadFromSlot(AUTO_SLOT));
     assert(careerHTML(bat).includes('.500'));
     assert(careerHTML(arm).includes('3.00')&&careerHTML(arm).includes('6.0'));
+  `);
+});
+
+test('dynasty rounds: every clear raises opponents and prizes, each prize pays once',()=>{
+  matchCase(`
+    const run=()=>dynastyRun(),total=()=>[0,1,2,3,4,5].reduce((sum,i)=>sum+dynastyPrize(i),0);
+    const play=(a,b)=>{playDynasty();gs.scores=[a,b];gs.defensiveOuts=[27,27];endGame();closeGame();};
+    const clear=()=>{do{if(run().pick)pickDynasty('bat');play(3,2);}while(run().step);};
+    const base=dynastyLadder().map(t=>t.str);
+    assert.equal(total(),1300);
+    let before=gems;clear();assert.equal(gems,before+600+1300);
+    assert(/^挑戰第 2 輪/.test(el('gr-again').textContent));
+    assert.equal(total(),1560,'round two pays 20% more');
+    assert(dynastyLadder().every((t,i)=>t.opp._boost===2&&t.str>=base[i]));
+    playDynasty();assert.equal(gs.opp._boost,2);gs=null;
+    before=gems;play(3,2);assert.equal(gems,before+160);
+    assert(loadFromSlot(AUTO_SLOT));assert.equal(run().paid,1);
+    pickDynasty('bat');play(1,2);assert.equal(run().step,0);
+    before=gems;play(3,2);assert.equal(gems,before+100,'the same level pays once per round');
+    for(let clears=0;clears<9;clears++){
+      GameState.run=sanitizeRun({clears});const ladder=dynastyLadder();
+      assert.equal(ladder[0].opp._boost,Math.min(clears,5)*2);
+      assert(ladder.every((t,i)=>!i||t.str>=ladder[i-1].str),'stays in order');
+      if(clears>5)assert.equal(total(),500,'capped rounds only pay the clear');
+    }
   `);
 });
