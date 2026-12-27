@@ -2000,10 +2000,11 @@ html[data-theme="dark"] .bt-weak small{color:#ff8694}
 .ss-fig{height:60px;display:flex;justify-content:center;margin-bottom:4px}
 .ss-fig .player-figure{height:100%}
 .sc-av.ss-face{width:48px;height:48px;margin:0 auto 6px}
-.cc-face.scout-face{background-size:165% auto;background-position:42% 0}
+.cc-face.half-face{background-size:135% auto;background-position:50% 12%}
+.cr-face:has(.half-face){height:197px}
 .sc-top:has(.sc-photo){align-items:flex-start;position:relative}
-.sc-av.sc-photo{width:115px;height:138px}
-.sc-photo .cc-face.scout-face{background-size:cover;background-position:center}
+.sc-av.sc-photo{width:108px;height:144px}
+.sc-photo .half-face,.cr-face .half-face{background-size:cover;background-position:center}
 .sc-photo~.sc-inf .sc-name,.sc-photo~.sc-inf .sc-role{padding-right:48px}
 .sc-photo~.sc-inf .sc-tags{padding:10px 0 0}
 .sc-photo~.sc-lv{position:absolute;top:12px;right:14px}

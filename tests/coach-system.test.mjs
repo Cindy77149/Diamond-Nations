@@ -106,15 +106,21 @@ test('match simulation consumes every coach bonus in its intended system', () =>
   assert.match(match, /formatCoachBonusSummary/);
 });
 
-test('every coach has a portrait and none repeat within a type', () => {
+test('every coach has a portrait and cropped faces do not repeat within a type', () => {
   const app = fs.readFileSync(path.join(ROOT, 'game/app.js'), 'utf8');
-  const start = app.indexOf('const COACH_FACE_CROP');
+  const start = app.indexOf('const COACH_ART=');
   const context = vm.createContext({});
-  vm.runInContext(app.slice(start, app.indexOf('function coachFaceHTML', start)), context);
-  const { crop, faces } = JSON.parse(vm.runInContext('JSON.stringify({crop:COACH_FACE_CROP,faces:COACH_FACES})', context));
+  vm.runInContext(app.slice(start, app.indexOf('// 半身圖', start)), context);
+  const { art, crop, faces } = JSON.parse(vm.runInContext('JSON.stringify({art:COACH_ART,crop:COACH_FACE_CROP,faces:COACH_FACES})', context));
   const { coaches } = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/coaches.json'), 'utf8'));
+  const worker = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  for (const type of art) {
+    assert.ok(fs.existsSync(path.join(ROOT, `icons/coaches/${type}.webp`)), `${type} art must exist`);
+    assert.ok(worker.includes(`./icons/coaches/${type}.webp`), `${type} art must be published`);
+  }
   const seen = new Set();
   for (const coach of coaches) {
+    if (art.includes(coach.type)) continue;
     const face = faces[coach.id];
     assert.ok(crop[face], `${coach.id} needs a portrait`);
     assert.ok(fs.existsSync(path.join(ROOT, `icons/players/${face}.webp`)), `${face} art must exist`);
