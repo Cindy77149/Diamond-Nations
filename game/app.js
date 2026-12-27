@@ -1859,6 +1859,8 @@ const COACH_FACES={bat1:'us_pitcher_c',bat2:'us_infielder_c',bat3:'us_infielder_
   fit1:'us_infielder_b',fit2:'us_outfielder_c',fit3:'us_pitcher',tw_fit1:'tw_infielder_b',tw_fit2:'tw_pitcher',tw_fit3:'tw_outfielder_c',tw_fit4:'tw_pitcher_c',
   psy1:'us_pitcher',psy2:'us_outfielder_c',psy3:'us_pitcher_b',
   mgr1:'jp_infielder_c',mgr2:'us_infielder_b',mgr3:'us_pitcher',tw_mgr1:'tw_pitcher'};
+// 球探人像：半身圖；小尺寸由 CSS 放大到臉部
+function scoutFaceHTML(scout){return `<i class="cc-face scout-face" style="background-image:url(icons/scouts/${scout.id}.webp)"></i>`;}
 function coachFaceHTML(c){
   const face=COACH_FACES[c.id],crop=COACH_FACE_CROP[face];
   if(!crop)return uiIconFromToken(c.av);
@@ -3079,13 +3081,12 @@ function renderScoutSlots(){
     const slot=document.createElement('div');
     if(scout.candidate){
       slot.className='scout-slot done';
-      slot.innerHTML=`<div class="ss-icon">${uiIconFromToken(scout.candidate.av)}</div><div class="ss-name" style="font-size:12px">${scout.candidate.name}</div><div class="ss-sub">點擊查看</div>`;
+      slot.innerHTML=`<div class="ss-fig">${buildPlayerPortraitHTML(scout.candidate,{compact:true})}</div><div class="ss-name" style="font-size:12px">${scout.candidate.name}</div><div class="ss-sub">點擊查看</div>`;
       slot.onclick=()=>{switchScoutTab(document.querySelector('.scout-tab:nth-child(2)'),'stab-candidates');};
     } else {
       slot.className='scout-slot active';
       const reg=SCOUT_REGIONS.find(r=>r.id===scout.region);
-      const modeLabel=scout.searchMode==='free'?'免費搜尋':'快速搜尋';
-      slot.innerHTML=`<div class="ss-icon">${reg?(reg.flag==='globe'?uiIcon('globe'):flagIcon(reg.flag,{width:24})):uiIcon('globe')}</div><div class="ss-name">${scout.name}</div><div class="ss-sub">${reg?reg.name:'搜尋中'} · ${modeLabel}</div><div class="ss-timer">剩 ${formatScoutEta(getScoutRemainingMs(scout))}</div>`;
+      slot.innerHTML=`<div class="sc-av ss-face">${scoutFaceHTML(scout)}</div><div class="ss-name">${scout.name}</div><div class="ss-sub">${reg?reg.name:'搜尋中'}</div><div class="ss-timer">剩 ${formatScoutEta(getScoutRemainingMs(scout))}</div>`;
     }
     row.appendChild(slot);
   });
@@ -3097,17 +3098,17 @@ function renderScoutList(){
     const card=document.createElement('div');card.className='scout-card';
     card.innerHTML=`
       <div class="sc-top">
-        <div class="sc-av">${uiIcon(scout.icon)}</div>
+        <div class="sc-av sc-photo">${scoutFaceHTML(scout)}</div>
         <div class="sc-inf">
           <div class="sc-name">${scout.name}</div>
           ${scout.en===scout.name?'':`<div class="sc-role">${scout.en}</div>`}
+          <div class="sc-tags">
+            <span class="sc-tag time">免費 ${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘</span>
+            <span class="sc-tag qual">${scout.quality}</span>
+            <span class="sc-tag fast icon-label">快速完成 ${uiIcon('gem')} ${scout.cost}</span>
+          </div>
         </div>
         <div class="sc-lv"><div class="sc-lv-num">Lv.${scout.lv}</div><div class="sc-lv-lbl">/${scout.maxLv}</div></div>
-      </div>
-      <div class="sc-tags">
-        <span class="sc-tag time">免費 ${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘</span>
-        <span class="sc-tag qual">${scout.quality}</span>
-        <span class="sc-tag fast icon-label">快速完成 ${uiIcon('gem')} ${scout.cost}</span>
       </div>
       <div class="sc-actions">
         <button class="sc-btn dispatch" ${scout.dispatched?'disabled':''} onclick="openDispatch('${scout.id}')">${scout.dispatched&&scout.candidate?`${uiIcon('check')} 已有回報`:scout.dispatched?`${uiIcon('scout')} 搜尋中...`:`${uiIcon('scout')} 開始搜尋`}</button>
@@ -3121,7 +3122,7 @@ function openDispatch(scoutId){
   const scout=myScouts.find(s=>s.id===scoutId);
   if(!scout||scout.dispatched)return;
   dispatchingScoutId=scoutId;selRegionId=null;
-  document.getElementById('db-scout-icon').innerHTML=uiIcon(scout.icon);
+  document.getElementById('db-scout-icon').innerHTML=scoutFaceHTML(scout);
   document.getElementById('db-scout-name').textContent=scout.name+' · 選擇地區';
   document.getElementById('dispatch-confirm-btn').disabled=true;
   document.getElementById('dispatch-free-btn').disabled=true;
@@ -3212,8 +3213,8 @@ function renderCandidates(){
     card.innerHTML=`
       <div class="nat-banner"></div>
       <div class="cand-body">
-        <div class="cand-av" style="background:${rs.bgC};border:1.5px solid ${rs.bd}">
-          ${uiIconFromToken(p.av)}<span class="cand-nat-flag">${flagIcon(p.nat,{width:16})}</span>
+        <div class="cand-av" style="background:${rs.stage};border:1.5px solid ${rs.bd}">
+          ${buildPlayerPortraitHTML(p,{className:'cand-fig',compact:true})}<span class="cand-nat-flag">${flagIcon(p.nat,{width:16})}</span>
         </div>
         <div class="cand-inf">
           <div class="cand-name">${cardLabel(p)}</div>

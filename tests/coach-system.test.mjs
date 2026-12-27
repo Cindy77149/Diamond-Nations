@@ -122,3 +122,14 @@ test('every coach has a portrait and none repeat within a type', () => {
     seen.add(coach.type + face);
   }
 });
+
+test('every scout has their own portrait', () => {
+  const app = fs.readFileSync(path.join(ROOT, 'game/app.js'), 'utf8');
+  const ids = [...app.slice(app.indexOf('const SCOUT_DEFS='), app.indexOf('const SCOUT_REGIONS=')).matchAll(/\{id:'(\w+)'/g)].map(m => m[1]);
+  assert.equal(ids.length, 3);
+  const worker = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  for (const id of ids) {
+    assert.ok(fs.existsSync(path.join(ROOT, `icons/scouts/${id}.webp`)), `${id} needs a portrait`);
+    assert.ok(worker.includes(`./icons/scouts/${id}.webp`), `${id} portrait must be published`);
+  }
+});
