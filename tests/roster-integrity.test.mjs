@@ -1235,6 +1235,25 @@ test('nation and combo bonuses reach sub-ratings and long relievers get the bull
   `);
 });
 
+test('the pitching plan decides when my starter leaves, not the rival starter, and survives a save',()=>{
+  matchCase(`
+    autoSave=saveToSlot=()=>true;
+    const starter={type:'SP',stamina:40,faced:20};
+    const done=(plan,inning,stamina)=>{gs={inning,outs:1};return pitcherDone({...starter,stamina},plan)};
+    assert.equal(done('early',4,40),true);assert.equal(done('normal',4,40),false);assert.equal(done('long',4,40),false);
+    assert.equal(done('early',6,54),true);assert.equal(done('early',5,54),false);
+    assert.equal(done('normal',7,34),true);assert.equal(done('long',7,34),false);
+    assert.equal(done('normal',9,90),true);assert.equal(done('long',9,90),false);
+    for(const plan of Object.keys(PITCH_PLANS))assert.equal(done(plan,3,5),true);
+    assert.equal(done('nope',4,40),false);
+    gs=null;
+    GameState.pitchPlan='long';startGame(opp);assert.equal(gs.pitchPlan,'long');closeGame();
+    const saved=JSON.parse(JSON.stringify(buildSaveable()));
+    GameState.pitchPlan='normal';restoreSave(saved);assert.equal(GameState.pitchPlan,'long');
+    for(const bad of [undefined,'toString',['long'],7]){restoreSave({...saved,pitchPlan:bad});assert.equal(GameState.pitchPlan,'normal');}
+  `);
+});
+
 test('starters rotate game to game and pitcher fatigue carries over and survives a save',()=>{
   matchCase(`
     autoSave=saveToSlot=()=>true;

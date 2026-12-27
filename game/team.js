@@ -172,6 +172,22 @@ function switchTeamTab(id){
   if(id==='pitch')switchPitcherTab(teamPitcherTab);
 }
 
+// 先發多早換下來；先發與牛棚的平均寫在分頁上，方便比較
+function renderPitchPlan(){
+  const seg=document.getElementById('pitch-plan-seg');
+  if(!seg)return;
+  const plan=sanitizePitchPlan(GameState.pitchPlan);
+  document.getElementById('pitch-plan-note').textContent=PITCH_PLANS[plan].note;
+  seg.replaceChildren(...Object.entries(PITCH_PLANS).map(([id,p])=>{
+    const b=document.createElement('button');
+    b.type='button';b.textContent=p.label;b.setAttribute('aria-pressed',String(id===plan));
+    b.onclick=()=>{GameState.pitchPlan=id;autoSave();renderPitchPlan();document.querySelector('#pitch-plan-seg [aria-pressed="true"]')?.focus();};
+    return b;
+  }));
+  const avg=list=>{const l=list.filter(Boolean);return l.length?Math.round(l.reduce((s,p)=>s+p.ovr,0)/l.length):'';};
+  document.getElementById('rot-avg').textContent=avg(rotation);
+  document.getElementById('bull-avg').textContent=avg(getActiveBullpen());
+}
 function switchPitcherTab(id){
   teamPitcherTab=id;
   document.querySelectorAll('.pitcher-sub-tab').forEach(btn=>{
@@ -417,6 +433,7 @@ function renderTeam(){
   const batBench=document.getElementById('sp-bat-bench');batBench.innerHTML='';batBench.appendChild(benchFrag);
   const def=document.getElementById('sp-def');if(def)renderDefenseField(def);
   const rot=document.getElementById('sp-pitch-rot');rot.innerHTML='';rot.appendChild(rotFrag);
+  renderPitchPlan();
   const bull=document.getElementById('sp-pitch-bull-list');if(bull){bull.innerHTML='';bull.appendChild(bullFrag);}
   switchPitcherTab(teamPitcherTab);
 }
