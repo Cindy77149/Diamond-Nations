@@ -1482,9 +1482,10 @@ function renderPullHistory(){
   const list=document.getElementById('ph-list');
   if(!pullHistory.length){if(wrap)wrap.style.display='none';return;}
   if(wrap)wrap.style.display='block';
-  const heroCount=pullHistory.filter(h=>h.rar==='h'||h.rar==='x').length;
+  const heroCount=pullHistory.filter(h=>h.rar==='h').length;
+  const retroCount=pullHistory.filter(h=>h.rar==='x').length;
   const legCount=pullHistory.filter(h=>h.rar==='l').length;
-  const ph=document.getElementById('ph-stats');if(ph)ph.textContent=`共${pullHistory.length}抽 HERO×${heroCount} LEG×${legCount}`;
+  const ph=document.getElementById('ph-stats');if(ph)ph.textContent=`共${pullHistory.length}抽 HERO×${heroCount}${retroCount?' RETRO×'+retroCount:''} LEG×${legCount}`;
   const frag=document.createDocumentFragment();
   pullHistory.slice(0,50).forEach((h,i)=>{
     const item=document.createElement('div');item.className='ph-item';
@@ -1592,18 +1593,25 @@ function showTenPullAnim(cards){
   const overlay=_pullOverlay;
   const stage=_pullTen;
   _pullSingle.style.display='none';stage.style.display='flex';stage.innerHTML='';
-  const hasH=cards.some(c=>c.rar==='h'||c.rar==='x');const hasL=cards.some(c=>c.rar==='l');
-  overlay.style.background=hasH?'radial-gradient(circle at 50% 30%,rgba(248,208,80,.26),rgba(7,6,10,.96) 70%),#07060a':hasL?'radial-gradient(circle at 50% 30%,rgba(154,96,232,.24),rgba(7,6,10,.96) 70%),#07060a':'#07060a';
-  const heroC=cards.filter(c=>c.rar==='h'||c.rar==='x').length;
-  const legC=cards.filter(c=>c.rar==='l').length;
+  // HERO、RETRO 分開算；整體配色看這次最好的一種
+  const count=rar=>cards.filter(c=>c.rar===rar).length;
+  const top=[['h','248,208,80','#f8d050'],['x','214,140,74','#eab07a'],['l','154,96,232','#cc88ff']].find(([rar])=>count(rar));
+  const rgb=top?.[1],color=top?.[2]||'white';
+  overlay.style.background=top?`radial-gradient(circle at 50% 30%,rgba(${rgb},.25),rgba(7,6,10,.96) 70%),#07060a`:'#07060a';
+  const found=(top?.[0]==='l'?['l']:['h','x']).filter(count);
   const title=document.createElement('div');title.className='pull-ten-title';
-  title.innerHTML=heroC?`${uiIcon('sparkle')} HERO × ${heroC}！`:legC?`✦ LEGEND × ${legC}`:'10連抽結果';
-  title.style.color=heroC?'#f8d050':legC?'#cc88ff':'white';stage.appendChild(title);
+  title.innerHTML=top?`${uiIcon('sparkle')} ${found.map(rar=>`${RAR[rar].lbl} × ${count(rar)}`).join('　')}`:'10連抽結果';
+  title.style.color=color;stage.appendChild(title);
   const grid=document.createElement('div');grid.className='pull-ten-grid';
   const frag=document.createDocumentFragment();
   cards.forEach((card,i)=>{const o=buildCardElement(card,false);o.style.animationDelay=`${i*0.07}s`;o.classList.add('pull-ten-card');frag.appendChild(o);});
   grid.appendChild(frag);stage.appendChild(grid);
-  if(heroC||legC){const b=document.createElement('div');b.className='ten-result-banner';b.style.background=heroC?'rgba(248,208,80,.12)':'rgba(154,96,232,.12)';b.style.color=heroC?'#f8d050':'#cc88ff';b.style.border=`.5px solid ${heroC?'rgba(248,208,80,.3)':'rgba(154,96,232,.3)'}`;b.textContent=heroC?`★ 恭喜獲得 ${heroC} 張 HERO！`:`✦ 獲得 ${legC} 張 LEGEND！`;stage.appendChild(b);}
+  if(top){
+    const b=document.createElement('div');b.className='ten-result-banner';
+    b.style.cssText=`background:rgba(${rgb},.12);color:${color};border:.5px solid rgba(${rgb},.3)`;
+    b.textContent='獲得 '+found.map(rar=>`${count(rar)} 張 ${RAR[rar].lbl}`).join('、')+'！';
+    stage.appendChild(b);
+  }
   const btn=document.createElement('button');btn.className='pull-close-btn';btn.textContent='確認收下';btn.onclick=closePullAnim;stage.appendChild(btn);
   overlay.classList.add('show');
 }
@@ -1769,19 +1777,33 @@ function acceptSpend(){
   closeSpend();
   action?.();
 }
+// 花寶石並存檔；存不進去就全部退回，畫面和存檔才不會不一樣
+function spendAndSave(cost,apply,undo){
+  gems-=cost;
+  apply();
+  const saved=saveToSlot(AUTO_SLOT);
+  if(!saved){
+    gems+=cost;
+    undo();
+    syncToState();
+    showSaveToast(cost?'存檔失敗，寶石已退回':'存檔失敗，請稍後再試');
+  }
+  updateGemDisp();
+  return saved;
+}
 function recruitCoach(){
   const cost=300;
   const coach=rollCoachRecruit();
   if(!coach){showSaveToast('目前沒有可招募教練');return;}
   if(gems<cost){showSaveToast(`寶石不足！需要 ${cost}`);return;}
-  gems-=cost;
   const before=hasCoachOwned(coach.id)?getCoachLevel(coach):0;
-  if(before)setCoachLevel(coach,before+1);
-  else ownedCoaches.push(coach.id);
-  updateGemDisp();
+  const owned=ownedCoaches.slice(),levels=coachLevels;
+  if(!spendAndSave(cost,()=>{
+    if(before)setCoachLevel(coach,before+1);
+    else ownedCoaches.push(coach.id);
+  },()=>{ownedCoaches=owned;coachLevels=levels;}))return;
   renderScoutScreen();
   renderCoach();
-  autoSave();
   showCoachReveal(coach,before);
 }
 // 招募結果：before 是原本的等級，0 代表新教練
@@ -1899,8 +1921,8 @@ function renderCoach(){
       const currentLevel=getCoachLevel(c);
       if(currentLevel>=c.maxLv)return;
       confirmSpend(c.name+' 升到 Lv.'+(currentLevel+1)+'？',500,()=>{
-        gems-=500;updateGemDisp();setCoachLevel(c,currentLevel+1);
-        renderCoach();autoSave();
+        const levels=coachLevels;
+        if(spendAndSave(500,()=>setCoachLevel(c,currentLevel+1),()=>{coachLevels=levels;}))renderCoach();
       });
     });
     cardFrag.appendChild(card);
@@ -2065,7 +2087,7 @@ function doChangeNation(){
   // 清除國家與選擇狀態
   myNation=null;myLegend=null;selNation=null;selLegend=null;lineupSel=[];
   // 清除比賽與進度
-  GameState.career={};matchCount=0;clearedDynasties=[];journeyProgress={};playerLooks={};GameState.focusId=null;GameState.shards={};GameState.pitching={next:0,fatigue:{},last:[]};GameState.wbc=null;GameState.run=null;
+  GameState.career={};GameState.live=null;matchCount=0;clearedDynasties=[];journeyProgress={};playerLooks={};GameState.focusId=null;GameState.shards={};GameState.pitching={next:0,fatigue:{},last:[]};GameState.wbc=null;GameState.run=null;
   // 清除抽卡保底
   pity=0;Object.keys(packPity).forEach(k=>packPity[k]=0);pullHistory=[];
   // 清除球探狀態
@@ -2905,10 +2927,9 @@ const SCOUT_DEFS=[
 const SCOUT_REGIONS=[
   {id:'tw',flag:'🇹🇼',name:'台灣',desc:'CPBL / 台灣旅外',nations:['🇹🇼']},
   {id:'jp',flag:'🇯🇵',name:'日本/韓國',desc:'NPB/KBO 精英',nations:['🇯🇵','🇰🇷']},
-  {id:'latam',flag:'globe',name:'拉丁美洲',desc:'多明尼加/委內瑞拉',nations:['🇩🇴','🇻🇪','🇵🇷','🇲🇽','🇨🇺']},
-  {id:'us',flag:'🇺🇸',name:'北美',desc:'MLB 球員',nations:['🇺🇸','🇨🇦']},
-  {id:'eu',flag:'🇪🇺',name:'歐洲/澳洲',desc:'新興棒球市場',nations:['🇳🇱','🇮🇹','🇩🇪','🇦🇺']},
-  {id:'global',flag:'globe',name:'全球',desc:'任意國籍，驚喜更多',nations:['🇯🇵','🇰🇷','🇩🇴','🇻🇪','🇺🇸','🇳🇱','🇮🇹','🇵🇷','🇲🇽']},
+  {id:'latam',flag:'globe',name:'拉丁美洲',desc:'多明尼加/委內瑞拉',nations:['🇩🇴','🇻🇪','🇵🇷','🇨🇺']},
+  {id:'us',flag:'🇺🇸',name:'北美',desc:'MLB 球員',nations:['🇺🇸']},
+  {id:'global',flag:'globe',name:'全球',desc:'任意國籍，驚喜更多',nations:['🇹🇼','🇯🇵','🇰🇷','🇺🇸','🇩🇴','🇻🇪','🇵🇷','🇨🇺']},
 ];
 
 // state
@@ -2995,7 +3016,8 @@ function ensureScoutCountdownLoop(){
   },1000);
 }
 
-function rollScoutPlayer(scout,region){
+// 這個地區還沒收藏、也不在搜尋結果裡的球員
+function scoutPool(region){
   const reg=SCOUT_REGIONS.find(r=>r.id===region);
   const nats=reg?reg.nations:['🇺🇸'];
   // 篩選對應國籍球員（排除已在候選、已在收藏）
@@ -3006,6 +3028,10 @@ function rollScoutPlayer(scout,region){
     !candKeys.has(p.name+'|'+(p.year??''))&&
     !collKeys.has(p.name+'|'+(p.year??''))
   );
+  return pool;
+}
+function rollScoutPlayer(scout,region){
+  const pool=scoutPool(region);
   if(!pool.length)return null;
   // 依稀有度權重篩選
   const weights=getScoutLevel(scout);
@@ -3122,30 +3148,29 @@ function confirmDispatch(mode='free'){
   const scout=myScouts.find(s=>s.id===dispatchingScoutId);
   const reg=SCOUT_REGIONS.find(r=>r.id===selRegionId);
   if(!scout||!reg)return;
-  if(mode==='fast'){
-    const cost=scout.cost;
-    if(gems<cost){showSaveToast('寶石不足！需要 '+cost);return;}
-    gems-=cost;
-  }
-  scout.dispatched=true;
-  scout.region=selRegionId;
-  scout.doneIn=0;
-  scout.doneAt=Date.now()+getScoutDurationMs(scout);
-  scout.candidate=null;
-  scout.searchMode=mode;
-  let result=null;
-  if(mode==='fast')result=completeScoutSearch(scout);
+  if(!scoutPool(selRegionId).length){showSaveToast('這個地區的球員都收集到了');return;}
+  const cost=mode==='fast'?scout.cost:0;
+  if(gems<cost){showSaveToast('寶石不足！需要 '+cost);return;}
+  const before={...scout},found=scoutCandidates.slice();
+  if(!spendAndSave(cost,()=>{
+    scout.dispatched=true;
+    scout.region=selRegionId;
+    scout.doneIn=0;
+    scout.doneAt=Date.now()+getScoutDurationMs(scout);
+    scout.candidate=null;
+    scout.searchMode=mode;
+    if(mode==='fast')completeScoutSearch(scout);
+  },()=>{Object.assign(scout,before);scoutCandidates=found;}))return;
   closeDispatch();
   renderScoutScreen();
   if(mode==='fast'){
     const candidateTab=document.querySelectorAll('.scout-tab')[1];
     if(candidateTab)switchScoutTab(candidateTab,'stab-candidates');
     renderCandidates();
-    showSaveToast(result?'球探已快速完成，結果已送達':'這個地區目前沒有可招募球員');
+    showSaveToast('球探已快速完成，結果已送達');
   }else{
     showSaveToast('免費搜尋已開始');
   }
-  updateGemDisp();autoSave();
 }
 
 function askUpgradeScout(scoutId){
@@ -3156,10 +3181,13 @@ function upgradeScout(scoutId){
   const scout=myScouts.find(s=>s.id===scoutId);
   if(!scout||scout.lv>=scout.maxLv)return;
   if(gems<scout.upgCost){alert(`寶石不足！需要 ${scout.upgCost} 寶石`);return;}
-  gems-=scout.upgCost;scout.lv++;
-  const wts=scout.rarWeights;
-  wts.c=Math.max(0.05,wts.c-0.05);wts.r+=0.02;wts.l+=0.02;wts.h=Math.min(0.25,wts.h+0.01);
-  renderScoutScreen();updateGemDisp();autoSave();
+  const before={lv:scout.lv,rarWeights:{...scout.rarWeights}};
+  if(!spendAndSave(scout.upgCost,()=>{
+    scout.lv++;
+    const wts=scout.rarWeights;
+    wts.c=Math.max(0.05,wts.c-0.05);wts.r+=0.02;wts.l+=0.02;wts.h=Math.min(0.25,wts.h+0.01);
+  },()=>Object.assign(scout,before)))return;
+  renderScoutScreen();
 }
 
 // 比賽結束後呼叫
