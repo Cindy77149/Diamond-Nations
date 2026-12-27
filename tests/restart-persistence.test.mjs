@@ -24,6 +24,7 @@ function loadRuntime(stored,backendCalls=[]){
     ALL_PLAYERS:[PLAYER],
     packPity:{std:4,legend:2},
     pullHistory:[{name:'舊紀錄'}],
+    clearLive(){},
     myScouts:[{id:'s1',lv:2,rarWeights:{},dispatched:true,candidate:PLAYER}],
     SCOUT_DEFS:[{id:'s1',lv:1,rarWeights:{}}],
     MAX_RESERVE_SLOTS:16,

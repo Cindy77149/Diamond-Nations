@@ -2087,7 +2087,7 @@ function doChangeNation(){
   // 清除國家與選擇狀態
   myNation=null;myLegend=null;selNation=null;selLegend=null;lineupSel=[];
   // 清除比賽與進度
-  GameState.career={};GameState.live=null;matchCount=0;clearedDynasties=[];journeyProgress={};playerLooks={};GameState.focusId=null;GameState.shards={};GameState.pitching={next:0,fatigue:{},last:[]};GameState.wbc=null;GameState.run=null;
+  GameState.career={};clearLive();matchCount=0;clearedDynasties=[];journeyProgress={};playerLooks={};GameState.focusId=null;GameState.shards={};GameState.pitching={next:0,fatigue:{},last:[]};GameState.wbc=null;GameState.run=null;
   // 清除抽卡保底
   pity=0;Object.keys(packPity).forEach(k=>packPity[k]=0);pullHistory=[];
   // 清除球探狀態
@@ -2939,13 +2939,13 @@ let selRegionId=null;
 const SCOUT_MINUTE_PER_STEP=10;
 
 function getScoutLevel(scout){
-  // lv影響稀有度權重
-  const lvBonus=(scout.lv-1)*0.02;
+  // 只由等級算出，不改 SCOUT_DEFS 的初始權重；每升一級的幅度和以前一樣
+  const up=scout.lv-1,base=scout.rarWeights;
   return {
-    c:Math.max(0.05,scout.rarWeights.c-lvBonus*2),
-    r:scout.rarWeights.r+lvBonus,
-    l:scout.rarWeights.l+lvBonus,
-    h:Math.min(0.30,scout.rarWeights.h+lvBonus*0.5),
+    c:Math.max(0.05,base.c-up*0.09),
+    r:base.r+up*0.04,
+    l:base.l+up*0.04,
+    h:Math.min(0.30,base.h+up*0.02),
   };
 }
 function getScoutDurationMs(scout){
@@ -3181,12 +3181,7 @@ function upgradeScout(scoutId){
   const scout=myScouts.find(s=>s.id===scoutId);
   if(!scout||scout.lv>=scout.maxLv)return;
   if(gems<scout.upgCost){alert(`寶石不足！需要 ${scout.upgCost} 寶石`);return;}
-  const before={lv:scout.lv,rarWeights:{...scout.rarWeights}};
-  if(!spendAndSave(scout.upgCost,()=>{
-    scout.lv++;
-    const wts=scout.rarWeights;
-    wts.c=Math.max(0.05,wts.c-0.05);wts.r+=0.02;wts.l+=0.02;wts.h=Math.min(0.25,wts.h+0.01);
-  },()=>Object.assign(scout,before)))return;
+  if(!spendAndSave(scout.upgCost,()=>{scout.lv++;},()=>{scout.lv--;}))return;
   renderScoutScreen();
 }
 
