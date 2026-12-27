@@ -2039,7 +2039,6 @@ test('closing the app in the middle of a season or dynasty game counts as leavin
     playDynasty();simNext('normal');reopen();
     assert.equal(dynastyRun().step,3);assert.equal(dynastyRun().life,0);
     startGame(opp);simNext('normal');autoSave();
-    assert.equal(GameState.live,null,'journey games are free to leave');
   `);
 });
 
@@ -2056,4 +2055,57 @@ test('the walk-off squeeze odds apply only in the bottom half',()=>{
 test('the balance simulator still runs',()=>{
   const out=execFileSync(process.execPath,[new URL('../scripts/simulate_balance.mjs',import.meta.url).pathname,'1'],{encoding:'utf8'});
   assert.equal(Object.keys(JSON.parse(out).nations).length,8);
+});
+
+test('a finished game never turns into a loss when its save fails',()=>{
+  matchCase(`
+    const save=saveToSlot;
+    const reopen=()=>{saveToSlot=save;gs=null;assert.ok(loadFromSlot(AUTO_SLOT));settleAbandoned();};
+    GameState.wbc=WBC2026.makeSeason(myNation,5);selMatchMode='wbc';autoSave();
+    startGame(WBC2026.opponent());simNext('normal');gs.scores=[6,2];
+    saveToSlot=()=>false;endGame();reopen();
+    assert.equal(GameState.wbc.results.length,0,'the game can be played again');
+    GameState.run=sanitizeRun({step:3,bat:2,pit:1});autoSave();
+    playDynasty();simNext('normal');gs.scores=[6,2];
+    saveToSlot=()=>false;endGame();reopen();
+    assert.equal(dynastyRun().step,3);
+    // 中途離開但存不進去：重開後補算一次，之後不再重複
+    startGame(WBC2026.opponent());simNext('normal');
+    saveToSlot=()=>false;confirmLeave();reopen();
+    assert.equal(GameState.wbc.results.length,1);
+    reopen();assert.equal(GameState.wbc.results.length,1);
+  `);
+});
+
+test('closing the app tires the pitchers exactly like leaving the game',()=>{
+  matchCase(`
+    const start=type=>{
+      GameState.pitching={next:0,fatigue:{},last:[]};GameState.wbc=WBC2026.makeSeason(myNation,5);selMatchMode='wbc';autoSave();
+      seed=99;startGame(type==='wbc'?WBC2026.opponent():opp);
+      for(let i=0;i<14;i++)simNext('normal');
+    };
+    for(const type of ['wbc','journey']){
+      start(type);confirmLeave();
+      const left=JSON.stringify(GameState.pitching);
+      assert.equal(GameState.pitching.next,1);
+      start(type);gs=null;assert.ok(loadFromSlot(AUTO_SLOT));settleAbandoned();
+      assert.equal(JSON.stringify(GameState.pitching),left,type);
+      gs=null;loadFromSlot(AUTO_SLOT);settleAbandoned();
+      assert.equal(JSON.stringify(GameState.pitching),left,'only once');
+    }
+  `);
+});
+
+test('scout odds come from the level alone and start over with a new game',()=>{
+  matchCase(`
+    const odds=()=>JSON.stringify(getScoutLevel(myScouts[0]));
+    const first=odds(),save=saveToSlot;
+    gems=9999;saveToSlot=()=>false;upgradeScout(myScouts[0].id);assert.equal(odds(),first);
+    saveToSlot=save;upgradeScout(myScouts[0].id);
+    assert.equal(+getScoutLevel(myScouts[0]).h.toFixed(4),.04,'a level is worth the same as before');
+    const second=odds(),saved=buildSaveable();
+    saved.myScoutsState[0].rarWeights={c:0,r:0,l:0,h:1};
+    restoreSave(saved);assert.equal(odds(),second,'weights in old saves are ignored');
+    resetScoutsState();assert.equal(odds(),first);
+  `);
 });

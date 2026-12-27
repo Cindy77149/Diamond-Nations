@@ -908,6 +908,7 @@ function renderScoreboard(){
     battingOrderOf(gs).map(side=>row(side?gs.opp.name.replace(/ \d{4}$/,''):getNationConfig(myNation)?.name||'我方',side)).join('');
 }
 function updateGameUI(){
+  markLive();
   const isTop=myTurn();
   ['base1','base2','base3'].forEach((id,i)=>{document.getElementById(id).className=gs.bases[i]?'on':'';});
   document.getElementById('gs-outs').innerHTML=[0,1,2].map(i=>`<u${i<gs.outs?' class="on"':''}></u>`).join('');
@@ -1215,7 +1216,6 @@ function pickPlayAdvanced(action,hitRun=action==='hitrun'){
 }
 function simNext(action='auto'){
   if(!gs||gs.done||gs.decision)return;
-  if(!GameState.live&&sanitizeLive(gs.opp._challengeType)){GameState.live=gs.opp._challengeType;autoSave();}
   const isTop=myTurn();
   const outsBefore=gs.outs;
   const line=gs.lineScore[isTop?0:1];
@@ -1784,7 +1784,6 @@ function endGame(){
   hideTactics();
   stopSimulation();
   gs.done=true;
-  GameState.live=null;
   setGameControls(true);
   const s1=gs.scores[0],s2=gs.scores[1];
   const win=s1>s2;
@@ -1873,9 +1872,8 @@ function endGame(){
   document.getElementById('game-result').classList.add('show');
   renderMatchSetup();
   tickScouts();
-  if(season){
-    if(!saveToSlot(AUTO_SLOT))showSaveToast('本場未能存檔，請先手動存檔再離開');
-  }else autoSave();
+  if(!saveToSlot(AUTO_SLOT))showSaveToast('存檔失敗，重開後這場不會保留');
+  clearLive();
 }
 // 離開前先確認，避免誤觸。快速模擬會先暫停，選「繼續比賽」後接著跑。
 let leaveResume=null;
@@ -1899,18 +1897,31 @@ function stayInGame(){
   if(revealStep)simTimer=setInterval(revealStep,900); // 揭曉到一半：接著揭曉，不跳過這個打席
   else if(resume)simAuto(resume.keyOnly,resume.slow);
 }
-// 開啟遊戲時，上次打到一半就關掉的賽季／王朝比賽算落敗，和中途離開一樣
+// 打到一半的比賽另外記一筆，不放進存檔：打完時存檔就算失敗，這筆也刪得掉，贏球才不會變落敗。
+// stamp 是開打時的進度；和現在的存檔對不上，代表那場已經算過了。
+const LIVE_KEY='dn_live';
+const liveStamp=()=>JSON.stringify([sanitizePitching(GameState.pitching),GameState.wbc?.seed,GameState.wbc?.results?.length,sanitizeRun(GameState.run)]);
+function markLive(){
+  if(!gs||gs.done||![...gs.myPitchers,...gs.oppPitchers].some(p=>p.faced>0))return;
+  try{
+    localStorage.setItem(LIVE_KEY,JSON.stringify({type:gs.opp._challengeType||'journey',stamp:liveStamp(),starterIndex:gs.starterIndex,
+      pitchers:gs.myPitchers.filter(p=>p.faced>0).map(({cardId,type,startStamina,stamina,faced})=>({cardId,type,startStamina,stamina,faced}))}));
+  }catch(e){} // 記不進去就當沒這回事，不影響比賽
+}
+function clearLive(){try{localStorage.removeItem(LIVE_KEY);}catch(e){}}
+// 開啟遊戲時，上次打到一半就關掉的比賽和中途離開一樣：投手照算疲勞，賽季／王朝算落敗
 function settleAbandoned(){
-  const type=GameState.live;
-  if(!type)return;
-  GameState.live=null;
-  const opp=type==='wbc'?WBC2026.opponent():dynastyLadder()[dynastyRun().step].opp;
-  if(opp)forfeitMatch({opp});
-  else autoSave();
+  let live=null;
+  try{live=JSON.parse(localStorage.getItem(LIVE_KEY));}catch(e){}
+  if(!live)return;
+  if(!myNation||live.stamp!==liveStamp()||!Array.isArray(live.pitchers)){clearLive();return;}
+  const opp=live.type==='wbc'?WBC2026.opponent():live.type==='dynasty'?dynastyLadder()[dynastyRun().step].opp:{_challengeType:'journey'};
+  if(!opp){clearLive();return;}
+  gs={opp,done:false,myPitchers:live.pitchers,starterIndex:live.starterIndex};
+  forfeitMatch(gs);
 }
 function confirmLeave(){forfeitMatch(gs);}
 function forfeitMatch(game){
-  GameState.live=null;
   const season=game&&!game.done&&game.opp._challengeType==='wbc'?WBC2026.forfeit(game):null;
   const dynasty=game&&!game.done&&game.opp._challengeType==='dynasty'?recordDynasty(game.opp,false):null;
   const prize=WBC2026.prize(season);
@@ -1926,7 +1937,7 @@ function forfeitMatch(game){
   addActivity('heart','中途離開 · 不敵 '+game.opp.name+' (0:9)',prize?'+'+prize+' 寶石':'');
   WBC2026.resetView();
   renderMatchSetup();
-  if(!saveToSlot(AUTO_SLOT))showSaveToast('本場未能存檔，請先手動存檔再離開');
+  if(!saveToSlot(AUTO_SLOT))showSaveToast('存檔失敗，請清出手機空間');
   else showSaveToast('中途離開，0:9 落敗'+(prize?' · 賽季獎金 +'+prize+' 寶石':''));
 }
 function closeGame(){
@@ -1936,9 +1947,10 @@ function closeGame(){
   hideTactics();
   stopSimulation();
   // 比賽中途離開：已經投的球還是算疲勞，輪值也往下走；一球都沒投就不算
-  if(gs&&!gs.done&&gs.myPitchers?.some(p=>p.faced>0)){
-    applyPitchingFatigue(gs);
-    autoSave();
+  // 存檔成功才刪掉進行中的紀錄，存不進去的話下次開啟會再算一次
+  if(gs&&!gs.done){
+    if(gs.myPitchers?.some(p=>p.faced>0))applyPitchingFatigue(gs);
+    if(saveToSlot(AUTO_SLOT))clearLive();
   }
   gs=null;
   document.getElementById('game-result').classList.remove('show');

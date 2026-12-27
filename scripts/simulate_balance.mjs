@@ -48,10 +48,11 @@ const result = vm.runInThisContext(`(() => {
   addGameLog = (title, cls) => { if (cls !== 'sys') gs.lastPlay = { title, cls }; };
   updateGameUI = updateFormula = autoSave = hideTactics = setGameControls = () => {};
   endGame = () => { gs.done = true; };
-  const opponents = WBC_ERAS.find(era => era.year === 2026).teams;
+  const rivals = WBC_ERAS.find(era => era.year === 2026).teams;
   const nations = {}, total = { games: 0, wins: 0, runs: 0, allowed: 0, shutouts: 0 };
   for (const nation of NATIONS) {
     let wins = 0, played = 0;
+    const opponents = rivals.filter(team => team.flag !== nation.flag); // 不跟自己國家打
     for (const legend of getNationLegends(nation)) {
       collection = getNationStarterPlayers(nation.id, legend.name).map(card => ({ ...card }));
       myNation = nation.id;
@@ -59,8 +60,9 @@ const result = vm.runInThisContext(`(() => {
       GameState.pitching = { next: 0, fatigue: {}, last: [] };
       for (let i = 0; i < GAMES; i++) {
         gs = null;
+        matchCount = i; // 和遊戲一樣輪流先攻、後攻
         // 錯開順序，避免每位先發總是遇到同一隊
-        startGame({ ...opponents[(i * 3 + Math.floor(i / 7)) % opponents.length], era: 2026 });
+        startGame({ ...opponents[(i + Math.floor(i / opponents.length)) % opponents.length], era: 2026 });
         if (!gs) throw new Error('無法開賽：' + nation.id + ' / ' + legend.name);
         for (let n = 0; !gs.done && n < 3000; n++) simNext();
         applyPitchingFatigue(gs);
