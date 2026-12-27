@@ -2917,15 +2917,15 @@ function removeFromTeam(p){
 const MAX_SCOUTS=3;
 
 const SCOUT_DEFS=[
-  {id:'s1',name:'陳志明',en:'Scout Chen',lv:1,maxLv:5,icon:'scout',
-   desc:'初級球探，擅長亞洲市場，CPB出身。',
+  {id:'s1',name:'陳思妤',en:'Scout Chen',lv:1,maxLv:5,icon:'scout',
+   desc:'初級球探，擅長亞洲市場，CPBL出身。',
    quality:'COMMON/RARE為主',rarWeights:{c:0.55,r:0.35,l:0.08,h:0.02},
    cost:200,upgCost:500,dispatchTime:3},
   {id:'s2',name:'Roberto Silva',en:'Scout Silva',lv:1,maxLv:5,icon:'scout',
    desc:'資深球探，拉丁美洲人脈豐富，曾在MLB任職。',
    quality:'RARE為主',rarWeights:{c:0.30,r:0.48,l:0.17,h:0.05},
    cost:500,upgCost:1200,dispatchTime:2},
-  {id:'s3',name:'Marcus Johnson',en:'Scout Johnson',lv:1,maxLv:5,icon:'scout',
+  {id:'s3',name:'Marcus Delacroix',en:'Scout Delacroix',lv:1,maxLv:5,icon:'scout',
    desc:'精英球探，前MLB球探部門主任，找到頂尖球員的機率最高。',
    quality:'LEGEND/HERO機率大增',rarWeights:{c:0.15,r:0.40,l:0.33,h:0.12},
    cost:1000,upgCost:3000,dispatchTime:1},
@@ -3218,7 +3218,7 @@ function renderCandidates(){
         </div>
         <div class="cand-inf">
           <div class="cand-name">${cardLabel(p)}</div>
-          <div class="cand-sub">${posStr(p)} · 由 ${p._scoutName||'球探'} 發現 · ${SCOUT_REGIONS.find(r=>r.id===p._region)?.name||''}</div>
+          <div class="cand-sub">${posStr(p)} · 由 ${SCOUT_DEFS.find(s=>s.id===p._fromScout)?.name||'球探'} 發現 · ${SCOUT_REGIONS.find(r=>r.id===p._region)?.name||''}</div>
           <div style="display:flex;gap:4px;margin-top:4px">
             <span style="font-size:12px;padding:1px 5px;border-radius:4px;font-weight:700;background:${rs.bg};color:${rs.c}">${rs.lbl}</span>
             <span class="icon-label" style="font-size:12px;padding:1px 5px;border-radius:4px;font-weight:700;background:rgba(90,200,250,.1);color:var(--ink-info)">${uiIcon('scout')}搜尋回報</span>
