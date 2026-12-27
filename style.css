@@ -1990,3 +1990,9 @@ html[data-theme="dark"] .bt-weak small{color:#ff8694}
 .sl-ovr,.pick-row-ovr{min-width:26px;text-align:right;font-variant-numeric:tabular-nums}
 .sl-rar,.pick-row-rar{box-sizing:border-box;width:46px;padding-left:0;padding-right:0;text-align:center}
 .pick-row-add,.pick-row-in{box-sizing:border-box;width:54px;padding-left:0;padding-right:0;text-align:center}
+/* 名單已滿：選擇換下誰 */
+.rp-list{overflow-y:auto;min-height:0}
+.rp-list>b{display:block;margin:12px 0 0;font-size:14px;color:var(--color-text-primary)}
+.rp-list>b:first-child{margin-top:0}
+.rp-list .bt-weak{width:100%;margin-top:6px;font-size:15px;text-align:left}
+.rp-list .bt-weak i{min-width:28px}
