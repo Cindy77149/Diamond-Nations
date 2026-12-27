@@ -1501,6 +1501,7 @@ html[data-theme="dark"] .sc-btn.dispatch{border-color:#bdf469}
 .db-close{margin-left:auto;font-size:15px;color:#c1d4fc;cursor:pointer;padding:2px 8px;border-radius:6px;border:1px solid rgba(193,212,252,.22);background:rgba(255,255,255,.06);appearance:none;font-family:'Noto Sans TC',sans-serif}
 .region-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:12px 14px}
 .region-btn{background:var(--color-background-secondary);border:1px solid var(--color-border-tertiary);border-radius:10px;padding:11px 10px;cursor:pointer;text-align:center;transition:all .15s}
+.region-btn:last-child:nth-child(odd){grid-column:1/-1}
 .region-btn:hover{border-color:var(--hm-accent)}
 .region-btn.selected{border-color:var(--hm-feat-bd);border-width:1.5px;background:var(--hm-ready-bg)}
 .rb-flag{font-size:23px;margin-bottom:4px;color:var(--hm-title-accent)}.rb-name{font-size:13px;font-weight:800;color:var(--color-text-primary)}

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import {execFileSync} from 'node:child_process';
 import test from 'node:test';
 import vm from 'node:vm';
 
@@ -1974,4 +1975,85 @@ test('dynasty rounds: every clear raises opponents and prizes, each prize pays o
       if(clears>5)assert.equal(total(),500,'capped rounds only pay the clear');
     }
   `);
+});
+
+test('every scout region has players and nothing is charged when a region is finished',()=>{
+  matchCase(`
+    for(const r of SCOUT_REGIONS)assert(scoutPool(r.id).length,r.id);
+    const every=[...new Set(ALL_PLAYERS.map(p=>p.nat))].sort();
+    assert.deepEqual([...SCOUT_REGIONS.find(r=>r.id==='global').nations].sort(),every);
+    closeDispatch=()=>{};switchScoutTab=renderCandidates=()=>{};
+    const scout=myScouts[0],kept=collection;
+    const send=mode=>{dispatchingScoutId=scout.id;selRegionId='tw';confirmDispatch(mode);};
+    collection=ALL_PLAYERS.map(p=>({...p}));gems=1000;
+    send('fast');send('free');
+    assert.equal(gems,1000);assert.equal(scout.dispatched,false);
+    collection=kept;send('fast');
+    assert.equal(gems,1000-scout.cost);assert.equal(scoutCandidates.length,1);
+  `);
+});
+
+test('an old search in a removed region still finds a player',()=>{
+  game()(`
+    startTaiwan();
+    const s=buildSaveable();
+    Object.assign(s.myScoutsState[0],{dispatched:true,region:'eu',doneAt:1});
+    restoreSave(s);
+    assert.equal(myScouts[0].region,'global');
+    assert.ok(completeScoutSearch(myScouts[0]));
+  `);
+});
+
+test('scout and coach spending is undone when the save fails',()=>{
+  matchCase(`
+    closeDispatch=()=>{};renderCoach=showCoachReveal=()=>{};
+    saveToSlot=()=>false;
+    gems=5000;
+    const scout=myScouts[0];
+    const state=()=>JSON.stringify([gems,GameState.gems,myScouts,scoutCandidates,ownedCoaches,coachLevels,GameState.ownedCoaches]);
+    syncToState();
+    const before=state();
+    dispatchingScoutId=scout.id;selRegionId='tw';confirmDispatch('fast');
+    assert.equal(state(),before);
+    upgradeScout(scout.id);assert.equal(state(),before);
+    recruitCoach();assert.equal(state(),before);
+  `);
+});
+
+test('closing the app in the middle of a season or dynasty game counts as leaving it',()=>{
+  matchCase(`
+    const reopen=()=>{gs=null;assert.ok(loadFromSlot(AUTO_SLOT));settleAbandoned();};
+    GameState.wbc=WBC2026.makeSeason(myNation,5);selMatchMode='wbc';autoSave();
+    const played=()=>WBC2026.current().mine.length;
+    startGame(WBC2026.opponent());reopen();
+    assert.equal(played(),0,'nothing thrown yet');
+    startGame(WBC2026.opponent());simNext('normal');reopen();
+    assert.equal(played(),1);
+    reopen();assert.equal(played(),1,'only once');
+    startGame(WBC2026.opponent());simNext('normal');gs.scores=[3,1];endGame();reopen();
+    assert.equal(played(),2,'a finished game is not lost again');
+    GameState.run=sanitizeRun({step:3,bat:2,pit:1});autoSave();
+    playDynasty();simNext('normal');reopen();
+    assert.equal(dynastyRun().step,0);
+    GameState.run=sanitizeRun({step:3,bat:1,pit:1,life:1});autoSave();
+    playDynasty();simNext('normal');reopen();
+    assert.equal(dynastyRun().step,3);assert.equal(dynastyRun().life,0);
+    startGame(opp);simNext('normal');autoSave();
+    assert.equal(GameState.live,null,'journey games are free to leave');
+  `);
+});
+
+test('the walk-off squeeze odds apply only in the bottom half',()=>{
+  matchCase(`
+    startGame(opp);stopSimulation();
+    Object.assign(gs,{inning:9,outs:1,scores:[2,2],bases:[null,null,{...gs.oppBatters[8]}]});
+    Math.random=()=>.6;
+    gs.half='bottom';gs.home=false;assert.equal(opponentTactic(),'squeeze');
+    gs.half='top';gs.home=true;assert.notEqual(opponentTactic(),'squeeze');
+  `);
+});
+
+test('the balance simulator still runs',()=>{
+  const out=execFileSync(process.execPath,[new URL('../scripts/simulate_balance.mjs',import.meta.url).pathname,'1'],{encoding:'utf8'});
+  assert.equal(Object.keys(JSON.parse(out).nations).length,8);
 });

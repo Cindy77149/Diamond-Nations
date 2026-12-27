@@ -45,7 +45,8 @@ const result = vm.runInThisContext(`(() => {
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
-  updateGameUI = addGameLog = updateFormula = autoSave = hideTactics = setGameControls = () => {};
+  addGameLog = (title, cls) => { if (cls !== 'sys') gs.lastPlay = { title, cls }; };
+  updateGameUI = updateFormula = autoSave = hideTactics = setGameControls = () => {};
   endGame = () => { gs.done = true; };
   const opponents = WBC_ERAS.find(era => era.year === 2026).teams;
   const nations = {}, total = { games: 0, wins: 0, runs: 0, allowed: 0, shutouts: 0 };

@@ -32,6 +32,7 @@ const GameState={
   pitching:{next:0,fatigue:{},last:[]},
   wbc:null,
   run:null,
+  live:null, // 正在打的賽季／王朝比賽，投出第一球才記；沒打完就重開算落敗
   scoutCandidates:[],
   naturalizedPlayers:[],
   scoutLevels:{s1:1,s2:1,s3:1},
@@ -39,7 +40,7 @@ const GameState={
   playerLooks:{},
 };
 // Proxy shortcuts for backward compatibility
-const APP_VERSION='v206'; // 顯示在設定頁；發版時和 sw.js 的版本號一起改
+const APP_VERSION='v207'; // 顯示在設定頁；發版時和 sw.js 的版本號一起改
 let gems,pity,myNation,myLegend,collection,lineup,battingOrder,bench,benchSlots,rotation,bullpen,bullpenSlots,ownedCoaches,equippedCoaches,coachLevels,matchCount,scoutCandidates,naturalizedPlayers,clearedDynasties,journeyProgress,playerLooks;
 let teamViewMode,teamSortMode,positionPenaltyEnabled;
 function syncFromState(){
@@ -116,6 +117,7 @@ function buildSaveable(){
     pitching:sanitizePitching(GameState.pitching),
     wbc:cloneSaveValue(GameState.wbc),
     run:sanitizeRun(GameState.run),
+    live:sanitizeLive(GameState.live),
     career:sanitizeCareer(GameState.career),
     collection:GameState.collection.map(ownedRef),
     lineup:GameState.lineup.map(p=>buildPlayerRef(p)),
@@ -297,6 +299,7 @@ function sanitizeRun(raw){
   for(const key of ['bat','pit','life']){run[key]=Math.min(left,int(key,key==='life'?1:5));left-=run[key];}
   return run;
 }
+const sanitizeLive=type=>type==='wbc'||type==='dynasty'?type:null;
 // 每張卡在這支球隊的累積成績：出賽、打數、安打、全壘打、打點、投球出局數、失分、三振、單場 MVP。
 const CAREER_FIELDS=['g','ab','h','hr','rbi','outs','ra','k','mvp'];
 function sanitizeCareer(raw){
@@ -401,6 +404,7 @@ function restoreSave(saved){
   GameState.rewards=cloneSaveValue(saved.rewards??null);
   GameState.wbc=saved.wbc?.nation===GameState.myNation?cloneSaveValue(saved.wbc):null;
   GameState.run=sanitizeRun(saved.run);
+  GameState.live=sanitizeLive(saved.live);
   GameState.career=sanitizeCareer(saved.career);
   // 向後相容：支援舊格式（string）和新格式（{name,year}）
   const restoreRef=s=>findPlayerCompat(s);
@@ -414,7 +418,7 @@ function restoreSave(saved){
   GameState.scoutCandidates=(saved.scoutCandidates||[]).map(s=>{const p=restoreRef(s);return p?{...p,_fromScout:s._fromScout,_scoutName:s._scoutName,_region:s._region}:null;}).filter(Boolean);
   GameState.naturalizedPlayers=(saved.naturalizedPlayers||[]).map(s=>{const p=restoreRef(s);return p?{...p,_naturalized:true,_origNat:s._origNat}:null;}).filter(Boolean);
   GameState.playerLooks=typeof sanitizePlayerLooksMap==='function'?sanitizePlayerLooksMap(saved.playerLooks):(saved.playerLooks&&typeof saved.playerLooks==='object'&&!Array.isArray(saved.playerLooks)?cloneSaveValue(saved.playerLooks):{});
-  if(saved.myScoutsState){saved.myScoutsState.forEach(ss=>{const scout=myScouts.find(s=>s.id===ss.id);if(!scout)return;scout.lv=ss.lv??1;scout.rarWeights=ss.rarWeights??scout.rarWeights;scout.dispatched=ss.dispatched??false;scout.region=ss.region??null;scout.doneIn=ss.doneIn??0;scout.doneAt=ss.doneAt??0;scout.searchMode=ss.searchMode??null;scout.candidate=findPlayerCompat(ss.candidateId??ss.candidateName,ss.candidateYear)||null;});}
+  if(saved.myScoutsState){saved.myScoutsState.forEach(ss=>{const scout=myScouts.find(s=>s.id===ss.id);if(!scout)return;scout.lv=ss.lv??1;scout.rarWeights=ss.rarWeights??scout.rarWeights;scout.dispatched=ss.dispatched??false;scout.region=ss.region==='eu'?'global':ss.region??null;scout.doneIn=ss.doneIn??0;scout.doneAt=ss.doneAt??0;scout.searchMode=ss.searchMode??null;scout.candidate=findPlayerCompat(ss.candidateId??ss.candidateName,ss.candidateYear)||null;});}
   // 恢復各卡包保底計數
   if(saved.packPity)Object.assign(packPity,saved.packPity);
   // 恢復抽卡歷史

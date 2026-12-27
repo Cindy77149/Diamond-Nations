@@ -1140,7 +1140,7 @@ function opponentTactic(){
   const diff=gs.scores[1]-gs.scores[0];
   if(gs.outs>1||diff>0||diff<-2)return null;
   if(gs.outs===1&&gs.bases[2]&&diff>=-1&&gs.inning>=OPP_TACTICS.squeezeInning){
-    const walkoff=diff===0&&gs.inning>=9;
+    const walkoff=diff===0&&gs.inning>=9&&gs.half==='bottom'; // 對手先攻時九局上得分不是再見
     if(Math.random()<(walkoff?OPP_TACTICS.walkoffSqueeze:OPP_TACTICS.squeeze))return 'squeeze';
   }
   if(gs.bases[0]&&!gs.bases[1]&&gs.inning>=OPP_TACTICS.hitRunInning&&(getCurBatter(false).contact??70)>=70&&
@@ -1215,6 +1215,7 @@ function pickPlayAdvanced(action,hitRun=action==='hitrun'){
 }
 function simNext(action='auto'){
   if(!gs||gs.done||gs.decision)return;
+  if(!GameState.live&&sanitizeLive(gs.opp._challengeType)){GameState.live=gs.opp._challengeType;autoSave();}
   const isTop=myTurn();
   const outsBefore=gs.outs;
   const line=gs.lineScore[isTop?0:1];
@@ -1783,6 +1784,7 @@ function endGame(){
   hideTactics();
   stopSimulation();
   gs.done=true;
+  GameState.live=null;
   setGameControls(true);
   const s1=gs.scores[0],s2=gs.scores[1];
   const win=s1>s2;
@@ -1897,8 +1899,18 @@ function stayInGame(){
   if(revealStep)simTimer=setInterval(revealStep,900); // 揭曉到一半：接著揭曉，不跳過這個打席
   else if(resume)simAuto(resume.keyOnly,resume.slow);
 }
-function confirmLeave(){
-  const game=gs;
+// 開啟遊戲時，上次打到一半就關掉的賽季／王朝比賽算落敗，和中途離開一樣
+function settleAbandoned(){
+  const type=GameState.live;
+  if(!type)return;
+  GameState.live=null;
+  const opp=type==='wbc'?WBC2026.opponent():dynastyLadder()[dynastyRun().step].opp;
+  if(opp)forfeitMatch({opp});
+  else autoSave();
+}
+function confirmLeave(){forfeitMatch(gs);}
+function forfeitMatch(game){
+  GameState.live=null;
   const season=game&&!game.done&&game.opp._challengeType==='wbc'?WBC2026.forfeit(game):null;
   const dynasty=game&&!game.done&&game.opp._challengeType==='dynasty'?recordDynasty(game.opp,false):null;
   const prize=WBC2026.prize(season);
@@ -2268,3 +2280,4 @@ const WBC2026=(()=>{
   const titleCount=()=>titles(current());
   return {titleCount,headline,prize,forfeit,render,select,play,again,resetView,result,nextGame,othersHTML,makeSeason,project,current,record,opponent,matches,mercy,rankings};
 })();
+settleAbandoned();
