@@ -431,8 +431,7 @@ function renderMatchSetup(){
   const myPreview=getMyMatchPreviewRatings();
   const n=getNationConfig(myNation);
   const summary=document.getElementById('match-effects');
-  const comboTotal=comboEffects().total;
-  if(summary)summary.textContent=n?matchNationLabel(n)+(comboTotal?' · 組合 +'+comboTotal+'%':'')+'　打線 '+myPreview.batOvr+'／先發 '+myPreview.pitOvr:'';
+  if(summary)summary.textContent=n?matchNationLabel(n)+'　打線 '+myPreview.batOvr+'／先發 '+myPreview.pitOvr:'';
   document.getElementById('match-mode-grid')?.classList.toggle('collapsed',!!selMatchMode);
   const journeyTeams=journeyOpponents();
   const hints={

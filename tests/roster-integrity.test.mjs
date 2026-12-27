@@ -391,6 +391,17 @@ test('key simulation pauses once per half, resumes and cleans up on exit and rem
   `);
 });
 
+test('the pull sheet offers the free draw only for the standard pack and only once a day',()=>{
+  matchCase(`
+    showSinglePullAnim=()=>{};
+    const shown=()=>[!el('pcb-free').hidden,!el('pcb-single').hidden];
+    openPullChoice('std');assert.deepEqual(shown(),[true,false]);
+    openPullChoice('legend');assert.deepEqual(shown(),[false,true]);
+    const before=gems;drawDailyCard();assert(gems>=before);
+    openPullChoice('std');assert.deepEqual(shown(),[false,true]);
+  `);
+});
+
 test('one free standard draw advances its own pity and both missions, even at zero gems',()=>{
   matchCase(`
     selPack='legend';packPity.std=89;packPity.legend=27;gems=0;

@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=165">
 <title>Diamond Nations</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=Shippori+Antique+B1&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=211">
+<link rel="stylesheet" href="style.css?v=212">
 <script>(function(){try{var t=localStorage.getItem('dn_theme');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'light';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
@@ -241,7 +241,6 @@
   </div>
   <div class="scroll">
     <div id="recruit-page-packs" class="recruit-page show" role="tabpanel" aria-labelledby="recruit-tab-packs">
-      <button type="button" id="free-standard" onclick="drawDailyCard()">標準卡包 · 免費抽一次</button>
       <div id="up-info-row" style="padding:12px 14px 0"></div>
       <div class="pack-grid" id="pack-grid"></div>
       <div class="pity-section">
@@ -290,8 +289,9 @@
     <div class="pcb-header" id="pcb-header"></div>
     <div class="pcb-body" id="pcb-body"></div>
     <div class="pcb-btns">
-      <button class="pcb-btn single icon-label" onclick="closePullChoice();doPull(1)">單抽 <span data-ui-icon="gem" data-icon-class="currency-icon"></span>300</button>
-      <button class="pcb-btn ten icon-label" onclick="closePullChoice();doPull(10)"><span data-ui-icon="sparkle"></span>十連抽 <span data-ui-icon="gem" data-icon-class="currency-icon"></span>2,700</button>
+      <button class="pcb-btn ten" id="pcb-free" type="button" onclick="closePullChoice();drawDailyCard()" hidden>免費抽一次</button>
+      <button class="pcb-btn single icon-label" id="pcb-single" onclick="closePullChoice();doPull(1)">單抽 <span data-ui-icon="gem" data-icon-class="currency-icon"></span>300</button>
+      <button class="pcb-btn ten icon-label" id="pcb-ten" onclick="closePullChoice();doPull(10)"><span data-ui-icon="sparkle"></span>十連抽 <span data-ui-icon="gem" data-icon-class="currency-icon"></span>2,700</button>
       <button class="pcb-btn cancel" onclick="closePullChoice()">取消</button>
     </div>
   </div>
@@ -706,7 +706,7 @@
 </div><!-- /.phone-device -->
 </div><!-- /.device-stage -->
   <script src="data-loader.js?v=179"></script>
-<script src="bootstrap.js?v=211"></script>
+<script src="bootstrap.js?v=212"></script>
 <script>
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));

@@ -1599,18 +1599,16 @@ html[data-theme="dark"] .up-badge{background:rgba(255,107,122,.16);border-color:
 #reward-note,.reward-explainer{font-size:13px;font-weight:500;color:var(--color-text-secondary)}
 .reward-explainer{margin:9px 2px}
 .reward-switch{display:flex;gap:3px;padding:3px;border-radius:11px;background:var(--color-background-tertiary);margin:0 0 8px}
-.reward-switch button,.reward-ticket button,#free-standard{border:0;cursor:pointer;font:inherit;font-size:14px;font-weight:700;border-radius:8px;min-height:35px}
+.reward-switch button,.reward-ticket button{border:0;cursor:pointer;font:inherit;font-size:14px;font-weight:700;border-radius:8px;min-height:35px}
 .reward-switch button{flex:1;background:none;color:var(--color-text-secondary)}
 .reward-switch button[aria-pressed=true]{background:var(--color-background-primary);color:var(--color-text-primary);box-shadow:0 1px 3px #0001}
 .reward-switch .available::after{content:"";display:inline-block;width:6px;height:6px;margin:0 -10px 2px 4px;border-radius:50%;background:#e19921}
-.reward-ticket,#free-standard{border-radius:11px;background:linear-gradient(115deg,#123f36,#145744);color:#fff}
+.reward-ticket{border-radius:11px;background:linear-gradient(115deg,#123f36,#145744);color:#fff}
 .reward-ticket{display:flex;gap:9px;padding:10px 12px;align-items:center;margin-bottom:6px;font-size:14.5px}
 .reward-ticket .dr-i{font-size:24px;color:#f6d897}
 .reward-ticket small{display:block;margin-top:2px;color:#d2e6dc;font-size:12px}
 .reward-ticket button,#daily-list .dr-claim{padding:0 12px;background:#ffdc86;color:#493202;min-height:35px;font-size:14px}
-.reward-ticket button:disabled,#free-standard:disabled{background:transparent;color:#d2e6dc;cursor:default}
-#free-standard{display:block;width:calc(100% - 28px);margin:12px 14px 0;min-height:40px}
-#free-standard:disabled{background:var(--color-background-tertiary);color:var(--color-text-secondary)}
+.reward-ticket button:disabled{background:transparent;color:#d2e6dc;cursor:default}
 #daily-list .daily-row{min-height:52px;padding:7px 12px;gap:10px}
 #daily-list .dr-i{font-size:18px}
 #daily-list .dr-n{font-size:14px}
@@ -1984,3 +1982,7 @@ html[data-theme="dark"] .bt-weak small{color:#ff8694}
 .pitch-plan-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .pitch-plan-seg button{min-height:44px;border-radius:9px;border:1px solid var(--hm-card-bd);background:transparent;color:var(--color-text-primary);font:700 14px 'Noto Sans TC',sans-serif;cursor:pointer}
 .pitch-plan-seg button[aria-pressed="true"]{background:#bdf469;border-color:#8fcf3f;color:#102217}
+/* 每日免費抽：標在標準卡包上 */
+.pack-free{position:absolute;top:8px;left:8px;padding:4px 8px;border-radius:7px;background:#bdf469;color:#102217;font:800 13px/1.2 'Noto Sans TC',sans-serif}
+.pack-free[hidden],.pcb-btn[hidden]{display:none}
+.pcb-btn.ten.plain{background:var(--color-background-secondary);color:var(--color-text-primary);border-color:var(--color-border-secondary)}
