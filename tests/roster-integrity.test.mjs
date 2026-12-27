@@ -120,6 +120,7 @@ test('adding to a full roster asks who to replace instead of doing nothing',()=>
     assert(slots.some(r=>r.type==='lineup'&&DEF_POS[r.idx]==='SS'));
     assert(!slots.some(r=>r.type==='lineup'&&DEF_POS[r.idx]==='C'));
     assert(slots.every(r=>['lineup','bench'].includes(r.type)));
+    const benchRows=slots.filter(r=>r.type==='bench');assert(benchRows.length&&benchRows.every(r=>r.label===posStr(r.cur)));
     const old=bench[0];
     chooseReplace('bench',0);assert.equal(_comparePending,ss);
     cancelCompare();assert.equal(pickMode,null);assert.equal(bench[0],old);assert.equal(replaceWith,ss);

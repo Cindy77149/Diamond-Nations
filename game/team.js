@@ -941,7 +941,7 @@ function replaceSlots(p){
     .filter(r=>r.cur&&ok(r.idx)).sort((a,b)=>a.cur.ovr-b.cur.ovr)});
   const groups=isPitcherPlayer(p)
     ?[...(hasPos(p,'SP')?[pick('rotation','先發',rotation,ROT)]:[]),pick('bullpen','牛棚',getActiveBullpen(),getBullpenLabels())]
-    :[pick('lineup','先發',lineup,DEF_POS,i=>cover.includes(i)),pick('bench','候補',getActiveBench(),getBenchLabels())];
+    :[pick('lineup','先發',lineup,DEF_POS,i=>cover.includes(i)),pick('bench','候補',getActiveBench(),getActiveBench().map(q=>q?posStr(q):''))];
   return groups.filter(g=>g.rows.length);
 }
 function openReplace(p){

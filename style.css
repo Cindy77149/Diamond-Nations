@@ -1995,4 +1995,4 @@ html[data-theme="dark"] .bt-weak small{color:#ff8694}
 .rp-list>b{display:block;margin:12px 0 0;font-size:14px;color:var(--color-text-primary)}
 .rp-list>b:first-child{margin-top:0}
 .rp-list .bt-weak{width:100%;margin-top:6px;font-size:15px;text-align:left}
-.rp-list .bt-weak i{min-width:28px}
+.rp-list .bt-weak i{min-width:50px;white-space:nowrap}
