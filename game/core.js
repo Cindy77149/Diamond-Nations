@@ -39,7 +39,7 @@ const GameState={
   playerLooks:{},
 };
 // Proxy shortcuts for backward compatibility
-const APP_VERSION='v205'; // 顯示在設定頁；發版時和 sw.js 的版本號一起改
+const APP_VERSION='v206'; // 顯示在設定頁；發版時和 sw.js 的版本號一起改
 let gems,pity,myNation,myLegend,collection,lineup,battingOrder,bench,benchSlots,rotation,bullpen,bullpenSlots,ownedCoaches,equippedCoaches,coachLevels,matchCount,scoutCandidates,naturalizedPlayers,clearedDynasties,journeyProgress,playerLooks;
 let teamViewMode,teamSortMode,positionPenaltyEnabled;
 function syncFromState(){
@@ -286,12 +286,12 @@ function sanitizeShards(value){
   }
   return shards;
 }
-// 王朝連闖：step 已過幾關、bat／pit 選過幾次、life 這關有保險、pick 還沒選強化、best 最多過幾關、clears 全破次數。
+// 王朝連闖：step 已過幾關、bat／pit 選過幾次、life 這關有保險、pick 還沒選強化、best 最多過幾關、clears 全破次數、paid 這一輪（第 2 輪起）領過幾關獎金。
 function sanitizeRun(raw){
   const src=raw&&typeof raw==='object'?raw:{};
   const int=(key,max)=>Number.isSafeInteger(src[key])&&src[key]>0?Math.min(src[key],max):0;
   const step=int('step',5);
-  const run={step,bat:0,pit:0,life:0,pick:step>0&&src.pick===true,best:Math.max(step,int('best',6)),clears:int('clears',9999)};
+  const run={step,bat:0,pit:0,life:0,pick:step>0&&src.pick===true,best:Math.max(step,int('best',6)),clears:int('clears',9999),paid:int('paid',6)};
   // 每過一關只能選一次，改過的存檔不會多拿
   let left=run.pick?step-1:step;
   for(const key of ['bat','pit','life']){run[key]=Math.min(left,int(key,key==='life'?1:5));left-=run[key];}
