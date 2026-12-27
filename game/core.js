@@ -30,6 +30,7 @@ const GameState={
   focusId:null,
   shards:{},
   pitching:{next:0,fatigue:{},last:[]},
+  pitchPlan:'normal', // 先發多早換下來：early／normal／long
   wbc:null,
   run:null,
   scoutCandidates:[],
@@ -39,7 +40,7 @@ const GameState={
   playerLooks:{},
 };
 // Proxy shortcuts for backward compatibility
-const APP_VERSION='v210'; // 顯示在設定頁；發版時和 sw.js 的版本號一起改
+const APP_VERSION='v211'; // 顯示在設定頁；發版時和 sw.js 的版本號一起改
 let gems,pity,myNation,myLegend,collection,lineup,battingOrder,bench,benchSlots,rotation,bullpen,bullpenSlots,ownedCoaches,equippedCoaches,coachLevels,matchCount,scoutCandidates,naturalizedPlayers,clearedDynasties,journeyProgress,playerLooks;
 let teamViewMode,teamSortMode,positionPenaltyEnabled;
 function syncFromState(){
@@ -114,6 +115,7 @@ function buildSaveable(){
     trainRules:TRAIN_RULES,
     shards:sanitizeShards(GameState.shards),
     pitching:sanitizePitching(GameState.pitching),
+    pitchPlan:sanitizePitchPlan(GameState.pitchPlan),
     wbc:cloneSaveValue(GameState.wbc),
     run:sanitizeRun(GameState.run),
     career:sanitizeCareer(GameState.career),
@@ -305,6 +307,13 @@ function sanitizeCareer(raw){
     Object.fromEntries(CAREER_FIELDS.filter(f=>Number.isSafeInteger(c[f])&&c[f]>0).map(f=>[f,Math.min(c[f],999999)]))]).filter(([,c])=>c.g));
 }
 // 投手跨場狀態：下一位輪值先發的位置、每位投手的疲勞（0–80）、上一場登板的投手。
+// 先發什麼時候換下來：體力低於 pull 就換；到第 late 局後低於 lateAt 就換；第 last 局後一定換。
+const PITCH_PLANS={
+  early:{label:'早點換',note:'適合牛棚比較強',pull:45,late:6,lateAt:55,last:7},
+  normal:{label:'正常',note:'適合兩邊差不多',pull:15,late:7,lateAt:35,last:9},
+  long:{label:'投久一點',note:'適合先發比較強',pull:5,late:10,lateAt:5,last:10},
+};
+const sanitizePitchPlan=raw=>typeof raw==='string'&&Object.hasOwn(PITCH_PLANS,raw)?raw:'normal';
 function sanitizePitching(raw){
   const src=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
   const next=Number.isSafeInteger(src.next)&&src.next>=0&&src.next<50?src.next:0;
@@ -379,6 +388,7 @@ function restoreTeam(saved){
   saved.shards={...GameState.shards};
   GameState.pitching=sanitizePitching(saved.pitching);
   saved.pitching=sanitizePitching(GameState.pitching);
+  GameState.pitchPlan=saved.pitchPlan=sanitizePitchPlan(saved.pitchPlan);
   saved._collectionCount=saved.collection.length;
   for(const group of Object.keys(sizes))saved[group]=GameState[group].map(p=>buildPlayerRef(p));
   saved._ovr=getOvr(Object.keys(sizes).flatMap(group=>GameState[group]));

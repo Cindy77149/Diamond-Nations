@@ -720,7 +720,7 @@ function startGame(opp){
     oppBench:oppBenchProfiles,
     oppRotation:oppRoster.rotation,
     oppBullpen:oppRoster.bullpen,
-    myPitchers,myPitIdx:0,starterIndex:starter?starter.index:null,
+    myPitchers,myPitIdx:0,starterIndex:starter?starter.index:null,pitchPlan:GameState.pitchPlan,
     oppPitchers,oppPitIdx:0,
     lineScore:[[],[]], // 每局得分：[我方, 對方]；沒打的半局留空
     stats:{myH:0,myHR:0,myK:0,myBB:0,oppH:0,oppHR:0,oppK:0,oppBB:0}};
@@ -803,6 +803,11 @@ function reliefOutingLimit(pitcher){
 }
 function reliefOutingDone(pitcher){
   return !!pitcher&&pitcher.type!=='SP'&&gs.outs>=3&&pitcher.faced>=reliefOutingLimit(pitcher);
+}
+function pitcherDone(pitcher,plan){
+  if(pitcher.type!=='SP')return pitcher.stamina<=15||reliefOutingDone(pitcher);
+  const p=PITCH_PLANS[plan]||PITCH_PLANS.normal;
+  return pitcher.stamina<=p.pull||(gs.inning>=p.late&&pitcher.stamina<p.lateAt)||gs.inning>=p.last;
 }
 function pitcherStaminaFactor(pitcher){
   const endurance=Number(pitcher?.endurance)||75;
@@ -1337,7 +1342,7 @@ function simNext(action='auto'){
   if(isTop)gs.myBatterIdx++;else gs.oppBatterIdx++;
   const pitArr=isTop?gs.oppPitchers:gs.myPitchers;
   const pitIdxKey=isTop?'oppPitIdx':'myPitIdx';
-  if(pitcher.stamina<=15||(pitcher.type==='SP'&&gs.inning>=7&&pitcher.stamina<35)||(pitcher.type==='SP'&&gs.inning>=9)||reliefOutingDone(pitcher)){
+  if(pitcherDone(pitcher,isTop?'normal':gs.pitchPlan)){
     if(gs[pitIdxKey]<pitArr.length-1){
       gs[pitIdxKey]++;
       const next=pitArr[gs[pitIdxKey]];

@@ -1977,3 +1977,10 @@ html[data-theme="dark"] .bt-weak small{color:#ff8694}
 .pull-card.is-large .pull-new{height:24px;padding:0 7px;font-size:14px;margin-right:auto}
 /* 守備圖：名字最多兩行，顯示完整 */
 .def-pos-tile .def-pos-name{white-space:normal;line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+/* 換先發的時機 */
+.pitch-plan{margin-bottom:12px;padding:10px 12px 12px;border-radius:12px;border:1px solid var(--hm-card-bd);background:var(--hm-card-bg)}
+.pitch-plan-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:14px;color:var(--color-text-primary)}
+.pitch-plan-head span{font-size:13px;color:var(--color-text-secondary)}
+.pitch-plan-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pitch-plan-seg button{min-height:44px;border-radius:9px;border:1px solid var(--hm-card-bd);background:transparent;color:var(--color-text-primary);font:700 14px 'Noto Sans TC',sans-serif;cursor:pointer}
+.pitch-plan-seg button[aria-pressed="true"]{background:#bdf469;border-color:#8fcf3f;color:#102217}

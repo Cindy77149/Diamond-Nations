@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=165">
 <title>Diamond Nations</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=Shippori+Antique+B1&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=210">
+<link rel="stylesheet" href="style.css?v=211">
 <script>(function(){try{var t=localStorage.getItem('dn_theme');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'light';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
@@ -346,9 +346,13 @@
       <div id="sp-bat-bench"></div>
     </div>
     <div class="sub-page" id="sp-pitch" style="padding:10px 14px">
+      <div class="pitch-plan">
+        <div class="pitch-plan-head"><b>換先發的時機</b><span id="pitch-plan-note"></span></div>
+        <div class="pitch-plan-seg" id="pitch-plan-seg" role="group" aria-label="換先發的時機"></div>
+      </div>
       <div class="pitcher-sub-tabs">
-        <button class="pitcher-sub-tab active" data-sub="rot" type="button" onclick="switchPitcherTab('rot')">先發</button>
-        <button class="pitcher-sub-tab" data-sub="bull" type="button" onclick="switchPitcherTab('bull')">牛棚</button>
+        <button class="pitcher-sub-tab active" data-sub="rot" type="button" onclick="switchPitcherTab('rot')">先發 <span id="rot-avg"></span></button>
+        <button class="pitcher-sub-tab" data-sub="bull" type="button" onclick="switchPitcherTab('bull')">牛棚 <span id="bull-avg"></span></button>
       </div>
       <div class="pitcher-sub-page show" id="sp-pitch-rot"></div>
       <div class="pitcher-sub-page" id="sp-pitch-bull">
@@ -702,7 +706,7 @@
 </div><!-- /.phone-device -->
 </div><!-- /.device-stage -->
   <script src="data-loader.js?v=179"></script>
-<script src="bootstrap.js?v=210"></script>
+<script src="bootstrap.js?v=211"></script>
 <script>
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
