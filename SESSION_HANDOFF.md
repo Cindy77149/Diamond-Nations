@@ -1,6 +1,6 @@
 # Diamond Nations session handoff
 
-更新日期：2026-12-27（v217）
+更新日期：2026-12-27（v218）
 
 ## 接手時先做
 
@@ -78,6 +78,7 @@
 | v215 | #52 | 「換下誰？」的候補改顯示守備位置，不再顯示 B1–B7 |
 | v216 | #53 | 球探卡、派遣視窗加人像（`icons/scouts/`，使用者提供的半身圖）；搜尋結果顯示球員人像 |
 | v217 | #54 | 球探改為虛構人物（陳思妤、Roberto Silva、Marcus Delacroix）並換新人像；六種教練改用職務圖（`icons/coaches/`，同類型共用）；七位體能訓練師改為虛構人物，配合女性人像 |
+| v218 | #55 | 教練必須是現實中的真人（使用者要求）：體能訓練師恢復原名，查無此人的三位換成 José Vázquez、Andrea Hayden、Perry Hill；30 位教練每人一張不同的臉 |
 
 ## 修改時要注意
 
@@ -105,7 +106,7 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 node build.mjs
 ```
 
-2026-12-27（v217）結果：Node 171 項、Python 18 項通過，建置成功。
+2026-12-27（v218）結果：Node 171 項、Python 18 項通過，建置成功。
 
 ---
 

@@ -1850,10 +1850,24 @@ let deferredInstallPrompt=null;
 /* ═══ COACH ═══ */
 // 比對教練中英文名是否相同（忽略重音符號與大小寫），相同就不重複顯示
 function plainName(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();}
-// 半身圖：球探一人一張，教練同類型共用一張；小尺寸由 CSS 放大到臉部
+// 半身圖：小尺寸由 CSS 放大到臉部
 function portraitHTML(path){return `<i class="cc-face" style="background-image:url(icons/${path}.webp)"></i>`;}
 function scoutFaceHTML(scout){return portraitHTML('scouts/'+scout.id);}
-function coachFaceHTML(coach){return portraitHTML('coaches/'+coach.type);}
+// 每位教練一張不同的臉：有半身圖的用半身圖，其他從國家隊插圖裁臉（數字是 384×480 原圖裡 200×200 裁切框的左上角）
+const COACH_ART={mgr3:'mgr',bat3:'bat',pit1:'pit',def3:'def',fit2:'fit',psy2:'psy'};
+const COACH_FACES={
+  mgr1:['jp_infielder_c',101,65],mgr2:['us_infielder',112,65],tw_mgr1:['tw_pitcher',134,57],
+  bat1:['us_batter',108,61],bat2:['us_outfielder',133,60],tw_bat1:['tw_batter',114,61],tw_bat2:['tw_batter_c',113,60],
+  pit2:['us_pitcher',134,58],pit3:['us_outfielder_c',91,61],tw_pit1:['tw_pitcher_c',125,58],tw_pit2:['tw_pitcher_b',112,54],
+  def1:['us_pitcher_c',95,61],def2:['us_infielder_c',117,66],tw_def1:['tw_infielder_c',44,97],tw_def2:['tw_catcher_b',90,78],tw_def3:['tw_outfielder',62,57],
+  fit3:['us_outfielder_b',78,65],tw_fit1:['tw_infielder_b',80,57],tw_fit2:['tw_outfielder_b',80,70],tw_fit3:['tw_outfielder_c',93,88],tw_fit4:['tw_infielder',117,67],
+  psy1:['us_infielder_b',132,58],psy3:['us_pitcher_b',107,55]};
+function coachFaceHTML(coach){
+  if(COACH_ART[coach.id])return portraitHTML('coaches/'+COACH_ART[coach.id]);
+  const [art,x,y]=COACH_FACES[coach.id]||[];
+  if(!art)return `<i class="cc-face crop" style="background-image:url(icons/coaches/vest.webp);background-size:cover"></i>`;
+  return `<i class="cc-face crop" style="background-image:url(icons/players/${art}.webp);background-position:${(x/1.84).toFixed(1)}% ${(y/2.8).toFixed(1)}%"></i>`;
+}
 function renderCoach(){
   const br=document.getElementById('coach-bonus-row');br.innerHTML='';
   const colorMap={bat:'#d4a017',pit:'#5a7aee',def:'#4adb6a',fit:'#e8804a',psy:'#cc88ff',mgr:'#e05a2a'};
