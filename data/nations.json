@@ -3,7 +3,7 @@
     "id": "tw", "flag": "🇹🇼", "name": "台灣", "desc": "CPBL 精英 · 旅外好手",
     "bonus": "台灣球員 OVR +5%", "color": "#4adb6a",
     "wbcHistory": [
-      {"year": 2006, "str": 74}, {"year": 2013, "str": 76}, {"year": 2017, "str": 72},
+      {"year": 2006, "str": 74}, {"year": 2009, "str": 70}, {"year": 2013, "str": 76}, {"year": 2017, "str": 72},
       {"year": 2023, "str": 79}, {"year": 2026, "str": 81}
     ],
     "starters": [

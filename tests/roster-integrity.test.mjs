@@ -1742,6 +1742,17 @@ test('season prizes pay once and leaving mid-game counts as a 0:9 loss',()=>{
   `);
 });
 
+test('Taiwan 2009 is a journey opponent that fields its own cards',()=>{
+  matchCase(`
+    myNation='jp';
+    const tw=journeyOpponents().find(t=>t.name==='台灣 2009');
+    assert.ok(tw);
+    startGame(tw);
+    assert.equal(gs.oppBatters.length,9);
+    for(const p of [...gs.oppBatters,...gs.oppPitchers])assert.ok(ALL_PLAYERS.some(c=>c.name===p.name&&c.year===2009&&c.nat==='🇹🇼'),p.name);
+  `);
+});
+
 test('the journey suggests the strongest beatable team that is still open',()=>{
   matchCase(`
     journeyProgress={};
