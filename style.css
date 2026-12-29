@@ -694,7 +694,7 @@ html[data-theme="dark"] .ftab.active{border-color:#bdf469;background:#203d42;col
 .cc-ovr-num{font-family:'Bebas Neue',cursive;font-size:18px;line-height:.92;flex-shrink:0;letter-spacing:.01em}
 .cc-sub-row{display:flex;align-items:center;justify-content:space-between;gap:3px;margin-top:1px}
 .collection-card-meta{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#6a6258;line-height:1.15;flex-shrink:0;max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cc-en-last{letter-spacing:-.03em;font-size:12px;font-weight:600;color:#8a8278;line-height:1.15;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc-en-last{letter-spacing:-.03em;font-size:12px;font-weight:600;color:#8a8278;line-height:1.35;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ── 開包／結果卡（Version B 破框風） ── */
 .rc{width:calc(33.3% - 5px);max-width:90px;aspect-ratio:3/4.35;border-radius:11px;overflow:hidden;display:flex;flex-direction:column;animation:cardIn .35s ease both;position:relative;cursor:pointer;background:#ffffff}
 .rc-body{flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:center;overflow:visible;padding:15px 2px 0;background:var(--card-stage,#0c1b2e);position:relative}

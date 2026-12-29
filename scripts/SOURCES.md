@@ -28,6 +28,13 @@ Vercel 建置前的 Node 測試會比對工作簿、設定檔、產生程式與�
 背號 99 參考工作簿內 2009、2026 年紀錄及 [MLB 道奇隊背號資料](https://www.mlb.com/news/best-dodgers-players-by-uniform-number)。
 [該屆賽前報導](https://www.koreatimes.co.kr/sports/20130102/new-year-can-excite-sports-fans)記載他缺席 2013 WBC。
 
+## 2026 客隊名單與 2009 台灣隊
+
+`data/eras.json` 2026 的 `guests` 是 WBC 2026 模式 12 支客隊的真實名單（各 9 名打者、6 名投手，皆有實際出賽），
+2009 台灣隊 28 人則在工作簿 Sheet1。兩者於 2026-12-29 取自 MLB statsapi 的名單與單場紀錄，並與維基百科
+[2026](https://en.wikipedia.org/wiki/2026_World_Baseball_Classic_rosters)、[2009](https://en.wikipedia.org/wiki/2009_World_Baseball_Classic_rosters) 名單核對。
+客隊強度仍由 `game/match.js` 的 `guests` 設定。2009 新增列的評分只取新列結果，舊列未重算。
+
 ## MLB World Baseball Classic
 
 - 名單頁：`https://www.mlb.com/world-baseball-classic/roster/{team_slug}?season={year}`

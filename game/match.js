@@ -665,7 +665,7 @@ function startGame(opp){
       player,boost,
       slotIndex:i,
     }))
-    :Array.from({length:9},(_,i)=>buildBatterProfile({name:`${opp.name} ${i+1}番`,pos:'',ovr:oppBatOvr,slotIndex:i}));
+    :Array.from({length:9},(_,i)=>buildBatterProfile({name:opp.roster?.batters[i][0]||`${opp.name} ${i+1}番`,pos:opp.roster?.batters[i][1]||'',ovr:oppBatOvr,slotIndex:i}));
   const oppBenchProfiles=oppRoster.bench.map((player,i)=>buildBatterProfile({
     name:player.name,
     pos:player.pos||'',
@@ -685,6 +685,10 @@ function startGame(opp){
       ovr:clampRating((player.ovr+boost)*.72+oppPitOvr*.28-(i===1?1:0)+(i===2?-1:0)),
       type:i===0?'SP':hasPos(player,'CP')?'CP':(hasPos(player,'RP')?'RP':'LR'),
       player,boost,
+    }))
+    :opp.roster?opp.roster.pitchers.map((name,i,all)=>buildPitcherProfile({
+      name,type:i===0?'SP':i===all.length-1?'CP':'RP',
+      ovr:Math.round(oppPitOvr*(i===0?1:i===all.length-1?.98:.97)),
     }))
     :[
       buildPitcherProfile({name:opp.name+' 先發',ovr:oppPitOvr,type:'SP'}),
@@ -2005,7 +2009,7 @@ const WBC2026=(()=>{
     const opponent=WBC_ERAS.find(e=>e.year===2026)?.teams.find(t=>t.flag===n.flag);
     teams[n.id]={...opponent,name:n.name,flag:n.flag,str:opponent?.str??78,era:2026};
   }
-  for(const [id,[name,flag,str]] of Object.entries(guests))teams[id]={name,flag,str,era:2026,guest:true};
+  for(const [id,[name,flag,str]] of Object.entries(guests))teams[id]={name,flag,str,era:2026,roster:WBC_ERAS.find(e=>e.year===2026)?.guests?.[id]};
   const letters=Object.keys(pools);
   const poolOf=id=>letters.find(k=>pools[k].includes(id));
   const fixtures={
@@ -2216,7 +2220,7 @@ const WBC2026=(()=>{
     const intro=v.next?`
       <div class="wc-meta">${v.next.stage?'單敗淘汰':own+' 組'} · ${nextLabel(v)} · ${v.next.b===myNation?'後攻':'先攻'}</div>
       <div class="wc-duel"><div>${flagIcon(teams[myNation].flag,{width:24})}<strong>${teams[myNation].name}</strong></div><b>VS</b><div>${flagIcon(teams[rival].flag,{width:24})}<strong>${teams[rival].name}</strong></div></div>
-      <div class="wc-record">${v.mine.length?`${wins} 勝 ${v.mine.length-wins} 敗 · `:''}對手戰力 ${getOpponentMatchPreviewRatings({...teams[rival],_boost:boost()}).overall}${teams[rival].guest?' · 模擬陣容':''}</div>
+      <div class="wc-record">${v.mine.length?`${wins} 勝 ${v.mine.length-wins} 敗 · `:''}對手戰力 ${getOpponentMatchPreviewRatings({...teams[rival],_boost:boost()}).overall}</div>
       <button type="button" class="wc-play" onclick="WBC2026.play()">${state?'開始'+nextLabel(v):'開始首戰'}</button>`:`
       <div class="wc-meta">本屆 ${wins} 勝 ${v.mine.length-wins} 敗</div>
       <div class="wc-finish">${name(myNation)} · ${v.finish}</div>
