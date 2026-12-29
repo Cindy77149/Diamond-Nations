@@ -40,7 +40,7 @@ const GameState={
   playerLooks:{},
 };
 // Proxy shortcuts for backward compatibility
-const APP_VERSION='v218'; // 顯示在設定頁；發版時和 sw.js 的版本號一起改
+const APP_VERSION='v219'; // 顯示在設定頁；發版時和 sw.js 的版本號一起改
 let gems,pity,myNation,myLegend,collection,lineup,battingOrder,bench,benchSlots,rotation,bullpen,bullpenSlots,ownedCoaches,equippedCoaches,coachLevels,matchCount,scoutCandidates,naturalizedPlayers,clearedDynasties,journeyProgress,playerLooks;
 let teamViewMode,teamSortMode,positionPenaltyEnabled;
 function syncFromState(){
@@ -516,6 +516,16 @@ const posStr=p=>posArr(p).join('/');
 const cleanName=n=>n.replace(/ \[\d{4} 傳奇\]/,'').replace(/ \[\d{4}\]/,'').replace(' [RETRO]','');
 // 卡牌顯示名稱：只顯示名字，年份另外顯示
 const cardLabel=p=>cleanName(p.name);
+// 列表第二行：英文名和名字相同時只顯示年份
+const nameKey=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+const playerSubLabel=p=>[p.year,nameKey(p.en)===nameKey(cardLabel(p))?'':p.en].filter(Boolean).join('・');
+// 卡片兩行名字：中文名配英文姓；外文名拆成姓和名，才不會被切掉
+function cardNameParts(p){
+  const name=cleanName(p.name);
+  const words=name.split(/\s+/);
+  if(/^[A-Za-z\u00c0-\u024f]/.test(name)&&words.length>1)return [words.slice(1).join(' '),words[0]];
+  return [name,p.en?String(p.en).trim().split(/\s+/).pop():''];
+}
 const PLAYER_CLEAN_NAME_MAP=new Map();
 ALL_PLAYERS.forEach(p=>{
   const cleaned=cleanName(p.name);

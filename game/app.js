@@ -1278,7 +1278,7 @@ function renderCollection({fromTop=false}={}){
     card.className=`collection-card rar-${p.rar||'c'}`+(isOwned?'':' unowned');
     card.style.cssText=`--card-bd:${rs.bd};--card-stage:${rs.stage};--card-accent:${rs.dk||rs.c};--card-pill-bg:${rs.pillBg||rs.bg};--card-pill-c:${rs.pillC||rs.c};border:2px solid ${rs.bd}`;
     const isXc=p.rar==='x';
-    const lastName=p.en?String(p.en).trim().split(/\s+/).slice(-1)[0]:'';
+    const [mainName,subName]=cardNameParts(p);
     card.innerHTML=`
       <div class="collection-card-body">
         <div class="cc-stage-top">
@@ -1290,12 +1290,12 @@ function renderCollection({fromTop=false}={}){
       </div>
       <div class="collection-card-foot">
         <div class="cc-name-row">
-          <div class="collection-card-name">${flagIcon(p.nat,{width:13})} ${cleanName(p.name)}</div>
+          <div class="collection-card-name${mainName.length>11?' long':''}">${mainName}</div>
           <span class="cc-ovr-num" style="color:${rs.dk||rs.c}">${p.ovr}</span>
         </div>
         <div class="cc-sub-row">
-          <span class="collection-card-meta"><span class="card-dot" style="background:${rs.bd}"></span>${posStr(p)}</span>
-          <span class="cc-en-last">${lastName}</span>
+          <span class="collection-card-meta">${flagIcon(p.nat,{width:13})} ${posStr(p)}</span>
+          <span class="cc-en-last">${subName}</span>
         </div>
       </div>`;
     card.onclick=()=>showDetail(p,null,breakable.has(p)?'tab-growth':'tab-base');
@@ -1555,7 +1555,7 @@ function buildCardElement(card,large=false){
   const boxShadow=isH?`0 0 ${large?26:12}px rgba(212,160,23,.52)`:isL?`0 0 ${large?22:10}px rgba(138,80,216,.46)`:isX?`0 0 ${large?18:8}px rgba(168,100,45,.36)`:`0 8px 20px rgba(0,0,0,.22)`;
   ce.style.cssText=`--card-bd:${rs.bd};--card-stage:${rs.stage};--card-accent:${rs.dk||rs.c};--card-pill-bg:${rs.pillBg||rs.bg};--card-pill-c:${rs.pillC||rs.c};border:${large?2:1.5}px solid ${rs.bd};box-shadow:${boxShadow}`;
   const dn=cleanName(card.name);
-  const lastName=card.en?String(card.en).trim().split(/\s+/).slice(-1)[0]:'';
+  const [mainName,subName]=cardNameParts(card);
   const fresh=card._isDup===false?'<span class="pull-new">新</span>':''; // 第一次拿到的球員
   const ovr=`<span class="pull-card-ovr" style="color:${rs.dk||rs.c}">${card.ovr}</span>`;
   ce.innerHTML=`
@@ -1568,10 +1568,10 @@ function buildCardElement(card,large=false){
       ${buildPlayerPortraitHTML(card,{className:large?'pull-fig-lg':'pull-fig-sm',compact:!large})}
     </div>
     <div class="pull-card-foot">
-      ${large?`<div class="pull-card-r1"><div class="pull-card-name">${flagIcon(card.nat,{width:15})} ${dn}</div>${ovr}</div>`:`<div class="pull-card-name${/[^\s\u4e00-\u9fff-]{10}/.test(dn)?' long':''}">${dn}</div>`}
+      ${large?`<div class="pull-card-r1"><div class="pull-card-name">${mainName}</div>${ovr}</div>`:`<div class="pull-card-name${/[^\s\u4e00-\u9fff-]{10}/.test(dn)?' long':''}">${dn}</div>`}
       <div class="pull-card-r2">
-        <span class="pull-card-pos">${large?`<span class="card-dot" style="background:${rs.bd}"></span>${posStr(card)}`:posArr(card)[0]+(card.year?" '"+String(card.year).slice(-2):'')}</span>
-        ${large?`<span class="pull-card-en">${lastName}</span>`:ovr}
+        <span class="pull-card-pos">${large?`${flagIcon(card.nat,{width:15})} ${posStr(card)}`:posArr(card)[0]+(card.year?" '"+String(card.year).slice(-2):'')}</span>
+        ${large?`<span class="pull-card-en">${subName}</span>`:ovr}
       </div>
     </div>`;
   ce.onclick=()=>{closePullAnim();showDetail(card);};
@@ -1849,7 +1849,6 @@ function equipRevealedCoach(id){
 let deferredInstallPrompt=null;
 /* ═══ COACH ═══ */
 // 比對教練中英文名是否相同（忽略重音符號與大小寫），相同就不重複顯示
-function plainName(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();}
 // 半身圖：小尺寸由 CSS 放大到臉部
 function portraitHTML(path){return `<i class="cc-face" style="background-image:url(icons/${path}.webp)"></i>`;}
 function scoutFaceHTML(scout){return portraitHTML('scouts/'+scout.id);}
@@ -1907,7 +1906,7 @@ function renderCoach(){
             <div class="cc-name">${c.name}</div>
             <div class="cc-badge" style="background:${rs.bgC};border:1px solid ${rs.bd};color:${rs.c}">${isOwned?(rs.lbl||''):'未持有'}</div>
           </div>
-          <div class="cc-role">${plainName(c.en)===plainName(c.name)?'':c.en+' · '}${ct.label}</div>
+          <div class="cc-role">${nameKey(c.en)===nameKey(c.name)?'':c.en+' · '}${ct.label}</div>
         </div>
         <div class="cc-lv-wrap">
           <div class="cc-lv">Lv.${coach.level}</div>
@@ -1916,7 +1915,7 @@ function renderCoach(){
       </div>
       <div class="coach-stats">
         <div class="cs-row"><span class="cs-lbl">能力</span><div class="cs-bar"><div class="cs-fill" style="background:${ct.color};width:${c.ovr}%"></div></div><span class="cs-val">${c.ovr}</span></div>
-        <div class="cs-row"><span class="cs-lbl">加成效果</span><div style="flex:1;font-size:13px;font-weight:700;color:${ct.color}">${coach.bonusLabel}</div></div>
+        <div class="cs-row"><span class="cs-lbl">加成效果</span><div class="cs-bonus">${coach.bonusLabel}</div></div>
       </div>
       ${isOwned?`<div class="coach-btns">
         ${isEquipped?`<button class="cb unequip" data-id="${c.id}">卸下教練</button>`:`<button class="cb equip" data-id="${c.id}">裝備教練</button>`}
@@ -2732,7 +2731,7 @@ function openDetailGrowthTab(){
 function buildLookPreviewCardHTML(p){
   const rs=RAR[p.rar]||RAR.c;
   const isXc=p.rar==='x';
-  const lastName=p.en?String(p.en).trim().split(/\s+/).slice(-1)[0]:'';
+  const [mainName,subName]=cardNameParts(p);
   return `<div class="collection-card look-preview-card rar-${p.rar||'c'}" style="--card-bd:${rs.bd};--card-stage:${rs.stage};--card-accent:${rs.dk||rs.c};--card-pill-bg:${rs.pillBg||rs.bg};--card-pill-c:${rs.pillC||rs.c};border:2px solid ${rs.bd}">
     <div class="collection-card-body">
       <div class="cc-stage-top">
@@ -2743,12 +2742,12 @@ function buildLookPreviewCardHTML(p){
     </div>
     <div class="collection-card-foot">
       <div class="cc-name-row">
-        <div class="collection-card-name">${flagIcon(p.nat,{width:13})} ${cleanName(p.name)}</div>
+        <div class="collection-card-name${mainName.length>11?' long':''}">${mainName}</div>
         <span class="cc-ovr-num" style="color:${rs.dk||rs.c}">${p.ovr}</span>
       </div>
       <div class="cc-sub-row">
-        <span class="collection-card-meta"><span class="card-dot" style="background:${rs.bd}"></span>${posStr(p)}</span>
-        <span class="cc-en-last">${lastName}</span>
+        <span class="collection-card-meta">${flagIcon(p.nat,{width:13})} ${posStr(p)}</span>
+        <span class="cc-en-last">${subName}</span>
       </div>
     </div>
   </div>`;

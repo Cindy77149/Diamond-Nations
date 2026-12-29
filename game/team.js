@@ -329,7 +329,7 @@ function mkSlot(leftLbl,p,type,idx){
     const penalty=getPositionPenalty(p,effectiveType,actualIdx);
     slot.style.border=`1.5px solid ${rs.bd}`;
     slot.style.borderLeft=`4px solid ${rs.bd}`;
-    body.innerHTML=`${getPoseSVG(p,20)}<div class="sl-inf" style="cursor:pointer"><div class="sl-name-wrap"><div class="sl-nm">${flagIcon(p.nat,{width:15})} ${cardLabel(p)}</div><span class="sl-poschip">${posStr(p)}</span></div><div class="sl-sb">${p.en}${p.year?'・'+p.year:''}${penalty>0?` · 錯位 -${penalty}`:''}</div></div><span class="sl-ovr" style="--ovr-d:${p.rar==='x'?'#e6a566':rs.c};--ovr-l:${rs.dk}">${effOvr}</span><span class="sl-rar" style="background:${rs.bg};color:${rs.c};border:1px solid ${rs.bd}">${rs.lbl}</span><span class="sl-rm">✕</span>`;
+    body.innerHTML=`${getPoseSVG(p,20)}<div class="sl-inf" style="cursor:pointer"><div class="sl-nm">${flagIcon(p.nat,{width:15})} ${cardLabel(p)}</div><div class="sl-sub"><span class="sl-poschip">${posStr(p)}</span><span class="sl-sb">${penalty>0?`錯位 -${penalty}・`:''}${playerSubLabel(p)}</span></div></div><span class="sl-ovr" style="--ovr-d:${p.rar==='x'?'#e6a566':rs.c};--ovr-l:${rs.dk}">${effOvr}</span><span class="sl-rar" style="background:${rs.bg};color:${rs.c};border:1px solid ${rs.bd}">${rs.lbl}</span><button type="button" class="sl-rm" aria-label="移除 ${cardLabel(p)}">✕</button>`;
     body.querySelector('.sl-inf').onclick=(e)=>{e.stopPropagation();showDetail(p,buildTeamDetailContext(detailType,actualIdx));};
     body.querySelector('.sl-rm').onclick=(e)=>{
       e.stopPropagation();
@@ -572,7 +572,7 @@ function renderPlayerList(){
           <div class="pick-row-name">${flagIcon(p.nat,{width:15})} ${cardLabel(p)}</div>
           <span class="pick-row-poschip">${posStr(p)}</span>
         </div>
-        <div class="pick-row-sub">${p.en}${p.year?'・'+p.year:''}</div>
+        <div class="pick-row-sub">${playerSubLabel(p)}</div>
       </div>
       <span class="pick-row-ovr" style="color:${rs.dk||rs.c}">${p.ovr}</span>
       <span class="pick-row-rar" style="background:${rs.pillBg||rs.bg};color:${rs.pillC||rs.c};border:1px solid ${rs.bd}">${isX?'RETRO':rs.lbl}</span>

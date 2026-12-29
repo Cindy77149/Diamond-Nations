@@ -2216,3 +2216,20 @@ test('the swap preview shows what changes for the whole team',()=>{
     pickMode=null;assert.equal(swapPreviewHTML(star),'');
   `);
 });
+
+test('foreign names split into surname and first name on cards',()=>{
+  game()(`
+    const parts=name=>JSON.stringify(cardNameParts(ALL_PLAYERS.find(p=>cleanName(p.name)===name)));
+    assert.equal(parts('Derek Jeter'),'["Jeter","Derek"]');
+    assert.equal(parts('Ronald Acuña Jr.'),'["Acuña Jr.","Ronald"]');
+    assert.equal(parts('王建民'),'["王建民","Wang"]');
+    const jeter=ALL_PLAYERS.find(p=>cleanName(p.name)==='Derek Jeter');
+    assert.equal(playerSubLabel(jeter),String(jeter.year));
+  `);
+});
+
+test('era data carries no unused hand-written rosters',()=>{
+  for(const era of data('eras').eras)for(const team of era.teams){
+    assert.ok(!team.batters&&!team.pitchers&&!team.desc,team.name);
+  }
+});
