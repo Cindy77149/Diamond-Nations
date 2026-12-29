@@ -9,12 +9,12 @@
     'players-data.js?v=90',
     'nations-data.js?v=90',
     'game/appearance.js?v=173',
-    'game/core.js?v=221',
+    'game/core.js?v=222',
     'game/api.js?v=187',
     'game/home.js?v=212',
-    'game/team.js?v=219',
+    'game/team.js?v=222',
     'game/gacha.js?v=90',
-    'game/app.js?v=221',
+    'game/app.js?v=222',
     'game/match.js?v=220',
   ];
 
