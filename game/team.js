@@ -303,6 +303,12 @@ function isInTeam(p){
     slots.some(card=>card&&getPlayerKey(card)===getPlayerKey(p)));
 }
 
+// 英文名的名字部分另外包起來，小手機只顯示姓，和球員卡一致
+function slotSubHTML(p){
+  const label=playerSubLabel(p),cut=label.lastIndexOf(' '),dot=label.indexOf('・');
+  if(dot<0||cut<dot)return label;
+  return label.slice(0,dot+1)+'<span class="sl-gn">'+label.slice(dot+1,cut+1)+'</span>'+label.slice(cut+1);
+}
 function mkSlot(leftLbl,p,type,idx){
   const actualIdx=type==='bat'?battingOrder[idx]:idx;
   const detailType=type==='bat'?'lineup':type;
@@ -329,7 +335,7 @@ function mkSlot(leftLbl,p,type,idx){
     const penalty=getPositionPenalty(p,effectiveType,actualIdx);
     slot.style.border=`1.5px solid ${rs.bd}`;
     slot.style.borderLeft=`4px solid ${rs.bd}`;
-    body.innerHTML=`${getPoseSVG(p,20)}<div class="sl-inf" style="cursor:pointer"><div class="sl-nm">${flagIcon(p.nat,{width:15})} ${cardLabel(p)}</div><div class="sl-sub"><span class="sl-poschip">${posStr(p)}</span><span class="sl-sb">${penalty>0?`錯位 -${penalty}・`:''}${playerSubLabel(p)}</span></div></div><span class="sl-ovr" style="--ovr-d:${p.rar==='x'?'#e6a566':rs.c};--ovr-l:${rs.dk}">${effOvr}</span><span class="sl-rar" style="background:${rs.bg};color:${rs.c};border:1px solid ${rs.bd}">${rs.lbl}</span><button type="button" class="sl-rm" aria-label="移除 ${cardLabel(p)}">✕</button>`;
+    body.innerHTML=`${getPoseSVG(p,20)}<div class="sl-inf" style="cursor:pointer"><div class="sl-nm">${flagIcon(p.nat,{width:15})} ${cardLabel(p)}</div><div class="sl-sub"><span class="sl-poschip">${posStr(p)}</span><span class="sl-sb">${penalty>0?`錯位 -${penalty}・`:''}${slotSubHTML(p)}</span></div></div><span class="sl-rt"><span class="sl-ovr" style="--ovr-d:${p.rar==='x'?'#e6a566':rs.c};--ovr-l:${rs.dk}">${effOvr}</span><span class="sl-rar" style="background:${rs.bg};color:${rs.c};border:1px solid ${rs.bd}">${rs.lbl}</span></span><button type="button" class="sl-rm" aria-label="移除 ${cardLabel(p)}">✕</button>`;
     body.querySelector('.sl-inf').onclick=(e)=>{e.stopPropagation();showDetail(p,buildTeamDetailContext(detailType,actualIdx));};
     body.querySelector('.sl-rm').onclick=(e)=>{
       e.stopPropagation();

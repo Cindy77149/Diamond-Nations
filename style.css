@@ -612,6 +612,7 @@ html[data-theme="dark"] .slot.selected,html[data-theme="dark"] .slot.drop-target
 }
 .sl-num.is-bat .sl-num-text{display:block;line-height:1;transform:translateY(0)}
 .sl-inf{flex:1;min-width:0}
+.sl-rt{display:contents}
 .sl-sub{display:flex;align-items:center;gap:6px;min-width:0;margin-top:3px}
 .sl-nm{font-size:14px;font-weight:700;color:var(--color-text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sl-poschip{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;min-height:18px;padding:2px 6px;border-radius:5px;background:var(--color-background-secondary);border:1px solid var(--color-border-tertiary);font-family:'Bebas Neue',cursive;font-size:12px;line-height:1;color:var(--hm-title-accent);transform:translateY(1px)}
@@ -767,7 +768,12 @@ html[data-theme="dark"] .ftab.active{border-color:#bdf469;background:#203d42;col
 .team-view-compact .sl-inf{display:flex;align-items:center;gap:6px}
 .team-view-compact .sl-sub{margin-top:0;flex-shrink:0}
 .team-view-compact .sl-sb{display:none}
-@media (max-width:380px){.sl-nm{font-size:13px;letter-spacing:-.02em}}
+@media (max-width:380px){
+  .sl-nm{font-size:13px;letter-spacing:-.02em;white-space:normal;line-height:1.3}
+  .sl-gn{display:none}
+  .sl-rt{display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0}
+  .team-view-compact .sl-rt{display:contents}
+}
 .team-view-compact .sl-ovr{font-size:14.5px}
 .team-view-compact .sl-rar{font-size:12px;padding:1px 3px}
 /* 舊 list 樣式保留相容 */
@@ -937,7 +943,7 @@ html[data-theme="dark"] .champ-tag{background:rgba(245,202,82,.16);color:#f5ca52
 #gr-line th,#gr-line td{text-align:center;padding:5px 0}
 #gr-line tr>:first-child{width:58px;max-width:none;text-align:left}
 #gr-line tr>:nth-last-child(-n+2){width:26px}
-@media (max-width:350px){#gr-line table,#gr-line tr:first-of-type th{font-size:11.5px}#gr-line tr>:first-child{width:48px}#gr-line tr>:nth-last-child(-n+2){width:20px}}
+@media (max-width:350px){#gr-line table,#gr-line tr:first-of-type th{font-size:12px}#gr-line tr>:first-child{width:50px}#gr-line tr>:nth-last-child(-n+2){width:20px}}
 #gr-line td:nth-last-child(2){color:#bdf469;font-weight:800}
 .gr-btns{position:sticky;bottom:0;z-index:2;padding:10px 0 calc(env(safe-area-inset-bottom,0px) + 14px);background:linear-gradient(180deg,transparent,#0a1222 10px);display:flex;gap:8px;width:100%;max-width:420px}
 .gr-btn{flex:1;padding:11px;border-radius:9px;border:1px solid #30476b;background:#1a2b4a;font-size:14px;font-weight:800;cursor:pointer;font-family:'Noto Sans TC',sans-serif;color:#dbe7fc}
@@ -1940,6 +1946,7 @@ html[data-theme="dark"] .album-names .r-h{color:#f5ca52}html[data-theme="dark"] 
 /* 排最強陣容與換人預覽 */
 .best-btn{flex-shrink:0;margin-left:auto;min-height:44px;padding:0 13px;border-radius:10px;border:1px solid #8ad43b;background:#bdf469;color:#102217;font:800 14px 'Noto Sans TC',sans-serif;cursor:pointer}
 .team-header{gap:10px}
+@media (max-width:350px){.team-header{gap:7px;padding-inline:12px}.team-header-stats{gap:9px}.th-val{font-size:21px}.team-header .best-btn{padding-inline:9px}.team-header-summary{padding-inline:7px}}
 #best-overlay .confirm-box{max-width:350px;max-height:86%;display:flex;flex-direction:column;padding:20px 16px 16px}
 #best-overlay .confirm-title{font-size:18px;margin-bottom:2px}
 .bt-sub{font-size:13px;color:var(--color-text-secondary);margin-bottom:12px}
