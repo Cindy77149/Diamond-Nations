@@ -476,7 +476,7 @@
         `<polygon points="25,21.5 27.6,27.6 34,28.3 29,32.6 30.4,39 25,35.6 19.6,39 21,32.6 16,28.3 22.4,27.6" fill="#bdf469"/>` +
         `</g></svg>`;
     }
-    if (packId === 'wbc') {
+    if (packId === 'wbc' || packId === 'limit') {
       return `<svg class="pack-cover-svg" viewBox="0 0 180 86" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">` +
         `<defs><linearGradient id="pbg${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#11224a"/><stop offset="52%" stop-color="#1e3568"/><stop offset="100%" stop-color="#7c162b"/></linearGradient>` +
         `<linearGradient id="pfl${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1f3b78"/><stop offset="100%" stop-color="#0d1a38"/></linearGradient></defs>` +

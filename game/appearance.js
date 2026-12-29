@@ -255,18 +255,18 @@
   }
 
   const POSE_FALLBACK_ANCHORS = {
-    pose_pitcher: [0.568, 0.320, 0.140, 0.145, 0],
-    pose_batter: [0.585, 0.212, 0.155, 0.165, 0],
-    pose_catcher: [0.500, 0.460, 0.155, 0.135, 0],
-    pose_infielder: [0.578, 0.322, 0.145, 0.145, 0],
-    pose_outfielder: [0.495, 0.340, 0.145, 0.150, -8.0],
+    pose_pitcher: [0.625, 0.352, 0.215, 0.165, 2.0],
+    pose_batter: [0.525, 0.378, 0.205, 0.155, -4.0],
+    pose_catcher: [0.500, 0.358, 0.210, 0.155, 0.0],
+    pose_infielder: [0.595, 0.365, 0.215, 0.165, 2.0],
+    pose_outfielder: [0.495, 0.355, 0.200, 0.155, -7.0],
   };
   const POSE_CAP_TOPS = {
-    pose_pitcher: [0.505, 0.175],
-    pose_batter: [0.525, 0.068],
-    pose_catcher: [0.500, 0.340],
-    pose_infielder: [0.520, 0.170],
-    pose_outfielder: [0.440, 0.205],
+    pose_pitcher: [0.568, 0.165],
+    pose_batter: [0.455, 0.178],
+    pose_catcher: [0.496, 0.164],
+    pose_infielder: [0.545, 0.164],
+    pose_outfielder: [0.430, 0.210],
   };
 
   function r1(n) {

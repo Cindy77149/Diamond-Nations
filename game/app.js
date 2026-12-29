@@ -1852,20 +1852,18 @@ let deferredInstallPrompt=null;
 // 半身圖：小尺寸由 CSS 放大到臉部
 function portraitHTML(path){return `<i class="cc-face" style="background-image:url(icons/${path}.webp)"></i>`;}
 function scoutFaceHTML(scout){return portraitHTML('scouts/'+scout.id);}
-// 每位教練一張不同的臉：有半身圖的用半身圖，其他從國家隊插圖裁臉（數字是 384×480 原圖裡 200×200 裁切框的左上角）
-const COACH_ART={mgr3:'mgr',bat3:'bat',pit1:'pit',def3:'def',fit2:'fit',psy2:'psy'};
-const COACH_FACES={
-  mgr1:['jp_infielder_c',101,65],mgr2:['us_infielder',112,65],tw_mgr1:['tw_pitcher',134,57],
-  bat1:['us_batter_c',112,57],bat2:['us_outfielder',133,60],tw_bat1:['tw_batter',114,61],tw_bat2:['tw_batter_c',113,60],
-  pit2:['us_pitcher',134,58],pit3:['us_outfielder_c',91,61],tw_pit1:['tw_pitcher_c',125,58],tw_pit2:['tw_pitcher_b',112,54],
-  def1:['us_pitcher_c',95,61],def2:['us_infielder_c',117,66],tw_def1:['tw_infielder_c',44,97],tw_def2:['tw_catcher_b',90,78],tw_def3:['tw_outfielder',62,57],
-  fit3:['us_outfielder_b',78,65],tw_fit1:['tw_infielder_b',80,57],tw_fit2:['tw_outfielder_b',80,70],tw_fit3:['tw_outfielder_c',93,88],tw_fit4:['tw_infielder',117,67],
-  psy1:['us_infielder_b',132,58],psy3:['us_pitcher_b',107,55]};
+// 每位教練皆使用專屬半身肖像
+const COACH_ART={
+  mgr1:'mgr1',mgr2:'mgr2',mgr3:'mgr',tw_mgr1:'tw_mgr1',
+  bat1:'bat1',bat2:'bat2',bat3:'bat',tw_bat1:'tw_bat1',tw_bat2:'tw_bat2',
+  pit1:'pit',pit2:'pit2',pit3:'pit3',tw_pit1:'tw_pit1',tw_pit2:'tw_pit2',
+  def1:'def1',def2:'def2',def3:'def',tw_def1:'tw_def1',tw_def2:'tw_def2',tw_def3:'tw_def3',
+  fit1:'fit1',fit2:'fit',fit3:'fit3',tw_fit1:'tw_fit1',tw_fit2:'tw_fit2',tw_fit3:'tw_fit3',tw_fit4:'tw_fit4',
+  psy1:'psy1',psy2:'psy',psy3:'psy3',
+};
 function coachFaceHTML(coach){
   if(COACH_ART[coach.id])return portraitHTML('coaches/'+COACH_ART[coach.id]);
-  const [art,x,y]=COACH_FACES[coach.id]||[];
-  if(!art)return `<i class="cc-face crop" style="background-image:url(icons/coaches/vest.webp);background-size:cover"></i>`;
-  return `<i class="cc-face crop" style="background-image:url(icons/players/${art}.webp);background-position:${(x/1.84).toFixed(1)}% ${(y/2.8).toFixed(1)}%"></i>`;
+  return `<i class="cc-face crop" style="background-image:url(icons/coaches/vest.webp);background-size:cover"></i>`;
 }
 let coachBioOpen=null; // 展開介紹的教練；一次只開一位
 function renderCoach(){
@@ -1915,7 +1913,7 @@ function renderCoach(){
           <div class="cc-lv-lbl">/${c.maxLv}</div>
         </div>
       </div>
-      ${bioOpen?`<div class="cc-bio">${c.desc}<br>${c.story}</div>`:''}
+      ${bioOpen?`<div class="cc-bio"><p>${c.desc}</p><p>${c.story}</p></div>`:''}
       <div class="coach-stats">
         <div class="cs-row"><span class="cs-lbl">能力</span><div class="cs-bar"><div class="cs-fill" style="background:${ct.color};width:${c.ovr}%"></div></div><span class="cs-val">${c.ovr}</span></div>
         <div class="cs-row"><span class="cs-lbl">加成效果</span><div class="cs-bonus">${coach.bonusLabel}</div></div>
@@ -2924,15 +2922,15 @@ const MAX_SCOUTS=3;
 const SCOUT_DEFS=[
   {id:'s1',name:'陳思妤',en:'Scout Chen',lv:1,maxLv:5,icon:'scout',
    desc:'初級球探，擅長亞洲市場，CPBL出身。',
-   quality:'COMMON/RARE為主',rarWeights:{c:0.55,r:0.35,l:0.08,h:0.02},
+   quality:'COMMON / RARE 為主',rarWeights:{c:0.55,r:0.35,l:0.08,h:0.02},
    cost:200,upgCost:500,dispatchTime:3},
   {id:'s2',name:'Roberto Silva',en:'Scout Silva',lv:1,maxLv:5,icon:'scout',
    desc:'資深球探，拉丁美洲人脈豐富，曾在MLB任職。',
-   quality:'RARE為主',rarWeights:{c:0.30,r:0.48,l:0.17,h:0.05},
+   quality:'RARE 為主',rarWeights:{c:0.30,r:0.48,l:0.17,h:0.05},
    cost:500,upgCost:1200,dispatchTime:2},
   {id:'s3',name:'Marcus Delacroix',en:'Scout Delacroix',lv:1,maxLv:5,icon:'scout',
    desc:'精英球探，前MLB球探部門主任，找到頂尖球員的機率最高。',
-   quality:'LEGEND/HERO機率大增',rarWeights:{c:0.15,r:0.40,l:0.33,h:0.12},
+   quality:'LEGEND / HERO 機率大增',rarWeights:{c:0.15,r:0.40,l:0.33,h:0.12},
    cost:1000,upgCost:3000,dispatchTime:1},
 ];
 
@@ -3108,9 +3106,11 @@ function renderScoutList(){
           <div class="sc-name">${scout.name}</div>
           ${scout.en===scout.name?'':`<div class="sc-role">${scout.en}</div>`}
           <div class="sc-tags">
-            <span class="sc-tag time">免費 ${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘</span>
+            <div class="sc-tag-row">
+              <span class="sc-tag time">免費 ${scout.dispatchTime*SCOUT_MINUTE_PER_STEP} 分鐘</span>
+              <span class="sc-tag fast icon-label">快速 ${uiIcon('gem')} ${scout.cost}</span>
+            </div>
             <span class="sc-tag qual">${scout.quality}</span>
-            <span class="sc-tag fast icon-label">快速完成 ${uiIcon('gem')} ${scout.cost}</span>
           </div>
         </div>
         <div class="sc-lv"><div class="sc-lv-num">Lv.${scout.lv}</div><div class="sc-lv-lbl">/${scout.maxLv}</div></div>
