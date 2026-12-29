@@ -441,6 +441,9 @@ OVR_FLOOR: dict[str, int] = {
 # OVR ceiling for players whose WBC small sample inflated their rating above realistic level
 # Only activates when calc_ratings gives a higher score — never raises a low score
 OVR_CEILING: dict[str, int] = {
+    # ── 🇹🇼 台灣 ──────────────────────────────────────────────────────────────
+    "Wu-Hsiung Pan":        82,   # 2009 僅 6 打席・小樣本高估
+    "Sung-Wei Tseng":       82,   # 2009 僅 2 局・小樣本高估
     # ── 🇻🇪 委內瑞拉 ────────────────────────────────────────────────────────────
     "Henry Blanco":         78,   # 後備捕手・WBC 小樣本打出高 OPS 失真
     "Jose Lopez":           76,   # 平均水準 MLB 二壘手・WBC 樣本嚴重高估
@@ -636,6 +639,9 @@ def make_skills(d: dict, is_pitcher: bool) -> list[dict]:
 # Stories in Traditional Chinese, 1–3 sentences, factual only.
 
 STORY_OVERRIDES: dict = {
+    ("C.C. Lee",          2009): "當時效力克里夫蘭印地安人體系的右投，2009 WBC 擔任先發，僅投 0.1 局便退場。",
+    ("Kuo-Ching Kao",     2009): "統一獅右打一壘手，2009 WBC 代表台灣出賽 2 場、5 個打數。",
+    ("Wu-Hsiung Pan",     2009): "統一獅左打外野手，2009 WBC 出賽 2 場，4 打數敲出 2 支安打並選到 2 次保送。",
     # ══════════════════════════════════════════════════════════════════
     # 🇹🇼 台灣（2006 / 2013 / 2017 / 2023 / 2026 全面考據修訂）
     # ══════════════════════════════════════════════════════════════════

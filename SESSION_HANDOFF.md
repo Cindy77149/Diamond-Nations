@@ -1,6 +1,6 @@
 # Diamond Nations session handoff
 
-更新日期：2026-12-29（v219）
+更新日期：2026-12-29（v220）
 
 ## 接手時先做
 
@@ -13,7 +13,7 @@
 
 - 正式站：https://diamond-nations-cindy77149.vercel.app （純靜態，沒有 FastAPI）
 - 本機開發：`uvicorn main:app --reload`，開 `http://localhost:8000`
-- 資料：1,365 張球員卡、8 個國家、5 種卡包。更新方式見 `scripts/SOURCES.md`
+- 資料：1,393 張球員卡、8 個國家、5 種卡包。更新方式見 `scripts/SOURCES.md`
 - 存檔格式：v7，可讀 v6 與更舊的格式
 - 系統說明見 `GAME_ARCHITECTURE.md`
 
@@ -80,6 +80,7 @@
 | v217 | #54 | 球探改為虛構人物（陳思妤、Roberto Silva、Marcus Delacroix）並換新人像；六種教練改用職務圖（`icons/coaches/`，同類型共用）；七位體能訓練師改為虛構人物，配合女性人像 |
 | v218 | #55 | 教練必須是現實中的真人（使用者要求）：體能訓練師恢復原名，查無此人的三位換成 José Vázquez、Andrea Hayden、Perry Hill；30 位教練每人一張不同的臉 |
 | v219 | #56 | 全面檢查第一批：外國球員名字拆成姓、名兩行不再被切；組隊頁守位移到第二行、英文名不重複；移除鈕與首頁右上按鈕放大；教練加成文字改深色；刪除 eras.json 沒在用且有錯的歷屆名單；更正彭政閔、王建民教練介紹 |
+| v220 | #57 | WBC 2026 的 12 支客隊改用真實球員名單（強度不變）；新增 2009 台灣隊 28 張球員卡；補上 Yoendrys Gómez 背號 94 |
 
 ## 修改時要注意
 
@@ -109,6 +110,7 @@ node build.mjs
 
 2026-12-27（v218）結果：Node 171 項、Python 18 項通過，建置成功。
 2026-12-29（v219）結果：Node 173 項、Python 18 項通過，建置成功。
+2026-12-29（v220）結果：Node 175 項、Python 18 項通過，建置成功。
 
 ---
 
@@ -122,7 +124,7 @@ Diamond Nations 是 WBC 棒球卡牌 PWA：
 
 - 前端：原生 HTML、CSS、classic JavaScript。
 - 後端：FastAPI，提供遊戲資產、資料與存檔端點。
-- 資料：`data/*.json`，目前有 1,365 名球員、8 個國家、5 種卡包。
+- 資料：`data/*.json`，目前有 1,393 名球員、8 個國家、5 種卡包。
 - 啟動：`uvicorn main:app --reload`，由 `index.html` → `data-loader.js` → `bootstrap.js` 載入遊戲。
 - 前端主要模組位於 `game/`；抽卡邏輯已集中於 `game/gacha.js`。
 

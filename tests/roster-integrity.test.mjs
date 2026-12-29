@@ -764,7 +764,7 @@ test('WBC: closing is free, settling is idempotent and the next fixture survives
     selMatchMode='wbc';
     const before=gems;
     WBC2026.play();const first=gs.opp;
-    assert(first.guest);assert.equal(gs.oppBatters.length,9);assert(gs.oppPitchers[0].ovr>0);
+    assert(first.roster);assert(gs.oppBatters.every(p=>p.pos&&!/番/.test(p.name)));assert.equal(gs.oppPitchers.length,first.roster.pitchers.length);assert.equal(gs.oppBatters.length,9);assert(gs.oppPitchers[0].ovr>0);
     closeGame();assert.equal(gems,before);assert.equal(matchCount,0);
     assert(WBC2026.matches(first));WBC2026.play();
     gs.scores=[5,2];gs.defensiveOuts=[27,27];endGame();endGame();
@@ -1176,14 +1176,14 @@ test('the detail watermark is the player own jersey number and the look editor h
   const run=game();
   const r=run(`
     const peng=ALL_PLAYERS.find(p=>p.name==='彭政閔'&&p.year===2013);
-    const noNum=ALL_PLAYERS.find(p=>!p.jersey);
+    const noNum={...peng,jersey:undefined};
     ({peng:jerseyWatermark(peng),fallback:jerseyWatermark(noNum),year:String(noNum.year).slice(-2),
       numbered:ALL_PLAYERS.filter(p=>/^[0-9]{1,2}$/.test(p.jersey||'')).length,
       editor:typeof buildLookEditorHTML})
   `);
   assert.equal(r.peng,'23');
   assert.equal(r.fallback,r.year);
-  assert.ok(r.numbered>=1360);
+  assert.equal(r.numbered,data('players').length);
 });
 
 test('team header ratings include the same combo bonus as the match',()=>{
@@ -1940,7 +1940,7 @@ test('album: each team tier pays once and counts unique cards only',()=>{
     rewardState().album=[];
     const cards=ALL_PLAYERS.filter(p=>p.nat==='🇯🇵'&&p.year===2009).slice(0,11);
     const base=collection.slice(),find=()=>albumTeams().find(t=>t.id==='🇯🇵|2009');
-    assert.equal(albumTeams().length,47);
+    assert.equal(albumTeams().length,48);
     collection=base.concat(cards.slice(0,4),cards.slice(0,4));assert.equal(find().have,4);assert.equal(find().gems,0);
     let before=gems;claimAlbum('🇯🇵|2009');claimAlbum('bad');assert.equal(gems,before);
     collection=base.concat(cards.slice(0,5));assert.equal(find().gems,50);
@@ -2232,4 +2232,21 @@ test('era data carries no unused hand-written rosters',()=>{
   for(const era of data('eras').eras)for(const team of era.teams){
     assert.ok(!team.batters&&!team.pitchers&&!team.desc,team.name);
   }
+});
+
+test('every WBC guest team has a full real lineup',()=>{
+  const {guests}=data('eras').eras.at(-1);
+  assert.equal(Object.keys(guests).length,12);
+  for(const [id,{batters,pitchers}] of Object.entries(guests)){
+    assert.deepEqual(batters.map(b=>b[1]).sort(),['1B','2B','3B','C','CF','DH','LF','RF','SS'],id);
+    assert.equal(pitchers.length,6,id);
+    const names=[...batters.map(b=>b[0]),...pitchers];
+    assert.equal(new Set(names).size,15,id);
+  }
+});
+
+test('Taiwan 2009 roster is in the catalog',()=>{
+  const cards=data('players').filter(p=>p.nat==='🇹🇼'&&p.year===2009);
+  assert.equal(cards.length,28);
+  assert(cards.every(p=>p.jersey&&p.ovr<=86));
 });
