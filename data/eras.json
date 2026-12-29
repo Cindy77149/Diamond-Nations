@@ -22,7 +22,8 @@
         {"flag": "🇩🇴", "name": "多明尼加 2009", "str": 85, "era": 2009, "mvp": "", "color": "#e05060"},
         {"flag": "🇺🇸", "name": "美國 2009", "str": 83, "era": 2009, "mvp": "", "color": "#7aaaff"},
         {"flag": "🇨🇺", "name": "古巴 2009", "str": 82, "era": 2009, "mvp": "", "color": "#4adb6a"},
-        {"flag": "🇵🇷", "name": "波多黎各 2009", "str": 78, "era": 2009, "mvp": "", "color": "#f0c030"}
+        {"flag": "🇵🇷", "name": "波多黎各 2009", "str": 78, "era": 2009, "mvp": "", "color": "#f0c030"},
+        {"flag": "🇹🇼", "name": "台灣 2009", "str": 70, "era": 2009, "mvp": "", "color": "#4adb6a"}
       ]
     },
     {

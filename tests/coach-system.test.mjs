@@ -134,3 +134,11 @@ test('every scout has their own portrait', () => {
     assert.ok(worker.includes(`./icons/scouts/${id}.webp`), `${id} portrait must be published`);
   }
 });
+
+test('coach texts avoid claims that go out of date', () => {
+  const { coaches } = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/coaches.json'), 'utf8'));
+  for (const c of coaches) {
+    assert.ok(c.desc && c.story, `${c.id} needs an introduction`);
+    assert.doesNotMatch(c.desc + c.story, /現任|背號/, c.id);
+  }
+});
