@@ -1856,7 +1856,7 @@ function scoutFaceHTML(scout){return portraitHTML('scouts/'+scout.id);}
 const COACH_ART={mgr3:'mgr',bat3:'bat',pit1:'pit',def3:'def',fit2:'fit',psy2:'psy'};
 const COACH_FACES={
   mgr1:['jp_infielder_c',101,65],mgr2:['us_infielder',112,65],tw_mgr1:['tw_pitcher',134,57],
-  bat1:['us_batter',108,61],bat2:['us_outfielder',133,60],tw_bat1:['tw_batter',114,61],tw_bat2:['tw_batter_c',113,60],
+  bat1:['us_batter_c',112,57],bat2:['us_outfielder',133,60],tw_bat1:['tw_batter',114,61],tw_bat2:['tw_batter_c',113,60],
   pit2:['us_pitcher',134,58],pit3:['us_outfielder_c',91,61],tw_pit1:['tw_pitcher_c',125,58],tw_pit2:['tw_pitcher_b',112,54],
   def1:['us_pitcher_c',95,61],def2:['us_infielder_c',117,66],tw_def1:['tw_infielder_c',44,97],tw_def2:['tw_catcher_b',90,78],tw_def3:['tw_outfielder',62,57],
   fit3:['us_outfielder_b',78,65],tw_fit1:['tw_infielder_b',80,57],tw_fit2:['tw_outfielder_b',80,70],tw_fit3:['tw_outfielder_c',93,88],tw_fit4:['tw_infielder',117,67],
