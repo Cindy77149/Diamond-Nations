@@ -1867,6 +1867,7 @@ function coachFaceHTML(coach){
   if(!art)return `<i class="cc-face crop" style="background-image:url(icons/coaches/vest.webp);background-size:cover"></i>`;
   return `<i class="cc-face crop" style="background-image:url(icons/players/${art}.webp);background-position:${(x/1.84).toFixed(1)}% ${(y/2.8).toFixed(1)}%"></i>`;
 }
+let coachBioOpen=null; // 展開介紹的教練；一次只開一位
 function renderCoach(){
   const br=document.getElementById('coach-bonus-row');br.innerHTML='';
   const colorMap={bat:'#d4a017',pit:'#5a7aee',def:'#4adb6a',fit:'#e8804a',psy:'#cc88ff',mgr:'#e05a2a'};
@@ -1895,24 +1896,26 @@ function renderCoach(){
   coaches.forEach(c=>{
     const isOwned=hasCoachOwned(c.id);
     const coach=getCoachViewModel(c);
+    const bioOpen=coachBioOpen===c.id;
     const isEquipped=equippedCoaches[c.type]===c.id;const rs=RAR[c.rarity]||RAR.r;
     const card=document.createElement('div');card.className='coach-card'+(isEquipped?' equipped':'')+(!isOwned?' locked':'');
     card.innerHTML=`
       <div class="coach-card-accent" style="background:${ct.color}"></div>
       <div class="coach-card-header">
         <div class="cc-av" style="background:${rs.bgC};border:1px solid ${rs.bd};color:${rs.c}">${coachFaceHTML(c)}</div>
-        <div class="cc-inf">
+        <button class="cc-inf" type="button" aria-expanded="${bioOpen}" aria-label="${c.name} 介紹">
           <div class="cc-topline">
             <div class="cc-name">${c.name}</div>
             <div class="cc-badge" style="background:${rs.bgC};border:1px solid ${rs.bd};color:${rs.c}">${isOwned?(rs.lbl||''):'未持有'}</div>
           </div>
-          <div class="cc-role">${nameKey(c.en)===nameKey(c.name)?'':c.en+' · '}${ct.label}</div>
-        </div>
+          <div class="cc-role">${nameKey(c.en)===nameKey(c.name)?'':c.en+' · '}${ct.label}<i class="cc-more${bioOpen?' on':''}"></i></div>
+        </button>
         <div class="cc-lv-wrap">
           <div class="cc-lv">Lv.${coach.level}</div>
           <div class="cc-lv-lbl">/${c.maxLv}</div>
         </div>
       </div>
+      ${bioOpen?`<div class="cc-bio">${c.desc}<br>${c.story}</div>`:''}
       <div class="coach-stats">
         <div class="cs-row"><span class="cs-lbl">能力</span><div class="cs-bar"><div class="cs-fill" style="background:${ct.color};width:${c.ovr}%"></div></div><span class="cs-val">${c.ovr}</span></div>
         <div class="cs-row"><span class="cs-lbl">加成效果</span><div class="cs-bonus">${coach.bonusLabel}</div></div>
@@ -1921,6 +1924,7 @@ function renderCoach(){
         ${isEquipped?`<button class="cb unequip" data-id="${c.id}">卸下教練</button>`:`<button class="cb equip" data-id="${c.id}">裝備教練</button>`}
         ${coach.level>=c.maxLv?'':`<button class="cb upgrade icon-label" data-id="${c.id}">升級 ${uiIcon('gem',{className:'currency-icon'})} 500</button>`}
       </div>`:''}`;
+    card.querySelector('.cc-inf').addEventListener('click',()=>{coachBioOpen=bioOpen?null:c.id;renderCoach();});
     card.querySelector('.cb.equip, .cb.unequip')?.addEventListener('click',()=>{
       if(isEquipped){delete equippedCoaches[c.type];}else equipCoach(c);
       renderCoach();autoSave();

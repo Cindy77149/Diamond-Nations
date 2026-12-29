@@ -1753,6 +1753,30 @@ test('Taiwan 2009 is a journey opponent that fields its own cards',()=>{
   `);
 });
 
+test('renamed cards are still found from old saves',()=>{
+  matchCase(`
+    for(const [old,year,name,id] of [
+      ['胡智為',2023,'胡智爲','2qd5-2qd8-胡智為-2023'],
+      ['藤川球児',2009,'藤川球兒','2qcv-2qd1-藤川球児-2009'],
+      ['鄭大鉉',2009,'鄭大炫','2qcw-2qd3-鄭大鉉-2009']]){
+      for(const ref of [{id,name:old,year},{name:old,year},old+'|'+year]){
+        const found=typeof ref==='string'?findPlayerCompat(old,year):findPlayerCompat(ref);
+        assert.equal(found?.name,name);assert.equal(found.year,year);assert.equal(found.id,id);
+      }
+    }
+  `);
+});
+
+test('one player keeps one spelling across editions',()=>{
+  const names=new Map(),spelling=new Map();
+  for(const p of JSON.parse(fs.readFileSync(new URL('../data/players.json',import.meta.url),'utf8'))){
+    const zh=p.name.replace(/ \[.*/,''),en=p.en.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replaceAll('-',' ');
+    for(const [map,key,value] of [[names,p.nat+en,zh],[spelling,p.nat+zh,p.en]]){
+      assert.equal(map.get(key)??value,value,`${p.year} ${p.name} ${p.en}`);map.set(key,value);
+    }
+  }
+});
+
 test('the journey suggests the strongest beatable team that is still open',()=>{
   matchCase(`
     journeyProgress={};

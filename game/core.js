@@ -40,7 +40,7 @@ const GameState={
   playerLooks:{},
 };
 // Proxy shortcuts for backward compatibility
-const APP_VERSION='v221'; // 顯示在設定頁；發版時和 sw.js 的版本號一起改
+const APP_VERSION='v222'; // 顯示在設定頁；發版時和 sw.js 的版本號一起改
 let gems,pity,myNation,myLegend,collection,lineup,battingOrder,bench,benchSlots,rotation,bullpen,bullpenSlots,ownedCoaches,equippedCoaches,coachLevels,matchCount,scoutCandidates,naturalizedPlayers,clearedDynasties,journeyProgress,playerLooks;
 let teamViewMode,teamSortMode,positionPenaltyEnabled;
 function syncFromState(){
@@ -531,12 +531,15 @@ ALL_PLAYERS.forEach(p=>{
   const cleaned=cleanName(p.name);
   if(!PLAYER_CLEAN_NAME_MAP.has(cleaned))PLAYER_CLEAN_NAME_MAP.set(cleaned,p);
 });
+// 統一寫法前的舊名字；較早的存檔只記名字和年份，靠這裡找回同一張卡
+const RENAMED_PLAYERS={'胡智為':'胡智爲','藤川球児':'藤川球兒','鄭大鉉':'鄭大炫'};
 // 向後相容：舊存檔名稱沒有年份標籤時，嘗試用 cleanName 或 name+year 匹配
 const findPlayerCompat=(identity,year)=>{
   const ref=identity&&typeof identity==='object'?identity:null;
   const id=ref?.id??(typeof identity==='string'?identity:null);
   if(id&&PLAYER_ID_MAP.has(id))return PLAYER_ID_MAP.get(id);
-  const name=ref?.name??(typeof identity==='string'?identity:null);
+  const oldName=ref?.name??(typeof identity==='string'?identity:null);
+  const name=RENAMED_PLAYERS[oldName]??oldName;
   const refYear=ref?.year??year;
   if(!name)return null;
   const direct=refYear!==undefined&&refYear!==null?PLAYER_MAP.get(name+'|'+refYear):PLAYER_NAME_MAP.get(name);

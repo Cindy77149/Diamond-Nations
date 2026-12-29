@@ -142,3 +142,16 @@ test('coach texts avoid claims that go out of date', () => {
     assert.doesNotMatch(c.desc + c.story, /現任|背號/, c.id);
   }
 });
+
+test('at the same level a rarer coach is always stronger, up to the level cap', () => {
+  const { coaches } = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/coaches.json'), 'utf8'));
+  const context = loadCoachLogic({ coaches });
+  const bonus = (c, level) => vm.runInContext(`getCoachBonusValue(COACH_MAP.get("${c.id}"),${level})`, context);
+  const rank = { r: 0, l: 1, h: 2 };
+  for (const a of coaches) for (const b of coaches) {
+    if (a.type !== b.type || rank[a.rarity] >= rank[b.rarity]) continue;
+    for (let lv = Math.max(a.lv, b.lv); lv <= 5; lv++) {
+      assert.ok(bonus(a, lv) < bonus(b, lv), `${a.id} vs ${b.id} at Lv.${lv}`);
+    }
+  }
+});
