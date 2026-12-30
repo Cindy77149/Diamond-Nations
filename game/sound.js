@@ -5,7 +5,7 @@
 (function(){
   const KEYS={sound:'dn_sound',vibrate:'dn_vibrate'};
   const enabled=key=>{try{return localStorage.getItem(KEYS[key])!=='off';}catch(e){return true;}};
-  let ac=null,master=null,noise=null,claps=null;
+  let ac=null,master=null,noise=null;
 
   // 手機要在使用者點擊時才准出聲，切到別的 App 再回來也要重新啟動
   function unlock(){
@@ -31,12 +31,11 @@
     return noise;
   }
   // 音量：attack 秒內到 peak，再用 length 秒收掉
-  function shape(ctx,out,at,attack,length,peak,hold=0){
+  function shape(ctx,out,at,attack,length,peak){
     const gain=ctx.createGain();
     gain.gain.setValueAtTime(.0001,at);
     gain.gain.exponentialRampToValueAtTime(peak,at+attack);
-    if(hold)gain.gain.setValueAtTime(peak,at+attack+hold);
-    gain.gain.exponentialRampToValueAtTime(.0001,at+attack+hold+length);
+    gain.gain.exponentialRampToValueAtTime(.0001,at+attack+length);
     gain.connect(out);
     return gain;
   }
@@ -57,50 +56,24 @@
     src.connect(filter);filter.connect(shape(ctx,out,at,attack,length,peak));
     src.start(at,Math.random());src.stop(at+attack+length+.05);
   }
-  // 木棒擊球、手套接球、觀眾
+  // 木棒擊球、手套接球。合成的觀眾聲試過雜音和掌聲都不自然，所以不放。
   const bat=(c,o,t,k=1)=>{hiss(c,o,t,{freq:2600,q:.8,length:.05,peak:.9*k});tone(c,o,t,1150,.07,.5*k,'square',520);tone(c,o,t,240,.09,.5*k,'sine',120);};
   const glove=(c,o,t,k=1)=>{hiss(c,o,t,{freq:700,q:.7,length:.07,peak:.9*k});tone(c,o,t,170,.1,.7*k,'sine',75);};
-  // 掌聲：很多下短促的拍手疊起來。連續雜音聽起來會像風，不要用。
-  function clapBuffer(ctx){
-    if(claps&&claps.sampleRate===ctx.sampleRate)return claps;
-    const rate=ctx.sampleRate,seconds=4,data=new Float32Array(rate*seconds);
-    for(let n=0;n<seconds*42;n++){
-      const start=Math.floor(Math.random()*(data.length-rate*.06));
-      const w=2*Math.PI*(850+Math.random()*1500)/rate,decay=Math.exp(-1/(rate*(.0035+Math.random()*.004)));
-      const loud=.25+Math.random()*.75;
-      let y1=0,y2=0;
-      for(let i=0;i<rate*.05;i++){
-        const x=i<rate*.0025?Math.random()*2-1:0;
-        const y=x+2*decay*Math.cos(w)*y1-decay*decay*y2;
-        data[start+i]+=y*loud;y2=y1;y1=y;
-      }
-    }
-    let peak=0;for(const v of data)peak=Math.max(peak,Math.abs(v));
-    claps=ctx.createBuffer(1,data.length,rate);
-    claps.getChannelData(0).set(data.map(v=>v/peak));
-    return claps;
-  }
-  const crowd=(c,o,t,length,k=1)=>{
-    const src=c.createBufferSource();
-    src.buffer=clapBuffer(c);src.loop=true;
-    src.connect(shape(c,o,t,.12,length*.7,.75*k,length*.5));
-    src.start(t,Math.random()*2);src.stop(t+length*1.2+.2);
-  };
   const sigh=(c,o,t,k=1)=>{tone(c,o,t,262,.42,.26*k,'triangle',185);tone(c,o,t,208,.42,.18*k,'triangle',147);};
   const notes=(c,o,t,list,step,length,peak=.26)=>list.forEach((f,i)=>tone(c,o,t+i*step,f,length,peak));
 
   // good：這個結果對我方好不好
   const SOUNDS={
     beat:(c,o,t)=>{for(const at of [0,.36,.72]){tone(c,o,t+at,95,.16,.5,'sine',52);tone(c,o,t+at+.12,80,.12,.3,'sine',48);}},
-    hr:(c,o,t,good)=>{bat(c,o,t,1.15);if(good){crowd(c,o,t+.18,2.1,1.25);notes(c,o,t+.3,[523,659,784,1047],.1,.32);}else sigh(c,o,t+.25,1.2);},
-    hit:(c,o,t,good)=>{bat(c,o,t);if(good)crowd(c,o,t+.12,.75,.75);},
-    run:(c,o,t,good)=>{bat(c,o,t);if(good){crowd(c,o,t+.12,1.2,1);notes(c,o,t+.25,[659,880],.1,.26);}else sigh(c,o,t+.2);},
-    k:(c,o,t,good)=>{glove(c,o,t,1.1);if(good){crowd(c,o,t+.12,.6,.65);tone(c,o,t+.14,880,.16,.2);}else tone(c,o,t+.14,220,.2,.24,'triangle',165);},
+    hr:(c,o,t,good)=>{bat(c,o,t,1.15);if(good){notes(c,o,t+.22,[523,659,784],.1,.24);notes(c,o,t+.52,[1047,784],0,.9,.24);}else sigh(c,o,t+.25,1.2);},
+    hit:(c,o,t,good)=>{bat(c,o,t);if(good)tone(c,o,t+.16,659,.2,.2);},
+    run:(c,o,t,good)=>{bat(c,o,t);if(good)notes(c,o,t+.18,[659,880],.11,.32);else sigh(c,o,t+.2);},
+    k:(c,o,t,good)=>{glove(c,o,t,1.1);if(good)tone(c,o,t+.14,880,.2,.24);else tone(c,o,t+.14,220,.2,.24,'triangle',165);},
     out:(c,o,t)=>{bat(c,o,t,.5);glove(c,o,t+.2,.7);},
-    steal:(c,o,t,good)=>{for(const [i,at] of [0,.09,.17,.24].entries())tone(c,o,t+at,150+i*12,.05,.55,'sine',70);if(good)crowd(c,o,t+.3,.6,.65);else glove(c,o,t+.33,.9);},
+    steal:(c,o,t,good)=>{for(const [i,at] of [0,.09,.17,.24].entries())tone(c,o,t+at,150+i*12,.05,.55,'sine',70);if(good)notes(c,o,t+.32,[587,784],.08,.2);else glove(c,o,t+.33,.9);},
     walk:(c,o,t)=>{glove(c,o,t,.5);notes(c,o,t+.14,[523,587],.09,.12,.16);},
-    win:(c,o,t)=>{notes(c,o,t,[523,659,784],.13,.24);notes(c,o,t+.42,[1047,784,659],0,.8,.2);crowd(c,o,t+.2,1.5,.9);},
-    champ:(c,o,t)=>{notes(c,o,t,[523,523,659,784,1047],.15,.28);notes(c,o,t+.8,[1319,1047,784,523],0,1.6,.2);crowd(c,o,t+.2,2.9,1.35);},
+    win:(c,o,t)=>{notes(c,o,t,[523,659,784],.13,.24);notes(c,o,t+.42,[1047,784,659],0,.8,.2);},
+    champ:(c,o,t)=>{notes(c,o,t,[523,523,659,784,1047],.15,.28);notes(c,o,t+.8,[1319,1047,784,523],0,1.6,.2);},
     loss:(c,o,t)=>{notes(c,o,t,[392,349,294],.2,.36,.2);},
   };
   const BUZZ={hr:[40,50,140],run:[60],k:[35],win:[60,60,60,60,160],champ:[80,60,80,60,80,60,300]};
