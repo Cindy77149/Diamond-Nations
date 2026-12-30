@@ -5,7 +5,7 @@
 (function(){
   const KEYS={sound:'dn_sound',vibrate:'dn_vibrate'};
   const enabled=key=>{try{return localStorage.getItem(KEYS[key])!=='off';}catch(e){return true;}};
-  let ac=null,master=null,noise=null;
+  let ac=null,master=null,noise=null,claps=null;
 
   // 手機要在使用者點擊時才准出聲，切到別的 App 再回來也要重新啟動
   function unlock(){
@@ -48,24 +48,45 @@
     osc.connect(shape(ctx,out,at,.008,length,peak));
     osc.start(at);osc.stop(at+length+.05);
   }
-  // hold：到達最大聲後先撐住再收（觀眾歡呼用）
-  function hiss(ctx,out,at,{freq,q=1,attack=.002,length,peak,type='bandpass',to=freq,hold=0}){
+  function hiss(ctx,out,at,{freq,q=1,attack=.002,length,peak,type='bandpass',to=freq}){
     const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter();
     src.buffer=noiseBuffer(ctx);src.loop=true;
     filter.type=type;filter.Q.value=q;
     filter.frequency.setValueAtTime(freq,at);
     if(to!==freq)filter.frequency.exponentialRampToValueAtTime(to,at+attack+length);
-    src.connect(filter);filter.connect(shape(ctx,out,at,attack,length,peak,hold));
-    src.start(at,Math.random());src.stop(at+attack+hold+length+.05);
+    src.connect(filter);filter.connect(shape(ctx,out,at,attack,length,peak));
+    src.start(at,Math.random());src.stop(at+attack+length+.05);
   }
   // 木棒擊球、手套接球、觀眾
   const bat=(c,o,t,k=1)=>{hiss(c,o,t,{freq:2600,q:.8,length:.05,peak:.9*k});tone(c,o,t,1150,.07,.5*k,'square',520);tone(c,o,t,240,.09,.5*k,'sine',120);};
   const glove=(c,o,t,k=1)=>{hiss(c,o,t,{freq:700,q:.7,length:.07,peak:.9*k});tone(c,o,t,170,.1,.7*k,'sine',75);};
+  // 掌聲：很多下短促的拍手疊起來。連續雜音聽起來會像風，不要用。
+  function clapBuffer(ctx){
+    if(claps&&claps.sampleRate===ctx.sampleRate)return claps;
+    const rate=ctx.sampleRate,seconds=4,data=new Float32Array(rate*seconds);
+    for(let n=0;n<seconds*42;n++){
+      const start=Math.floor(Math.random()*(data.length-rate*.06));
+      const w=2*Math.PI*(850+Math.random()*1500)/rate,decay=Math.exp(-1/(rate*(.0035+Math.random()*.004)));
+      const loud=.25+Math.random()*.75;
+      let y1=0,y2=0;
+      for(let i=0;i<rate*.05;i++){
+        const x=i<rate*.0025?Math.random()*2-1:0;
+        const y=x+2*decay*Math.cos(w)*y1-decay*decay*y2;
+        data[start+i]+=y*loud;y2=y1;y1=y;
+      }
+    }
+    let peak=0;for(const v of data)peak=Math.max(peak,Math.abs(v));
+    claps=ctx.createBuffer(1,data.length,rate);
+    claps.getChannelData(0).set(data.map(v=>v/peak));
+    return claps;
+  }
   const crowd=(c,o,t,length,k=1)=>{
-    hiss(c,o,t,{freq:750,q:.6,attack:.22,hold:length*.4,length:length*.9,peak:.62*k,to:1000});
-    hiss(c,o,t+.05,{freq:1900,q:.9,attack:.3,hold:length*.35,length:length*.7,peak:.3*k});
+    const src=c.createBufferSource();
+    src.buffer=clapBuffer(c);src.loop=true;
+    src.connect(shape(c,o,t,.12,length*.7,.75*k,length*.5));
+    src.start(t,Math.random()*2);src.stop(t+length*1.2+.2);
   };
-  const sigh=(c,o,t,k=1)=>hiss(c,o,t,{freq:620,q:1.1,attack:.12,hold:.2,length:.8,peak:.6*k,to:280});
+  const sigh=(c,o,t,k=1)=>{tone(c,o,t,262,.42,.26*k,'triangle',185);tone(c,o,t,208,.42,.18*k,'triangle',147);};
   const notes=(c,o,t,list,step,length,peak=.26)=>list.forEach((f,i)=>tone(c,o,t+i*step,f,length,peak));
 
   // good：這個結果對我方好不好
@@ -76,7 +97,7 @@
     run:(c,o,t,good)=>{bat(c,o,t);if(good){crowd(c,o,t+.12,1.2,1);notes(c,o,t+.25,[659,880],.1,.26);}else sigh(c,o,t+.2);},
     k:(c,o,t,good)=>{glove(c,o,t,1.1);if(good){crowd(c,o,t+.12,.6,.65);tone(c,o,t+.14,880,.16,.2);}else tone(c,o,t+.14,220,.2,.24,'triangle',165);},
     out:(c,o,t)=>{bat(c,o,t,.5);glove(c,o,t+.2,.7);},
-    steal:(c,o,t,good)=>{hiss(c,o,t,{freq:1300,q:.8,attack:.05,length:.26,peak:.45,to:600});if(good)crowd(c,o,t+.2,.6,.65);else glove(c,o,t+.24,.9);},
+    steal:(c,o,t,good)=>{for(const [i,at] of [0,.09,.17,.24].entries())tone(c,o,t+at,150+i*12,.05,.55,'sine',70);if(good)crowd(c,o,t+.3,.6,.65);else glove(c,o,t+.33,.9);},
     walk:(c,o,t)=>{glove(c,o,t,.5);notes(c,o,t+.14,[523,587],.09,.12,.16);},
     win:(c,o,t)=>{notes(c,o,t,[523,659,784],.13,.24);notes(c,o,t+.42,[1047,784,659],0,.8,.2);crowd(c,o,t+.2,1.5,.9);},
     champ:(c,o,t)=>{notes(c,o,t,[523,523,659,784,1047],.15,.28);notes(c,o,t+.8,[1319,1047,784,523],0,1.6,.2);crowd(c,o,t+.2,2.9,1.35);},
