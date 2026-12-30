@@ -245,6 +245,7 @@ _PUBLIC_GAME_FILES = {
     'gacha.js',
     'home.js',
     'match.js',
+    'sound.js',
     'team.js',
 }
 

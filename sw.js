@@ -1,4 +1,4 @@
-const CACHE = 'diamond-nations-v127-look-v130-ios-224-team-text';
+const CACHE = 'diamond-nations-v127-look-v130-ios-225-sound';
 const ASSETS = [
   './icons/players/tw_pitcher.webp',
   './icons/players/tw_batter.webp',
@@ -137,6 +137,7 @@ const ASSETS = [
   './game/team.js',
   './game/gacha.js',
   './game/app.js',
+  './game/sound.js',
   './game/match.js',
   './data/players.json',
   './data/nations.json',
