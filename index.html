@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=165">
 <title>Diamond Nations</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=Shippori+Antique+B1&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=224">
+<link rel="stylesheet" href="style.css?v=225">
 <script>(function(){try{var t=localStorage.getItem('dn_theme');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'light';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
@@ -570,6 +570,21 @@
         <button class="theme-seg-btn icon-label" id="theme-opt-dark" type="button" onclick="setUiTheme('dark')" aria-pressed="false"><span data-ui-icon="moon"></span>深色競技</button>
       </div>
     </div>
+    <div class="sec-hd">比賽音效</div>
+    <div class="install-card theme-switch-card">
+      <div class="install-card-title">聲音</div>
+      <div class="theme-seg" role="group" aria-label="開關聲音">
+        <button class="theme-seg-btn" id="sound-opt-on" type="button" onclick="Sfx.set('sound',true)" aria-pressed="true">開</button>
+        <button class="theme-seg-btn" id="sound-opt-off" type="button" onclick="Sfx.set('sound',false)" aria-pressed="false">關</button>
+      </div>
+      <div id="vibrate-row" class="vibrate-row" hidden>
+        <div class="install-card-title">震動</div>
+        <div class="theme-seg" role="group" aria-label="開關震動">
+          <button class="theme-seg-btn" id="vibrate-opt-on" type="button" onclick="Sfx.set('vibrate',true)" aria-pressed="true">開</button>
+          <button class="theme-seg-btn" id="vibrate-opt-off" type="button" onclick="Sfx.set('vibrate',false)" aria-pressed="false">關</button>
+        </div>
+      </div>
+    </div>
     <div class="sec-hd">帳號設定</div>
     <div style="background:var(--color-background-primary);border:.5px solid var(--color-border-tertiary);border-radius:12px;overflow:hidden;margin-bottom:14px">
       <div style="padding:14px 16px;display:flex;align-items:center;gap:12px;border-bottom:.5px solid var(--color-border-tertiary)">
@@ -718,7 +733,7 @@
 </div><!-- /.phone-device -->
 </div><!-- /.device-stage -->
   <script src="data-loader.js?v=179"></script>
-<script src="bootstrap.js?v=224"></script>
+<script src="bootstrap.js?v=225"></script>
 <script>
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));

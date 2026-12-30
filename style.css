@@ -176,6 +176,7 @@ body{background:radial-gradient(circle at top,#2a334d 0,#121726 42%,#06070b 100%
 }
 .home-theme-btn:hover,.home-settings-btn:hover{border-color:var(--hm-accent);color:var(--hm-title)}
 .theme-switch-card{padding-bottom:14px}
+.vibrate-row{margin-top:14px}
 .theme-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .theme-seg-btn{
   padding:9px 10px;border-radius:8px;border:1px solid var(--color-border-tertiary);

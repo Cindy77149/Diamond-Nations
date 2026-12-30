@@ -1221,6 +1221,11 @@ function pickPlayAdvanced(action,hitRun=action==='hitrun'){
   }
   return 'go';
 }
+// 快轉時不出聲；自己按、慢速播放和關鍵打席才有音效
+function playSound(code,isTop,isOut,scored){
+  if(simTimer!==null&&!simSlow)return;
+  globalThis.Sfx?.playResult(code,{good:isTop?!isOut||scored>0:isOut&&!scored,scored});
+}
 function simNext(action='auto'){
   if(!gs||gs.done||gs.decision)return;
   const isTop=myTurn();
@@ -1234,6 +1239,7 @@ function simNext(action='auto'){
       const stealPitcher=getCurPitcher(isTop);
       if(stealPitcher)stealPitcher.outsRec=(stealPitcher.outsRec||0)+gs.outs-outsBefore;
       gs.defensiveOuts[isTop?1:0]+=gs.outs-outsBefore;
+      playSound('steal',isTop,gs.outs>outsBefore,0);
       updateGameUI();return;
     }
   }
@@ -1334,6 +1340,7 @@ function simNext(action='auto'){
   gs.lastPlay={name:batter.name,title:TXTS[t],cls:gs.lastPlay.cls,scored};
   document.getElementById('gs-s1').textContent=gs.scores[0];
   document.getElementById('gs-s2').textContent=gs.scores[1];
+  playSound(t,isTop,isOut,scored);
   const limit=gs.opp._challengeType==='wbc'?WBC2026.mercy(gs.opp.stage,gs.inning):Infinity;
   // 後攻方領先幾分：下半局超前就是再見，九局上打完領先也不用再打
   const homeLead=()=>gs.home?gs.scores[0]-gs.scores[1]:gs.scores[1]-gs.scores[0];
@@ -1437,6 +1444,7 @@ function playKeyMoment(action){
   };
   setGameControls(true);
   show('',[['rv-dots','•••']]);
+  globalThis.Sfx?.play('beat');
   wait(1100,()=>{
     holdDuel=true;
     simNext(action);
@@ -1789,6 +1797,7 @@ function renderMatchGrowth(results){
 function endGame(){
   if(!gs||gs.done)return;
   hideTactics();
+  const paced=simTimer===null||simSlow; // 最後一球有聲音時，結束音樂晚一點再放
   stopSimulation();
   gs.done=true;
   setGameControls(true);
@@ -1818,6 +1827,7 @@ function endGame(){
   const champion=season?.finish==='世界冠軍'||!!dynasty?.clear;
   const totalReward=winReward+shutoutBonus+hrReward+dynastyReward+firstReward+seasonPrize;
   document.getElementById('gr-banner').innerHTML=win?`${uiIcon('trophy',{className:'trophy-icon'})} ${dynasty?.clear?'六關全破':champion?'世界冠軍':'勝利！'}`:'敗北';
+  globalThis.Sfx?.play(champion?'champ':win?'win':'loss',{good:win,delay:paced?1:0});
   document.getElementById('gr-banner').className='gr-banner '+(win?'win':'loss');
   document.getElementById('game-result').classList.toggle('champ',champion);
   document.getElementById('gr-confetti').innerHTML=champion?Array.from({length:28},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%9)*.22}s;background:${['#f8d57d','#bdf469','#ff8090','#7aaaff'][i%4]}"></i>`).join(''):'';

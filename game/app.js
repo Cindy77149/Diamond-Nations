@@ -841,6 +841,7 @@ function goScreen(id){
   }
   if(id==='settings'){
     if(typeof syncUiThemeControls==='function')syncUiThemeControls(typeof getUiTheme==='function'?getUiTheme():'light');
+    globalThis.Sfx?.syncControls();
     updateSettingsStats();
     if(typeof refreshBackendStatus==='function')refreshBackendStatus(false);
   }
