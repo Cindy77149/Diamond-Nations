@@ -143,10 +143,10 @@ function setMatchMode(mode){
   renderMatchSetup();
 }
 // 國家與組合加成（百分比）。relief：這場以後援登板（牛棚或長中繼）。
-function matchPlayerBonus(player,type,{relief=type==='bullpen',combo=comboEffects()}={}){
+function matchPlayerBonus(player,type,{relief=type==='bullpen',combo=comboEffects(),perks=getCoachPerks()}={}){
   const team=NATION_EFFECTS[myNation]||{};
   const local=player.nat===getNationConfig(myNation)?.flag;
-  return (local?team.home||0:0)+
+  return (local?team.home||0:0)+(player.nat==='🇹🇼'?perks.taiwan||0:0)+(relief?perks.relief||0:0)+
     (relief?team.relief||0:!isPitcherPlayer(player)?team.bat||0:0)+
     combo.all+(!isPitcherPlayer(player)||type==='lineup'||type==='bench'?combo.bat:0);
 }
@@ -236,6 +236,33 @@ function matchupContext(){
   const defense=top?gs.oppField:gs.myField;
   return {top,isLate,offense,defense};
 }
+const HIT_TYPES=['h1','h2','h3','hr'];
+// 教練專長對打席結果的影響。top：我方打擊中。只調整原本就可能發生的事件。
+function applyCoachPerks(weights,top,pitcher){
+  const fx=gs.perks||{};
+  const scale=(types,percent)=>{if(percent)for(const t of types)weights[t]*=1+percent/100;};
+  const scoring=!!(gs.bases[1]||gs.bases[2]);
+  if(top){
+    const hits=(scoring?fx.risp||0:0)+(gs.scores[0]<gs.scores[1]?fx.behind||0:0)+
+      (gs.inning>=7?fx.lateBat||0:0)+(gs.inning>=9?fx.finale||0:0);
+    scale(HIT_TYPES,hits);
+    scale(['hr'],fx.homer);scale(['bb'],fx.walk);scale(['k'],-(fx.lessK||0));
+    return;
+  }
+  const hits=(scoring?fx.rispPitch||0:0)+(gs.conceded?fx.rebound||0:0)+
+    (gs.inning>=9?(fx.finale||0)+(gs.scores[0]>gs.scores[1]?fx.close||0:0):0);
+  scale(HIT_TYPES,-hits);
+  scale(['h1'],-(fx.infield||0));scale(['h2','h3'],-(fx.outfield||0));
+  scale(['k'],fx.strikeout);scale(['go','dp'],fx.ground);scale(['dp'],fx.doublePlay);
+  if(pitcher.type==='SP')scale(['bb'],-(fx.starterWalk||0));
+}
+// 我方投手體力消耗再減少的百分比
+function perkStamina(pitcher){
+  const fx=gs.perks||{};
+  return (fx.stamina||0)+(pitcher.type==='SP'?fx.starterStamina||0:fx.reliefStamina||0)+
+    (gs.inning>=7?fx.lateStamina||0:0)+
+    (fx.taiwanStamina&&PLAYER_ID_MAP.get(pitcher.cardId)?.nat==='🇹🇼'?fx.taiwanStamina:0);
+}
 function adjustedWeights(weights,batter,pitcher,action,hitRun=action==='hitrun'){
   const {top,isLate,offense,defense}=matchupContext();
   const b=batter.skills||{},p=pitcher.skills||{};
@@ -263,6 +290,7 @@ function adjustedWeights(weights,batter,pitcher,action,hitRun=action==='hitrun')
   weights.go*=ground;
   weights.dp*=ground*boost(p.dp||0);
   for(const t of ['go','fo','dp','k'])weights[t]*=boost(pitching);
+  applyCoachPerks(weights,top,pitcher);
   // 打帶跑：打者只求碰到球，三振與雙殺變少，長打也變少。對手打帶跑時，可能同時有我方的防守戰術。
   if(hitRun){
     weights.k*=.84;weights.dp*=.3;weights.go*=1.08;weights.hr*=.7;weights.h2*=.88;weights.bb*=.8;
@@ -310,9 +338,10 @@ function applyPitchingFatigue(game){
   const lastSet=new Set(st.last);
   // 每位有疲勞的投手都恢復一次，不管這場在不在名單上（移到板凳不會直接清掉疲勞）
   const owned=new Set(collection.filter(Boolean).map(getPlayerKey));
+  const starters=new Set(rotation.filter(Boolean).map(getPlayerKey));
   const fatigue={};
   for(const [id,n] of Object.entries(st.fatigue)){
-    const f=Math.max(0,n-PITCH_FATIGUE.recover);
+    const f=Math.max(0,n-PITCH_FATIGUE.recover-(game.perks?.rest||0)-(starters.has(id)?game.perks?.starterRest||0:0));
     if(f>0&&owned.has(id))fatigue[id]=f;
   }
   const pitched=game.myPitchers.filter(p=>p.faced>0&&p.cardId);
@@ -326,8 +355,14 @@ function applyPitchingFatigue(game){
   GameState.pitching={next,fatigue,last:pitched.map(p=>p.cardId)};
 }
 
-function getMyMatchPreviewRatings(){
-  const {batBonus,pitBonus,mgrBonus}=getCoachBonus();
+// 只在特定模式生效的總教練專長
+function coachModeBonus(opp){
+  const perks=getCoachPerks();
+  return (opp?._challengeType==='wbc'?perks.wbcAll||0:0)+(opp?._challengeType==='dynasty'?perks.dynastyAll||0:0);
+}
+function getMyMatchPreviewRatings(opp=null){
+  const {batBonus,pitBonus,mgrBonus:baseMgr}=getCoachBonus();
+  const mgrBonus=baseMgr+coachModeBonus(opp);
   const slots=battingOrder.map(idx=>({player:lineup[idx],idx})).filter(s=>s.player);
   const bats=slots.map(({player,idx})=>matchPlayerOvr(player,'lineup',idx,batBonus+mgrBonus));
   const batOvr=bats.length?Math.round(bats.reduce((sum,v)=>sum+v,0)/bats.length):0;
@@ -608,9 +643,10 @@ function startGame(opp){
   const grBox=document.getElementById('gr-box');
   if(grBox)grBox.innerHTML='';
   const coachBonuses=getCoachBonus();
-  const {batBonus,pitBonus,mgrBonus}=coachBonuses;
+  const {batBonus,pitBonus}=coachBonuses;
+  const mgrBonus=coachBonuses.mgrBonus+coachModeBonus(opp);
 
-  const {batOvr:myBatOvr,pitOvr:myPitOvr}=getMyMatchPreviewRatings();
+  const {batOvr:myBatOvr,pitOvr:myPitOvr}=getMyMatchPreviewRatings(opp);
   const myBatters=battingOrder.map((idx,orderIdx)=>{
     const player=lineup[idx];
     return buildBatterProfile({name:player.name,pos:player.pos,
@@ -707,6 +743,7 @@ function startGame(opp){
     myStr:Math.min(99,myBatOvr),
     myPitStr:Math.min(99,displayMyPitOvr),
     coachBonuses,
+    perks:getCoachPerks(),conceded:false, // conceded：上一個打席剛失分
     comboFx:comboEffects(),
     myTeamOvr,
     oppBatOvr,
@@ -1014,7 +1051,8 @@ function resolveDoublePlay(infield=false){
 // 基準（速度 70）接近真實棒球：一安二壘回本壘 55%、一安一壘上三壘 25%、二安一壘回本壘 40%。
 const EXTRA_BASE={secondHome:.55,firstThird:.25,firstHome:.40,perSpeed:.01,twoOuts:.12};
 function extraBaseChance(kind,runner){
-  const p=EXTRA_BASE[kind]+((runner?.speed??70)-70)*EXTRA_BASE.perSpeed+(gs.outs===2?EXTRA_BASE.twoOuts:0);
+  const p=EXTRA_BASE[kind]+((runner?.speed??70)-70)*EXTRA_BASE.perSpeed+(gs.outs===2?EXTRA_BASE.twoOuts:0)+
+    (kind==='secondHome'&&gs.perks?.thirdCoach&&myTurn()?gs.perks.thirdCoach/100:0);
   return Math.max(.05,Math.min(.95,p));
 }
 // 一到三壘安打的跑壘。由前往後處理，後方跑者不會超過前方跑者。回傳得分數與多跑一壘得分的跑者。
@@ -1166,7 +1204,8 @@ function stealProbability(runner,isTop){
   const arm=(isTop?gs.oppField:gs.myField).arm||0;
   const speedBonus=(skill.steal||0)+(skill.fieldSpeed||0)+(skill.powerSpeed||0);
   const base=Math.max(.52,Math.min(.86,.62+((runner.speed??70)-70)*.0045));
-  return Math.min(.95,base*(1+speedBonus/100)*(1-arm/100));
+  const perk=1+(isTop?gs.perks?.steal||0:-(gs.perks?.throwOut||0))/100;
+  return Math.min(.95,base*(1+speedBonus/100)*(1-arm/100)*perk);
 }
 function attemptSteal(isTop,force=false){
   const tryRunner=stealTarget();
@@ -1260,7 +1299,7 @@ function simNext(action='auto'){
   if(countsAsAtBat)batter.ab++;
   gs.manualBatter=false;
   gs.manualPitcher=false;
-  const fitBonus=!isTop?(gs.coachBonuses?.fitBonus||0):0;
+  const fitBonus=!isTop?(gs.coachBonuses?.fitBonus||0)+perkStamina(pitcher):0;
   const skillFit=(pitcher.skills?.fit||0)+(pitcher.type==='SP'?0:pitcher.skills?.reliefFit||0);
   const used=action==='walk'?0:getCoachStaminaCost((isOut?2:5)*pitcherStaminaFactor(pitcher),fitBonus+skillFit);
   pitcher.stamina=Math.max(0,pitcher.stamina-used);
@@ -1327,6 +1366,7 @@ function simNext(action='auto'){
   }
   gs.defensiveOuts[isTop?1:0]+=gs.outs-outsBefore;
   gs.scores[isTop?0:1]+=scored;
+  gs.conceded=!isTop&&scored>0;
   line[gs.inning-1]+=scored;
   pitcher.outsRec=(pitcher.outsRec||0)+gs.outs-outsBefore;
   pitcher.ra=(pitcher.ra||0)+scored;

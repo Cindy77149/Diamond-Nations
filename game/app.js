@@ -1732,6 +1732,15 @@ function getCoachBonus(){
   });
   return bonuses;
 }
+// 已裝備教練的專長：{效果代號: 數值}。效果寫在 match.js，代號與數值在 data/coaches.json
+function getCoachPerks(){
+  const perks={};
+  for(const [type,cid] of Object.entries(equippedCoaches||{})){
+    const coach=COACH_MAP.get(cid);
+    if(coach?.type===type&&coach.perk)perks[coach.perk.k]=coach.perk.v;
+  }
+  return perks;
+}
 function applyCoachRating(value,bonusPercent,maxRating=99){
   const base=Number(value)||0;
   const boosted=Math.round(base*(1+Math.max(0,Number(bonusPercent)||0)/100));
@@ -1824,6 +1833,7 @@ function showCoachReveal(coach,before=0){
     <div class="cr-name" id="coach-reveal-name">${coach.name}</div>
     <div class="cr-type">${type.label}　${before?`Lv.${before} → Lv.${view.level}`:`Lv.${view.level}`}</div>
     <div class="cr-bonus">${view.bonusLabel}</div>
+    <div class="cr-perk">${coach.perk.d}</div>
     ${current&&!equipped?`<div class="cr-now">目前 ${current.name}　${getCoachBonusLabel(current)}</div>`:''}
     <div class="confirm-btns">
       <button class="conf-btn${equipped?' ok':''}" type="button" onclick="closeCoachReveal()">${equipped?'好':'先不用'}</button>
@@ -1918,6 +1928,7 @@ function renderCoach(){
       <div class="coach-stats">
         <div class="cs-row"><span class="cs-lbl">能力</span><div class="cs-bar"><div class="cs-fill" style="background:${ct.color};width:${c.ovr}%"></div></div><span class="cs-val">${c.ovr}</span></div>
         <div class="cs-row"><span class="cs-lbl">加成效果</span><div class="cs-bonus">${coach.bonusLabel}</div></div>
+        <div class="cs-row"><span class="cs-lbl">專長</span><div class="cs-perk">${c.perk.d}</div></div>
       </div>
       ${isOwned?`<div class="coach-btns">
         ${isEquipped?`<button class="cb unequip" data-id="${c.id}">卸下教練</button>`:`<button class="cb equip" data-id="${c.id}">裝備教練</button>`}

@@ -2285,3 +2285,57 @@ test('Taiwan 2009 roster is in the catalog',()=>{
   assert.equal(cards.length,28);
   assert(cards.every(p=>p.jersey&&p.ovr<=86));
 });
+
+test('coach specialties only act in the situation they describe',()=>{
+  matchCase(`
+    equippedCoaches={};startGame(opp);
+    const setup=({top=true,inning=1,bases=[null,null,null],scores=[0,0],conceded=false})=>{
+      Object.assign(gs,{inning,bases,scores,conceded,outs:0,half:top!==!!gs.home?'top':'bottom'});
+      assert.equal(myTurn(),top);
+    };
+    const odds=perks=>{gs.perks=perks;const o=playProbabilities();o.hit=o.h1+o.h2+o.h3+o.hr;o.xb=o.h2+o.h3;return o;};
+    const check=(perk,state,key,sign)=>{setup(state);const a=odds({})[key],b=odds(perk)[key];
+      assert.equal(Math.sign(Math.round((b-a)*1e9)),sign,Object.keys(perk)[0]+' '+key+' '+JSON.stringify({...state,bases:!!state.bases}));};
+    const r=gs.myBatters[1],on=[null,r,null],first=[r,null,null];
+    check({lessK:6},{},'k',-1);check({lessK:6},{top:false},'k',0);
+    check({homer:6},{},'hr',1);check({homer:6},{top:false},'hr',0);
+    check({risp:8},{bases:on},'hit',1);check({risp:8},{},'hit',0);
+    check({behind:10},{scores:[0,1]},'hit',1);check({behind:10},{scores:[1,1]},'hit',0);
+    check({walk:12},{},'bb',1);check({lateBat:4},{inning:7},'hit',1);check({lateBat:4},{inning:6},'hit',0);
+    check({starterWalk:8},{top:false},'bb',-1);
+    check({close:10},{top:false,inning:9,scores:[2,1]},'hit',-1);check({close:10},{top:false,inning:9,scores:[1,1]},'hit',0);
+    check({strikeout:8},{top:false},'k',1);check({ground:12},{top:false},'go',1);
+    check({doublePlay:10},{top:false,bases:first},'dp',1);check({doublePlay:10},{top:false},'dp',0);
+    check({outfield:6},{top:false},'xb',-1);check({infield:8},{top:false},'h1',-1);
+    check({rispPitch:5},{top:false,bases:on},'hit',-1);check({rispPitch:5},{top:false},'hit',0);
+    check({rebound:12},{top:false,conceded:true},'hit',-1);check({rebound:12},{top:false},'hit',0);
+    check({finale:10},{inning:9},'hit',1);check({finale:10},{top:false,inning:9},'hit',-1);check({finale:10},{inning:8},'hit',0);
+    setup({});const steal=(perks,top)=>{gs.perks=perks;return stealProbability({speed:70},top);};
+    assert(steal({steal:10},true)>steal({},true));assert.equal(steal({steal:10},false),steal({},false));
+    assert(steal({throwOut:15},false)<steal({},false));assert.equal(steal({throwOut:15},true),steal({},true));
+    const home=(perks,kind)=>{gs.perks=perks;return extraBaseChance(kind,{speed:70});};
+    assert(home({thirdCoach:6},'secondHome')>home({},'secondHome'));assert.equal(home({thirdCoach:6},'firstThird'),home({},'firstThird'));
+    const sp=gs.myPitchers[0],rp=gs.myPitchers.find(p=>p.type!=='SP');
+    const cost=(perks,p,inning=1)=>{gs.perks=perks;gs.inning=inning;return perkStamina(p);};
+    assert.deepEqual([cost({starterStamina:12},sp),cost({starterStamina:12},rp),cost({reliefStamina:12},sp),cost({reliefStamina:12},rp)],[12,0,0,12]);
+    assert.deepEqual([cost({lateStamina:40},sp,6),cost({lateStamina:40},sp,7),cost({stamina:20},rp)],[0,40,20]);
+    assert.equal(cost({taiwanStamina:10},sp),10);assert.equal(cost({taiwanStamina:10},{type:'SP',cardId:'x'}),0);
+  `);
+});
+
+test('manager and recovery specialties change ratings and rest only where they apply',()=>{
+  matchCase(`
+    const rate=(cid,o)=>{equippedCoaches=cid?{mgr:cid}:{};return getMyMatchPreviewRatings(o).batOvr;};
+    const wbc={_challengeType:'wbc'},dynasty={_challengeType:'dynasty'};
+    assert(rate('mgr1',wbc)>rate('mgr1'));assert.equal(rate('mgr1',dynasty),rate('mgr1'));
+    assert(rate('mgr3',dynasty)>rate('mgr3'));assert.equal(rate('mgr3',wbc),rate('mgr3'));
+    const pick=(cid,p,type)=>{equippedCoaches=cid?{mgr:cid}:{};return matchPlayerBonus(p,type);};
+    const tw=lineup.find(p=>p.nat==='🇹🇼'),foreign=ALL_PLAYERS.find(p=>p.nat==='🇺🇸'&&!isPitcherPlayer(p));
+    assert.equal(pick('tw_mgr1',tw,'lineup')-pick('',tw,'lineup'),COACH_MAP.get('tw_mgr1').perk.v);assert.equal(pick('tw_mgr1',foreign,'lineup')-pick('',foreign,'lineup'),0);
+    const rp=bullpen.find(Boolean);
+    assert.equal(pick('mgr2',rp,'bullpen')-pick('',rp,'bullpen'),COACH_MAP.get('mgr2').perk.v);assert.equal(pick('mgr2',rotation[0],'rotation')-pick('',rotation[0],'rotation'),0);
+    const left=perks=>{const s=getPlayerKey(rotation[1]),r=getPlayerKey(rp);GameState.pitching={next:0,fatigue:{[s]:60,[r]:60},last:[]};
+      applyPitchingFatigue({perks,myPitchers:[],starterIndex:null});return [GameState.pitching.fatigue[s],GameState.pitching.fatigue[r]].join();};
+    assert.equal(left({}),'40,40');assert.equal(left({starterRest:10}),'30,40');assert.equal(left({rest:10}),'30,30');
+  `);
+});

@@ -155,3 +155,16 @@ test('at the same level a rarer coach is always stronger, up to the level cap', 
     }
   }
 });
+
+test('every coach has one specialty whose text matches a rule used in the match', () => {
+  const { coaches } = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/coaches.json'), 'utf8'));
+  const match = fs.readFileSync(path.join(ROOT, 'game/match.js'), 'utf8');
+  const keys = new Set();
+  for (const { id, perk } of coaches) {
+    assert.ok(perk?.n && perk.v > 0, id);
+    assert.match(perk.d, new RegExp(`(^|\\D)${perk.v}(\\D|$)`), `${id} text shows its real value`);
+    assert.ok(!keys.has(perk.k), `${id} repeats ${perk.k}`);
+    keys.add(perk.k);
+    assert.match(match, new RegExp(`(fx|perks\\??)\\.${perk.k}\\b`), `${id} has no effect in the match`);
+  }
+});
