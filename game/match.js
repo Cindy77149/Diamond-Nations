@@ -1834,6 +1834,7 @@ function renderMatchGrowth(results){
   target.appendChild(details);
 }
 
+const LOSS_REWARD=20; // 打完但輸球；中途離開走 forfeitMatch，不給
 function endGame(){
   if(!gs||gs.done)return;
   hideTactics();
@@ -1844,6 +1845,7 @@ function endGame(){
   const s1=gs.scores[0],s2=gs.scores[1];
   const win=s1>s2;
   const winReward=win?100:0;
+  const playedReward=win?0:LOSS_REWARD;
   const shutoutBonus=(win&&s2===0)?50:0;
   const hrReward=gs.stats.myHR*10;
   const isJourney=gs.opp&&(!gs.opp._challengeType||gs.opp._challengeType==='journey');
@@ -1865,7 +1867,7 @@ function endGame(){
   const firstReward=recordMatchRewards(win,journeyKey);
   const seasonPrize=WBC2026.prize(season);
   const champion=season?.finish==='世界冠軍'||!!dynasty?.clear;
-  const totalReward=winReward+shutoutBonus+hrReward+dynastyReward+firstReward+seasonPrize;
+  const totalReward=winReward+playedReward+shutoutBonus+hrReward+dynastyReward+firstReward+seasonPrize;
   document.getElementById('gr-banner').innerHTML=win?`${uiIcon('trophy',{className:'trophy-icon'})} ${dynasty?.clear?'六關全破':champion?'世界冠軍':'勝利！'}`:'敗北';
   globalThis.Sfx?.play(champion?'champ':win?'win':'loss',{good:win,delay:paced?1:0});
   document.getElementById('gr-banner').className='gr-banner '+(win?'win':'loss');
@@ -1874,7 +1876,7 @@ function endGame(){
   document.getElementById('gr-score').textContent=s1+' : '+s2;
   const coachBonusSummary=formatCoachBonusSummary(gs.coachBonuses);
   const gem=uiIcon('gem',{className:'currency-icon'});
-  const earned=[['勝利',winReward],['完封',shutoutBonus],['全壘打',hrReward],['征途首勝',firstReward],
+  const earned=[['勝利',winReward],['參賽',playedReward],['完封',shutoutBonus],['全壘打',hrReward],['征途首勝',firstReward],
     ['過關獎金',dynastyReward],['賽季獎金',seasonPrize]].filter(([,n])=>n);
   const reward=document.getElementById('gr-reward');
   reward.hidden=!earned.length&&!journeyStars;
