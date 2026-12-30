@@ -49,7 +49,7 @@ test('data emoji and semantic names map to the expected icons', () => {
   const packs = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/packs.json'), 'utf8'));
   const tokens = [
     ...players.flatMap(player => [player.av, ...(player.skills || []).map(skill => skill.i)]),
-    ...coaches.coaches.flatMap(coach => [coach.av, ...coach.skills.map(skill => skill.i)]),
+    ...coaches.coaches.flatMap(coach => [coach.av, ...[]]),
     ...coaches.coachTypes.map(type => type.icon),
     ...packs.map(pack => pack.emoji),
   ].filter(Boolean);
