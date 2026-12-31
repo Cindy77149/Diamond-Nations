@@ -325,7 +325,9 @@ function pitcherFatigue(player){
   return player?(st.fatigue?.[getPlayerKey(player)]||0):0;
 }
 // 今天的先發：從輪值的下一位開始找，跳過疲勞超過 restedAt 的；都很累就挑最不累的。
+let fixedStarter=false; // 每週挑戰指定輪值第一位先發，不看平常的輪值
 function todayStarter(){
+  if(fixedStarter&&rotation[0])return {player:rotation[0],index:0};
   const slots=rotation.map((p,i)=>p?{player:p,index:i}:null).filter(Boolean);
   if(!slots.length)return null;
   const next=(GameState.pitching?.next||0)%rotation.length;
@@ -473,12 +475,13 @@ function renderMatchSetup(){
     'jr-hint':'★ '+journeyTeams.reduce((sum,t)=>sum+getJourneyStars(t),0)+' / '+journeyTeams.length*3+'　已勝 '+journeyTeams.filter(t=>getJourneyStars(t)).length+' 隊',
     'dy-hint':dynastyRun().step?'進行中　第 '+(dynastyRun().step+1)+' 關':dynastyRun().clears?'第 '+(dynastyRun().clears+1)+' 輪':dynastyRun().best?'最佳 '+dynastyRun().best+' / 6 關':'連闖 6 關',
     'wc-hint':WBC2026.headline(),
+    'wk-hint':Weekly.headline(),
   };
   for(const [id,text] of Object.entries(hints)){
     const hint=document.getElementById(id);
     if(hint)hint.textContent=text;
   }
-  ['journey','dynasty','wbc'].forEach(mode=>{
+  ['journey','dynasty','wbc','weekly'].forEach(mode=>{
     document.getElementById('match-mode-'+mode)?.classList.toggle('active',selMatchMode===mode);
   });
   const detail=document.getElementById('match-detail');
@@ -549,6 +552,8 @@ function renderMatchSetup(){
         </div>`;
     }else if(selMatchMode==='wbc'){
       WBC2026.render(detail);
+    }else if(selMatchMode==='weekly'){
+      Weekly.render(detail);
     }else{
       detail.innerHTML='';
     }
@@ -744,7 +749,7 @@ function startGame(opp){
     myPitStr:Math.min(99,displayMyPitOvr),
     coachBonuses,
     perks:getCoachPerks(),conceded:false, // conceded：上一個打席剛失分
-    comboFx:comboEffects(),
+    comboFx:comboEffects(),comboList:teamCombos(),
     myTeamOvr,
     oppBatOvr,
     oppPitOvr:Math.min(99,displayOppPitOvr),
@@ -1782,7 +1787,7 @@ function renderMatchMvp(){
 function renderMatchCombos(){
   const box=document.getElementById('gr-combos');
   if(!box||typeof teamCombos!=='function')return;
-  const combos=teamCombos();
+  const combos=gs?.opp?._challengeType==='weekly'?gs.comboList:teamCombos();
   const active=combos.filter(c=>c.active);
   const next=combos.filter(c=>c.need).sort((a,b)=>(a.need-a.count)-(b.need-b.count))[0];
   box.replaceChildren();
@@ -1855,6 +1860,8 @@ function endGame(){
   const bestJourneyStars=journeyKey?Math.max(journeyProgress?.[journeyKey]||0,journeyStars):0;
   const dynasty=gs.opp._challengeType==='dynasty'?recordDynasty(gs.opp,win):null;
   const dynastyReward=dynasty?.prize||0;
+  const weekly=gs.opp._challengeType==='weekly'?Weekly.record(gs.opp,win):null;
+  const weeklyReward=weekly?.prize||0;
   if(journeyKey&&win){
     journeyProgress={...(journeyProgress||{}),[journeyKey]:bestJourneyStars};
   }
@@ -1866,9 +1873,9 @@ function endGame(){
   again.hidden=!!season?.finish;
   const firstReward=recordMatchRewards(win,journeyKey);
   const seasonPrize=WBC2026.prize(season);
-  const champion=season?.finish==='世界冠軍'||!!dynasty?.clear;
-  const totalReward=winReward+playedReward+shutoutBonus+hrReward+dynastyReward+firstReward+seasonPrize;
-  document.getElementById('gr-banner').innerHTML=win?`${uiIcon('trophy',{className:'trophy-icon'})} ${dynasty?.clear?'六關全破':champion?'世界冠軍':'勝利！'}`:'敗北';
+  const champion=season?.finish==='世界冠軍'||!!dynasty?.clear||!!weekly?.clear;
+  const totalReward=winReward+playedReward+shutoutBonus+hrReward+dynastyReward+firstReward+seasonPrize+weeklyReward;
+  document.getElementById('gr-banner').innerHTML=win?`${uiIcon('trophy',{className:'trophy-icon'})} ${dynasty?.clear?'六關全破':weekly?.clear?'挑戰完成':champion?'世界冠軍':'勝利！'}`:'敗北';
   globalThis.Sfx?.play(champion?'champ':win?'win':'loss',{good:win,delay:paced?1:0});
   document.getElementById('gr-banner').className='gr-banner '+(win?'win':'loss');
   document.getElementById('game-result').classList.toggle('champ',champion);
@@ -1877,7 +1884,7 @@ function endGame(){
   const coachBonusSummary=formatCoachBonusSummary(gs.coachBonuses);
   const gem=uiIcon('gem',{className:'currency-icon'});
   const earned=[['勝利',winReward],['參賽',playedReward],['完封',shutoutBonus],['全壘打',hrReward],['征途首勝',firstReward],
-    ['過關獎金',dynastyReward],['賽季獎金',seasonPrize]].filter(([,n])=>n);
+    ['過關獎金',dynastyReward],['賽季獎金',seasonPrize],['挑戰獎金',weeklyReward]].filter(([,n])=>n);
   const reward=document.getElementById('gr-reward');
   reward.hidden=!earned.length&&!journeyStars;
   reward.innerHTML=(isJourney&&win?`<div class="gr-stars">${'★'.repeat(journeyStars)}<i>${'★'.repeat(3-journeyStars)}</i></div>`:'')+
@@ -1924,6 +1931,7 @@ function endGame(){
   }
   if(dynasty)renderDynastyNext(dynasty);
   else document.getElementById('gr-pick').hidden=true;
+  if(weekly)Weekly.renderNext();
   const others=document.getElementById('gr-others');
   others.innerHTML=WBC2026.othersHTML(season);
   others.hidden=!others.innerHTML;
@@ -2027,9 +2035,10 @@ function resetGame(){
   document.getElementById('game-result').classList.remove('show');
   document.getElementById('gr-box').innerHTML='';
   if(!opp)return;
-  if(['wbc','dynasty'].includes(opp._challengeType)){
+  if(['wbc','dynasty','weekly'].includes(opp._challengeType)){
     closeGame();
     if(opp._challengeType==='wbc')WBC2026.play();
+    else if(opp._challengeType==='weekly')Weekly.play();
     else playDynasty();
     return;
   }

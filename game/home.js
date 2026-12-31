@@ -231,6 +231,7 @@ function renderCups(){
   document.getElementById('col-cups').innerHTML='<div class="cup-grid">'+
     cup(titles,'賽季冠軍',titles?titles+' 次':'未奪冠')+
     cup(run.clears,'王朝全破',run.clears?run.clears+' 次':run.best+' / 6 關')+
+    cup(Weekly.total(),'每週挑戰',Weekly.total()?Weekly.total()+' 週':'未完成')+
     PLAYABLE_WBC_ERAS.map(era=>{
       const teams=era.teams.filter(t=>t.flag!==flag);
       const won=teams.filter(t=>getJourneyStars(t)>0).length;

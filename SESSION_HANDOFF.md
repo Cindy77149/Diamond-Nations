@@ -1,6 +1,6 @@
 # Diamond Nations session handoff
 
-更新日期：2026-12-30（v227）
+更新日期：2026-12-31（v228）
 
 ## 接手時先做
 
@@ -88,6 +88,7 @@
 | v225 | #61 | 比賽音效與震動（`game/sound.js`，Web Audio 即時合成，不用音檔）；設定頁可分開關閉，偏好存在 `dn_sound`、`dn_vibrate`；快轉時不出聲 |
 | v226 | #62 | 30 位教練各有 1 個比賽中生效的專長（`data/coaches.json` 的 `perk`，效果在 `game/match.js` 的 `applyCoachPerks`、`perkStamina` 等），取代原本沒作用的技能文字；模擬滿裝 H 級約 +3 個百分點勝率 |
 | v227 | #63 | 打完比賽但輸球固定給 20 顆寶石（`LOSS_REWARD`），中途離開不給 |
+| v228 | #64 | 每週挑戰（`game/weekly.js`）：8 種組隊條件輪流，三個對手 100／150／250 顆，自動排符合條件的最強陣容且不動平常陣容；進度在 `rewards.weekly.challenge`，完成週數在 `rewards.challenges`；卡包 UP 名單完整顯示 |
 
 ## 修改時要注意
 
@@ -117,7 +118,7 @@ node build.mjs
 
 2026-12-27（v218）結果：Node 171 項、Python 18 項通過，建置成功。
 2026-12-29（v219）結果：Node 173 項、Python 18 項通過，建置成功。
-2026-12-30（v227）結果：Node 187 項、Python 18 項通過，建置成功。
+2026-12-31（v228）結果：Node 190 項、Python 18 項通過，建置成功。
 
 ---
 
