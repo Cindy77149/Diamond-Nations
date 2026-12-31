@@ -44,7 +44,7 @@ function game(){
   });
   ctx.window=ctx;
   for(const f of ['players-data.js','nations-data.js','game/core.js','game/home.js','game/team.js',
-                  'game/gacha.js','game/app.js','game/match.js','game/weekly.js']){
+                  'game/gacha.js','game/app.js','game/weekly.js','game/match.js']){
     vm.runInContext(read(f),ctx,{filename:f});
   }
   const run=code=>vm.runInContext(code,ctx);
@@ -2411,4 +2411,10 @@ test('weekly prizes pay once per rival and reset with the week',()=>{
     toWeek(2);Weekly.play();toWeek(3);gs.scores=[3,1];gs.stats.myHR=0;const g=gems;endGame();
     assert.equal(gems-g,100,'a match finished in the next week pays only the normal win');assert.equal(Weekly.step(),0);
   `);
+});
+
+test('match.js loads last because it settles an interrupted match as soon as it loads',()=>{
+  assert.match(read('game/match.js').trimEnd(),/settleAbandoned\(\);$/);
+  const order=[...read('bootstrap.js').matchAll(/'((?:game\/)?[\w-]+\.js)\?v=\d+'/g)].map(m=>m[1]);
+  assert(order.includes('game/weekly.js'));assert.equal(order.at(-1),'game/match.js');
 });

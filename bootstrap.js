@@ -9,15 +9,15 @@
     'players-data.js?v=90',
     'nations-data.js?v=90',
     'game/appearance.js?v=223',
-    'game/core.js?v=228',
+    'game/core.js?v=229',
     'game/api.js?v=187',
     'game/home.js?v=228',
     'game/team.js?v=222',
     'game/gacha.js?v=90',
     'game/app.js?v=228',
     'game/sound.js?v=225',
-    'game/match.js?v=228',
     'game/weekly.js?v=228',
+    'game/match.js?v=228', // 最後載入：結尾會結算上次沒打完的比賽，其他檔案要先準備好
   ];
 
   function ensureBootSplash() {
