@@ -44,7 +44,7 @@ function game(){
   });
   ctx.window=ctx;
   for(const f of ['players-data.js','nations-data.js','game/core.js','game/home.js','game/team.js',
-                  'game/gacha.js','game/app.js','game/match.js']){
+                  'game/gacha.js','game/app.js','game/match.js','game/weekly.js']){
     vm.runInContext(read(f),ctx,{filename:f});
   }
   const run=code=>vm.runInContext(code,ctx);
@@ -2346,5 +2346,69 @@ test('a finished loss still earns a little, leaving early earns nothing',()=>{
     assert.equal(play(1,4).join(),LOSS_REWARD+',true');assert.equal(LOSS_REWARD,20);
     play(4,1);assert.equal(play(4,1).join(),'100,false','a win keeps its own reward');
     startGame(opp);simNext();const before=gems;confirmLeave();assert.equal(gems,before);
+  `);
+});
+
+// 每週挑戰：把今天換成第 n 週，方便走過每一種題目
+const WEEK_CLOCK=`
+  const RealDate=Date;let clock=new RealDate(2027,0,6,12).getTime();
+  Date=class extends RealDate{constructor(...a){a.length?super(...a):super(clock);}static now(){return clock;}};
+  const toWeek=i=>{clock=new RealDate(2027,0,6+7*i,12).getTime();};
+`;
+test('weekly challenge gives everyone the same theme and rivals and changes on Monday',()=>{
+  matchCase(WEEK_CLOCK+`
+    const names=()=>Weekly.rivals().map(r=>r.opp.name).join();
+    const seen=new Set();
+    for(let i=0;i<8;i++){
+      toWeek(i);seen.add(Weekly.theme().name);
+      const [a,b,c]=Weekly.rivals().map(r=>r.str);assert(a<b&&b<c);
+      assert(Weekly.rivals().every(r=>r.opp.flag!=='🇹🇼'));
+    }
+    assert.equal(seen.size,8);
+    const at=(...d)=>Weekly.weekIndex(new RealDate(...d));
+    assert.equal(at(2027,0,4,0,1),at(2027,0,10,23,59));assert.equal(at(2027,0,11),at(2027,0,10)+1);
+    assert.equal(at(2026,11,31),at(2027,0,3),'a week can span two years');
+    toWeek(0);const one=names();clock+=864e5;assert.equal(names(),one);
+  `);
+});
+test('weekly teams meet the rule, use owned cards once and leave the normal team alone',()=>{
+  matchCase(WEEK_CLOCK+`
+    const extra=ALL_PLAYERS.filter((p,i)=>i%13===0);
+    const before=JSON.stringify(currentTeam()),start=collection.slice();
+    for(const cards of [start,[...start,...extra]]){
+      collection=cards;
+      for(let i=0;i<8;i++){
+        toWeek(i);const t=Weekly.theme(),{team,missing}=Weekly.buildTeam();
+        if(!team){assert(missing>0);assert.equal(cards,start);continue;}
+        assert(Weekly.met(t,team)>=t.need,t.name);
+        const used=[...team.lineup,...team.bench,...team.rotation,...team.bullpen].filter(Boolean).map(getPlayerKey);
+        assert.equal(new Set(used).size,used.length);assert(used.every(k=>collection.some(c=>getPlayerKey(c)===k)));
+        assert.equal([...team.battingOrder].sort().join(),'0,1,2,3,4,5,6,7,8');
+        const next=GameState.pitching.next;
+        Weekly.play();assert(gs&&!gs.done,t.name);
+        assert.equal(gs.myBatters.map(b=>b.cardId).join(),team.battingOrder.map(k=>getPlayerKey(team.lineup[k])).join());
+        assert.equal(gs.myPitchers[0].cardId,getPlayerKey(team.rotation[0]));
+        assert.equal(JSON.stringify(currentTeam()),before);
+        simNext('normal');closeGame();
+        assert.equal(GameState.pitching.next,next,'the normal rotation does not move');
+        GameState.pitching={next:0,fatigue:{},last:[]};
+      }
+    }
+  `);
+});
+test('weekly prizes pay once per rival and reset with the week',()=>{
+  matchCase(WEEK_CLOCK+`
+    const play=(a,b)=>{Weekly.play();gs.scores=[a,b];gs.stats.myHR=0;const g=gems;endGame();return gems-g;};
+    toWeek(0);
+    assert.equal(play(0,3),LOSS_REWARD);assert.equal(Weekly.step(),0);assert.equal(el('gr-again').textContent,'再戰');
+    resetGame();assert.equal(gs.opp._step,0);closeGame();
+    assert.equal(play(3,1),100+100);assert.equal(el('gr-again').textContent,'下一隊');closeGame();
+    assert.equal(play(3,1),100+150);closeGame();
+    assert(loadFromSlot(AUTO_SLOT));assert.equal(Weekly.step(),2);
+    assert.equal(play(3,1),100+250);assert.equal(el('gr-again').hidden,true);closeGame();
+    assert.equal(Weekly.total(),1);Weekly.play();assert.equal(gs,null);
+    toWeek(1);assert.equal(Weekly.step(),0);assert.equal(Weekly.total(),1);
+    toWeek(2);Weekly.play();toWeek(3);gs.scores=[3,1];gs.stats.myHR=0;const g=gems;endGame();
+    assert.equal(gems-g,100,'a match finished in the next week pays only the normal win');assert.equal(Weekly.step(),0);
   `);
 });

@@ -247,6 +247,7 @@ _PUBLIC_GAME_FILES = {
     'match.js',
     'sound.js',
     'team.js',
+    'weekly.js',
 }
 
 

@@ -1,4 +1,4 @@
-const CACHE = 'diamond-nations-v127-look-v130-ios-227-loss-reward';
+const CACHE = 'diamond-nations-v127-look-v130-ios-228-weekly';
 const ASSETS = [
   './icons/players/tw_pitcher.webp',
   './icons/players/tw_batter.webp',
@@ -139,6 +139,7 @@ const ASSETS = [
   './game/app.js',
   './game/sound.js',
   './game/match.js',
+  './game/weekly.js',
   './data/players.json',
   './data/nations.json',
   './data/packs.json',

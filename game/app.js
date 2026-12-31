@@ -1371,7 +1371,7 @@ function buildPacks(){
     const selected=p.id===selPack;
     const c=document.createElement('button');c.type='button';c.className='pack-card'+(selected?' selected':'');c.dataset.packId=p.id;
     c.setAttribute('aria-label',`選擇${p.name}卡包`);c.setAttribute('aria-pressed',String(selected));
-    const upHtml=p.up?`<div style="display:flex;align-items:center;gap:4px;margin-top:5px"><span class="up-badge">UP</span><span style="font-size:12px;color:var(--color-text-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${p.up.name}</span></div>`:'';
+    const upHtml=p.up?`<div style="display:flex;align-items:flex-start;gap:5px;margin-top:5px"><span class="up-badge">UP</span><span style="font-size:12px;line-height:1.5;color:var(--color-text-tertiary);flex:1;min-width:0">${p.up.name}</span></div>`:'';
     const rarHtml=p.rates.x?`<span class="rate-tag rate-retro">RETRO ${p.rates.x}%</span>`:'';
     const packArtHtml=typeof packCoverSVG==='function'?packCoverSVG(p.id):uiIconFromToken(p.emoji);
     c.innerHTML=`<div class="pack-top">${packArtHtml}${p.id==='std'?`<span class="pack-free"${rewardState().daily.free?' hidden':''}>免費</span>`:''}</div><div class="pack-info"><div class="pack-name">${p.name}</div><div class="pack-rates"><span class="rate-tag rate-hero">HERO ${p.rates.h}%</span><span class="rate-tag rate-leg">LEG ${p.rates.l}%</span>${rarHtml}</div>${upHtml}<div style="font-size:12px;color:var(--color-text-tertiary);margin-top:4px">天井 ${p.pity}抽 · 軟保底 ${p.softPity}抽</div></div>`;
