@@ -1,6 +1,6 @@
 # Diamond Nations session handoff
 
-更新日期：2026-12-31（v228）
+更新日期：2026-12-31（v229）
 
 ## 接手時先做
 
@@ -89,6 +89,7 @@
 | v226 | #62 | 30 位教練各有 1 個比賽中生效的專長（`data/coaches.json` 的 `perk`，效果在 `game/match.js` 的 `applyCoachPerks`、`perkStamina` 等），取代原本沒作用的技能文字；模擬滿裝 H 級約 +3 個百分點勝率 |
 | v227 | #63 | 打完比賽但輸球固定給 20 顆寶石（`LOSS_REWARD`），中途離開不給 |
 | v228 | #64 | 每週挑戰（`game/weekly.js`）：8 種組隊條件輪流，三個對手 100／150／250 顆，自動排符合條件的最強陣容且不動平常陣容；進度在 `rewards.weekly.challenge`，完成週數在 `rewards.challenges`；卡包 UP 名單完整顯示 |
+| v229 | #65 | `match.js` 改為最後載入：王朝打到一半關掉再開時，不再出現 Weekly is not defined |
 
 ## 修改時要注意
 
@@ -118,7 +119,7 @@ node build.mjs
 
 2026-12-27（v218）結果：Node 171 項、Python 18 項通過，建置成功。
 2026-12-29（v219）結果：Node 173 項、Python 18 項通過，建置成功。
-2026-12-31（v228）結果：Node 190 項、Python 18 項通過，建置成功。
+2026-12-31（v229）結果：Node 191 項、Python 18 項通過，建置成功。
 
 ---
 
