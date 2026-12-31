@@ -513,19 +513,19 @@ test('completed matches alone count, wins and stars are not farmed through repla
       startGame(opponent);gs.scores=[a,b];gs.stats.myHR=0;
       endGame();endGame();closeGame();
     };
-    finish(0,1);assert.equal(gems,before);
-    finish(2,1);assert.equal(gems,before+200);
+    finish(0,1);assert.equal(gems,before+20);
+    finish(2,1);assert.equal(gems,before+220);
     assert(loadFromSlot(AUTO_SLOT));
-    finish(7,2);finish(2,1);assert.equal(gems,before+400);
+    finish(7,2);finish(2,1);assert.equal(gems,before+420);
     assert.equal(journeyRewards(rewardState()).stars,3);
     finish(3,2,{...dynastyLadder()[0].opp});
-    assert.equal(gems,before+550);assert.equal(rewardState().first.length,1);
+    assert.equal(gems,before+570);assert.equal(rewardState().first.length,1);
     assert.equal(rewardState().weekly.match,5);assert.equal(rewardState().weekly.win,4);
     claimReward('weekly',0,'完成 5 場比賽');claimReward('weekly',1,'贏得 3 場比賽');
     claimReward('weekly',2,'累積抽卡 5 次');
-    assert.equal(gems,before+750);
+    assert.equal(gems,before+770);
     assert(loadFromSlot(AUTO_SLOT));claimReward('weekly',0,'完成 5 場比賽');
-    assert.equal(gems,before+750);
+    assert.equal(gems,before+770);
   `);
 });
 
@@ -1722,7 +1722,7 @@ test('season prizes pay once and leaving mid-game counts as a 0:9 loss',()=>{
     season();gems=0;
     for(let i=0;i<6;i++)play(3,1);
     v=play(1,3);
-    assert.equal(v.finish,'亞軍');assert.equal(gems,6*100+200);
+    assert.equal(v.finish,'亞軍');assert.equal(gems,6*100+200+LOSS_REWARD);
     season();gems=0;
     startGame(WBC2026.opponent());confirmLeave();
     assert.equal(WBC2026.current().mine.length,1);
@@ -1820,7 +1820,7 @@ test('a journey win leads to the next team, a loss to a rematch',()=>{
     const end=(a,b)=>{gs.scores=[a,b];gs.stats.myHR=0;endGame();};
     startGame(opp);end(1,3);
     assert.equal(gs.nextOpp,null);assert.equal(el('gr-again').textContent,'再戰');
-    assert.equal(el('gr-reward').hidden,true);
+    assert(el('gr-reward').innerHTML.includes('+20 '));
     resetGame();assert.equal(gs.opp.name,opp.name);
     end(4,0);
     const next=gs.nextOpp;
@@ -2337,5 +2337,14 @@ test('manager and recovery specialties change ratings and rest only where they a
     const left=perks=>{const s=getPlayerKey(rotation[1]),r=getPlayerKey(rp);GameState.pitching={next:0,fatigue:{[s]:60,[r]:60},last:[]};
       applyPitchingFatigue({perks,myPitchers:[],starterIndex:null});return [GameState.pitching.fatigue[s],GameState.pitching.fatigue[r]].join();};
     assert.equal(left({}),'40,40');assert.equal(left({starterRest:10}),'30,40');assert.equal(left({rest:10}),'30,30');
+  `);
+});
+
+test('a finished loss still earns a little, leaving early earns nothing',()=>{
+  matchCase(`
+    const play=(a,b)=>{startGame(opp);gs.scores=[a,b];gs.stats.myHR=0;const before=gems;endGame();const got=gems-before;const html=el('gr-reward').innerHTML;closeGame();return [got,html.includes('參賽')];};
+    assert.equal(play(1,4).join(),LOSS_REWARD+',true');assert.equal(LOSS_REWARD,20);
+    play(4,1);assert.equal(play(4,1).join(),'100,false','a win keeps its own reward');
+    startGame(opp);simNext();const before=gems;confirmLeave();assert.equal(gems,before);
   `);
 });
